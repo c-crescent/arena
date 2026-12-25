@@ -9,6 +9,10 @@ Notable changes to Classic Arena, newest first. The format follows
 ### Added
 - On touch screens, tapping a card in your hand shows it large, or as readable text while you choose a
   target or position. This works for cards you can't play and during the opponent's turn.
+- Actions play out step by step: the card, a line to its target, any secret, damage, deaths and draws.
+  The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
+- The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret
+  stopped or redirected, stolen, transformed and returned minions, and discards.
 - `npm run test:ui` checks the match screen in a real browser at five desktop and phone sizes.
 
 ### Changed

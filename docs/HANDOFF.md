@@ -14,7 +14,7 @@ complete, with a first tuning cycle done.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 154/154 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 162/162 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -74,11 +74,14 @@ M2 decisions:
 | `src/ai/evaluate.ts` | Board score `evaluate(state, player)` and `chooseMulligan`. |
 | `src/ai/planner.ts` | `createPolicy(switches)` and `defaultPolicy`, the GUI opponent: beam search over its own turn, then the best few plans are rescored after a greedy enemy attack reply. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
+| `src/web/playback.ts` | Pure. `toBeats` turns one action's engine events into ordered visible beats, cause first. `applyBeat` steps a display copy of the match through them. Hidden cards must be `null` in a beat. |
 | `src/web/render.ts` | View → HTML string for every screen. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
 | `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
 
+- `perform` in `main.ts` saves the result first, then plays the beats on a display copy (`v.game` is that copy
+  meanwhile, so never save it) and ends by showing the real state.
 - Saves are taken after every action, including mid-match and mid-enemy-turn. Bump `SAVE_KEY` when
   `RunState` or `GameState` changes shape.
 - wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.
@@ -153,7 +156,7 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 154 tests incl. determinism + headless completion
+npm test                # vitest: 162 tests incl. determinism + headless completion
 npm run test:ui         # Playwright, 5 screen sizes; first run: npx playwright install chromium
 ```
 

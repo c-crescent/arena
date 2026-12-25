@@ -2,14 +2,16 @@ import { chooseMulligan } from '../ai/evaluate';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
 import { apply, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
-import type { Action, CardClass, GameEvent, GameState } from '../engine/types';
+import { cloneState } from '../engine/state';
+import type { Action, CardClass, GameState } from '../engine/types';
 import { watchArt } from './art';
-import { nextStep, targetKey, withTarget, type Selection } from './interaction';
+import { nextStep, withTarget, type Selection } from './interaction';
+import { applyBeat, toBeats, type Beat, type Hit } from './playback';
 import { cardFace, FOE, ME, render, type View } from './render';
 import { narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
-const AI_DELAY = 850;
+const AI_DELAY = 500;
 const app = document.getElementById('app')!;
 const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
@@ -21,8 +23,8 @@ let hintTimer = 0;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const keyEl = (key: string) => app.querySelector<HTMLElement>(`[data-key="${key}"]`);
 
-function save(): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ run: v.run, game: v.game, log: v.log.slice(-60) })); } catch { /* storage unavailable: play on without saving */ }
+function save(game = v.game, log = v.log): void {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ run: v.run, game, log: log.slice(-60) })); } catch { /* storage unavailable: play on without saving */ }
 }
 
 function load(): void {
@@ -52,79 +54,166 @@ function hint(text: string): void {
   draw();
 }
 
-function centers(): Map<string, DOMRect> {
-  return new Map([...app.querySelectorAll<HTMLElement>('[data-key]')].map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
+// Waits, unless the player has clicked ahead.
+let rushing = false;
+let rush: (() => void) | null = null;
+let queued: [string, string] | null = null;
+function pause(ms: number): Promise<void> {
+  if (rushing || ms <= 0) return Promise.resolve();
+  return new Promise((r) => { rush = r; setTimeout(r, ms); });
 }
 
-function floats(events: GameEvent[], before: Map<string, DOMRect>): void {
-  const now = centers();
-  const stacked = new Map<string, number>();
-  for (const e of events) {
-    if (e.type !== 'damage' && e.type !== 'heal') continue;
-    const key = e.kind === 'hero' ? `h:${String(e.player)}` : `m:${String(e.iid)}`;
-    const box = now.get(key) ?? before.get(key);
+function move(el: Element | null | undefined, frames: Keyframe[], duration: number): void {
+  if (el && !still.matches && !rushing) el.animate(frames, { duration, easing: 'ease-out', fill: 'backwards' });
+}
+
+function floats(hits: Hit[]): void {
+  for (const h of hits) {
+    const box = keyEl(h.key)?.getBoundingClientRect();
     if (!box) continue;
-    const n = stacked.get(key) ?? 0;
-    stacked.set(key, n + 1);
     const el = document.createElement('div');
-    el.className = `float ${e.type}`;
-    el.textContent = `${e.type === 'heal' ? '+' : '−'}${String(e.amount)}`;
-    el.style.left = `${box.left + box.width / 2 + n * 26}px`;
+    el.className = `float ${h.type}`;
+    el.textContent = h.type === 'shield' ? 'Blocked' : `${h.type === 'damage' ? '−' : '+'}${h.amount}`;
+    el.style.left = `${box.left + box.width / 2}px`;
     el.style.top = `${box.top + box.height / 2}px`;
     el.addEventListener('animationend', () => el.remove());
     fx.append(el);
   }
 }
 
-async function lunge(action: Action): Promise<void> {
-  if (action.type !== 'ATTACK' || still.matches) return;
-  const from = keyEl(action.attacker === HERO_ATTACKER ? `h:${action.player}` : `m:${action.attacker}`);
-  const to = keyEl(targetKey(action.target));
-  if (!from || !to) return;
-  const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
-  from.style.zIndex = '5';
-  await from.animate([{ transform: 'none' }, { transform: `translate(${(b.left - a.left) * 0.8}px, ${(b.top - a.top) * 0.8}px)` }], { duration: 170, easing: 'ease-in' }).finished;
+async function aim(from: string, to: string, ms: number): Promise<void> {
+  const [a, b] = [keyEl(from)?.getBoundingClientRect(), keyEl(to)?.getBoundingClientRect()];
+  if (!a || !b || ms <= 0) return;
+  const [x1, y1, x2, y2] = [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2];
+  const line = document.createElement('div');
+  line.className = 'aim';
+  const self = from === to;
+  line.innerHTML = `<svg width="100%" height="100%">${self ? '' : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}<circle cx="${x2}" cy="${y2}" r="${Math.max(b.width, b.height) / 2 + 4}"/></svg>`;
+  fx.append(line);
+  await pause(ms);
+  line.remove();
 }
 
-async function perform(action: Action): Promise<void> {
+async function showCard(cardId: string | null, label: string, ms: number): Promise<void> {
+  v.reveal = { cardId, label };
+  draw();
+  move(app.querySelector('.reveal'), [{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1' }], 160);
+  await pause(ms);
+  v.reveal = null;
+}
+
+// Plays one beat. The opponent's beats are slower, since the player already knows what they did themselves.
+async function show(beat: Beat, shown: GameState, after: GameState, slow: boolean): Promise<void> {
+  const step = () => { if (v.game === shown) { applyBeat(shown, beat, after); draw(); } };
+  switch (beat.kind) {
+    case 'card':
+      step();
+      if (slow) await showCard(beat.cardId, 'Opponent plays', 1100);
+      if (v.game !== shown) return;
+      draw();
+      if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 200);
+      return;
+    case 'power':
+      step();
+      move(app.querySelector(`.hero-row.${beat.who === ME ? 'mine' : 'foe'} .power`), [{ scale: '1.25' }, { scale: '1' }], 350);
+      if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 200);
+      else await pause(slow ? 450 : 100);
+      return;
+    case 'aim': if (slow) await aim(beat.from, beat.to, 450); return;
+    case 'attack': {
+      const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
+      if (!from || !to || still.matches) return;
+      const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
+      from.style.zIndex = '5';
+      move(from, [{ translate: '0 0' }, { translate: `${(b.left - a.left) * 0.8}px ${(b.top - a.top) * 0.8}px` }], 170);
+      await pause(165);
+      return;
+    }
+    case 'secret':
+      step();
+      await showCard(beat.cardId, beat.who === ME ? 'Your secret triggers' : 'Enemy secret triggers', 1400);
+      if (v.game === shown) draw();
+      return;
+    case 'lost':
+      step();
+      await showCard(beat.cardId, `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`, 1000);
+      if (v.game === shown) draw();
+      return;
+    case 'hits':
+      step();
+      floats(beat.hits);
+      for (const h of beat.hits) if (h.type === 'damage') move(keyEl(h.key), [{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], 220);
+      await pause(slow ? 450 : 220);
+      return;
+    case 'deaths': case 'leave':
+      for (const iid of beat.kind === 'deaths' ? beat.iids : [beat.iid]) {
+        const el = keyEl(`m:${iid}`);
+        move(el, [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.6' }], 260);
+      }
+      await pause(250);
+      step();
+      return;
+    case 'summon':
+      step();
+      move(keyEl(`m:${beat.iid}`), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
+      await pause(slow ? 280 : 100);
+      return;
+    case 'draw':
+      step();
+      if (beat.who === ME) move(app.querySelector('.hand-card:last-child .face'), [{ opacity: 0, translate: '70px -50px' }, { opacity: 1, translate: '0 0' }], 260);
+      else move(app.querySelector('.hero-row.foe .count'), [{ color: '#fff', scale: '1.2' }, { scale: '1' }], 300);
+      await pause(beat.who === ME ? 240 : 180);
+      return;
+    case 'steal': case 'transform': case 'weapon': step(); await pause(slow ? 350 : 120); return;
+    case 'secretSet': case 'turn': step();
+  }
+}
+
+// Plays an action out on a display copy of the match. The result is saved first, so reloading never undoes it.
+// Resolves to false if the match was left meanwhile.
+async function perform(action: Action): Promise<boolean> {
   const before = v.game!;
+  rushing = false;
   v.sel = null;
   v.hint = '';
-  await lunge(action);
-  if (v.game !== before) return;
-  const { state, events } = apply(before, action);
-  const lines = narrate(events, before, state, ME);
-  v.game = { ...state, log: [] };
+  const result = apply(before, action);
+  const after = { ...result.state, log: [] };
+  const lines = narrate(result.events, before, after, ME, action);
+  save(after, [...v.log, ...lines]);
+  if (action.type !== 'MULLIGAN') {
+    const shown = cloneState(before);
+    v.game = shown;
+    for (const beat of toBeats(result.events, action, ME)) {
+      await show(beat, shown, after, action.player === FOE);
+      if (v.game !== shown) return false;
+    }
+  }
+  v.game = after;
   v.log.push(...lines);
-  v.reveal = action.player === FOE && action.type === 'PLAY' ? lines.find((l) => l.who === FOE && l.cardId)?.cardId ?? null : null;
-  v.busy = v.game.phase === 'PLAY' && v.game.active === FOE;
-  const rects = centers();
-  save();
+  v.reveal = null;
+  v.busy = after.phase === 'PLAY' && after.active === FOE;
   draw();
-  floats(events, rects);
+  return true;
 }
 
 async function opponentTurn(): Promise<void> {
   while (v.game?.phase === 'PLAY' && v.game.active === FOE) {
     const seen = v.game;
     v.busy = true;
-    await wait(v.reveal ? AI_DELAY + 600 : AI_DELAY);
+    await wait(AI_DELAY);
     if (v.game !== seen) return;
-    await perform(defaultPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }));
+    queued = null;
+    if (!await perform(defaultPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }))) return;
   }
-  if (v.reveal) {
-    const seen = v.game;
-    await wait(1200);
-    if (v.game === seen) { v.reveal = null; draw(); }
-  }
+  const next = queued;
+  queued = null;
+  if (next && playing()) matchClick(...next);
 }
 
 async function act(action: Action): Promise<void> {
   if (v.busy) return;
   v.busy = true;
-  await perform(action);
-  await opponentTurn();
+  if (await perform(action)) await opponentTurn();
 }
 
 function advance(sel: Selection, go: boolean): void {
@@ -150,6 +239,12 @@ function clickAttacker(key: string): void {
 const playing = () => v.game?.phase === 'PLAY' && v.game.active === ME && !v.busy;
 
 function matchClick(name: string, arg: string): void {
+  if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) {
+    queued = [name, arg];
+    rushing = true;
+    rush?.();
+    return;
+  }
   if (!playing()) {
     if (name === 'card') { v.peek = Number(arg); draw(); }
     return;
@@ -171,6 +266,8 @@ function matchClick(name: string, arg: string): void {
 
 function finish(winner: 0 | 1 | null): void {
   Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, peek: null, log: [], reveal: null, busy: false });
+  queued = null;
+  fx.replaceChildren();
 }
 
 function toggleLog(): void {

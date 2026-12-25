@@ -18,13 +18,11 @@ What feedback should answer:
 *Done when a new player can finish a run on desktop or phone without help, and can follow everything
 the opponent does.*
 
-- **Readable hand:** cards are small and cut off at the bottom of the screen, most of all on a phone.
-- **Clearer action:** show cards being played, drawn and destroyed, and secrets triggering. Today only
-  attacks and damage or healing numbers are animated.
-- **Match log on phones:** it is hidden there, so the opponent's turn is hard to review.
 - **Drag to play and attack**, alongside the current clicks.
 - **First-run help:** explain the draft, the controls and how a run ends.
 - **Settings:** opponent speed, and sound if it is added.
+- **Hero power art:** show each hero power's picture instead of its name. The Hearthstone Wiki's hero
+  power images already have circular art, ready to crop to the round button.
 - **Board and screens:** give the match, draft and reward screens a more finished look.
 - **Accessibility:** check keyboard play, screen readers and contrast through a full run.
 

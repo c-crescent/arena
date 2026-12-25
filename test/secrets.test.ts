@@ -161,7 +161,7 @@ describe('spells and other events', () => {
     const s = ready([S.counter]);
     const r = play(s, S.barrier);
     expect(r.players[0].secrets).toEqual([]);
-    const text = narrate(r.log.slice(s.log.length), s, r, 1).map((l) => l.text).join('\n');
+    const text = narrate(r.log.slice(s.log.length), s, r, 1, { type: 'PLAY', player: 0, iid: 0 }).map((l) => l.text).join('\n');
     expect(text).toContain('The secret is countered');
     expect(text).not.toContain('Ice Barrier');
   });

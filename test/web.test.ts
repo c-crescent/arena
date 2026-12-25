@@ -59,11 +59,12 @@ describe('narration', () => {
     const mine = apply(s, { type: 'END_TURN', player: 0 }).state;
     setMana(mine, 1, 10);
     const iid = giveCard(mine, 1, 'VAN_EX1_287');
-    const r = apply(mine, { type: 'PLAY', player: 1, iid });
-    const lines = narrate(r.events, mine, r.state, 0);
+    const play = { type: 'PLAY', player: 1, iid } as const;
+    const r = apply(mine, play);
+    const lines = narrate(r.events, mine, r.state, 0, play);
     expect(lines.map((l) => l.text)).toEqual(['Opponent plays a secret']);
     expect(JSON.stringify(lines)).not.toMatch(/287|Counterspell/);
-    expect(narrate(r.events, mine, r.state, 1)[0].text).toBe('You play Counterspell');
+    expect(narrate(r.events, mine, r.state, 1, play)[0].text).toBe('You play Counterspell');
   });
 });
 

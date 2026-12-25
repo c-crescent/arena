@@ -39,8 +39,8 @@ async function newMatch(page: Page): Promise<void> {
 }
 
 // Rewrites the saved match into the wanted position on the player's turn, then reloads into it.
-async function setUp(page: Page, hand: string[], minions: number, mana = 10): Promise<void> {
-  await page.evaluate(({ key, hand, minions, mana, yeti }) => {
+async function setUp(page: Page, hand: string[], minions: number, mana = 10, extra: { me?: object; foe?: object } = {}): Promise<void> {
+  await page.evaluate(({ key, hand, minions, mana, yeti, extra }) => {
     const saved = JSON.parse(localStorage.getItem(key)!);
     const [me, foe] = saved.game.players;
     saved.game.active = 0;
@@ -55,9 +55,11 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10): Pr
     };
     me.board = Array.from({ length: minions }, (_, i) => ({ ...minion, owner: 0, iid: 9100 + i }));
     foe.board = Array.from({ length: minions }, (_, i) => ({ ...minion, owner: 1, iid: 9200 + i }));
+    Object.assign(me, extra.me);
+    Object.assign(foe, extra.foe);
     localStorage.setItem(key, JSON.stringify(saved));
     Storage.prototype.setItem = () => {}; // the page being left must not save over this
-  }, { key: SAVE_KEY, hand, minions, mana, yeti: YETI });
+  }, { key: SAVE_KEY, hand, minions, mana, yeti: YETI, extra });
   await page.reload();
   await expect(page.locator('.hand-card')).toHaveCount(hand.length);
 }
@@ -199,4 +201,42 @@ test('a minion without full art falls back to its card picture', async ({ page }
   await expect(tile).toHaveClass(/art-ok/);
   await expect(tile.locator('img')).toHaveAttribute('src', /VAN_CS2_182\.png$/);
   await expect(tile.locator('img')).not.toHaveClass(/full/);
+});
+
+test('the opponent\'s spell is shown, aimed and logged', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } });
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.reveal')).toContainText('Opponent plays');
+  await expect(page.locator('.reveal')).toContainText('Fireball');
+  const box = (await page.locator('.reveal').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await expect(page.locator('.aim circle')).toBeVisible();
+  await expect(page.locator('.result')).toContainText('Defeat');
+});
+
+test('a triggered secret is shown and explains the stopped attack', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 0, { foe: { board: [], secrets: ['VAN_EX1_611'] } });
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.hero-row.foe .hero').click();
+  await expect(page.locator('.reveal')).toContainText('Enemy secret triggers');
+  await expect(page.locator('.reveal')).toContainText('Freezing Trap');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(0);
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText('Chillwind Yeti attacks the enemy hero');
+});
+
+test('clicking ahead skips my own animations without losing the click', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 3, 0, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate((iid) => document.querySelector<HTMLElement>(`[data-key="m:${iid}"]`)!.click(), 9100 + i);
+    await expect(page.locator('.hero-row.foe .hero.targetable')).toBeVisible();
+    await page.evaluate(() => document.querySelector<HTMLElement>('.hero-row.foe .hero')!.click());
+  }
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('18');
 });

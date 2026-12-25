@@ -1,5 +1,6 @@
 import { cardDef, hasDef } from '../engine/data';
-import type { CardClass, GameEvent, GameState, PlayerId } from '../engine/types';
+import type { Action, CardClass, GameEvent, GameState, PlayerId, Target } from '../engine/types';
+import { arrange, isSecretCard } from './playback';
 
 const PSEUDO: Record<string, { name: string; text: string }> = {
   SHADOWFORM_1: { name: 'Mind Spike', text: 'Deal 2 damage.' },
@@ -38,17 +39,20 @@ export function choiceTexts(id: string): string[] {
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
 
-const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
-
 // Turns engine events into lines the human may see. An opponent's secret must never be named here.
-export function narrate(events: GameEvent[], before: GameState, after: GameState, human: PlayerId): LogLine[] {
+export function narrate(events: GameEvent[], before: GameState, after: GameState, human: PlayerId, action: Action): LogLine[] {
   const names = new Map<number, string>();
-  for (const s of [before, after]) for (const pl of s.players) for (const m of pl.board) names.set(m.iid, m.cardId);
-  for (const e of events) if (e.type === 'minionSummoned') names.set(e.iid as number, e.cardId as string);
+  const owners = new Map<number, PlayerId>();
+  for (const s of [after, before]) for (const pl of s.players) for (const m of pl.board) { names.set(m.iid, m.cardId); owners.set(m.iid, m.owner); }
+  for (const e of events) if (e.type === 'minionSummoned') { names.set(e.iid as number, e.cardId as string); owners.set(e.iid as number, e.player as PlayerId); }
   const minion = (iid: unknown) => cardName(names.get(iid as number) ?? 'A minion');
   const hero = (p: unknown) => (p === human ? 'your hero' : 'the enemy hero');
+  const whose = (iid: unknown) => `${owners.get(iid as number) === human ? 'your' : 'the enemy'} ${minion(iid)}`;
+  const named = (t: Target) => (t.kind === 'hero' ? hero(t.player) : whose(t.iid));
+  const on = (e: GameEvent) => (e.target ? ` on ${named(e.target as Target)}` : '');
+  const start = (s: string) => s[0].toUpperCase() + s.slice(1);
   const lines: LogLine[] = [];
-  for (const e of events) {
+  for (const e of arrange(events, action)) {
     const who = (e.player ?? null) as PlayerId | null;
     const you = who === human;
     const subject = you ? 'You' : 'Opponent';
@@ -57,13 +61,18 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     if (e.type === 'turnStart' && e.turn !== undefined) lines.push({ who, text: you ? 'Your turn' : "Opponent's turn" });
     else if (e.type === 'cardPlayed') {
       const hidden = !you && isSecretCard(cardId!);
-      lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}`, cardId });
-    } else if (e.type === 'heroPower') lines.push({ who, text: `${verb('use')} ${cardName(cardId!)}` });
-    else if (e.type === 'attack') {
-      const t = e.target as { kind: string; iid?: number; player?: PlayerId };
+      lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}${on(e)}`, cardId });
+    } else if (e.type === 'heroPower') lines.push({ who, text: `${verb('use')} ${cardName(cardId!)}${on(e)}` });
+    else if (e.type === 'attackDeclared' || (e.type === 'attack' && !e.declared)) {
       const attacker = e.attacker === 'hero' ? hero(who) : minion(e.attacker);
-      lines.push({ who, text: `${attacker[0].toUpperCase()}${attacker.slice(1)} attacks ${t.kind === 'hero' ? hero(t.player) : minion(t.iid)}` });
-    } else if (e.type === 'minionDies') lines.push({ who, text: `${cardName(cardId!)} dies`, cardId });
+      lines.push({ who, text: `${start(attacker)} ${e.type === 'attack' ? 'hits' : 'attacks'} ${named(e.target as Target)}${e.type === 'attack' ? ' instead' : ''}` });
+    } else if (e.type === 'return') lines.push({ who, text: `${start(whose(e.iid))} returns to hand` });
+    else if (e.type === 'steal') lines.push({ who: e.to as PlayerId, text: `${e.to === human ? 'You take' : 'Opponent takes'} ${whose(e.iid)}` });
+    else if (e.type === 'transform') {
+      lines.push({ who: owners.get(e.iid as number) ?? null, text: `${start(whose(e.iid))} becomes ${cardName(e.into as string)}`, cardId: e.into as string });
+      names.set(e.iid as number, e.into as string);
+    } else if (e.type === 'discard') lines.push({ who, text: `${verb('discard')} ${cardName(cardId!)}`, cardId });
+    else if (e.type === 'minionDies') lines.push({ who, text: `${cardName(cardId!)} dies`, cardId });
     else if (e.type === 'secretRevealed') lines.push({ who, text: `Secret revealed: ${cardName(cardId!)}`, cardId });
     else if (e.type === 'countered') {
       const hidden = !you && isSecretCard(cardId!);

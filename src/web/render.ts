@@ -17,13 +17,16 @@ export interface View {
   mulligan: number[];
   log: LogLine[];
   logOpen: boolean;
-  reveal: string | null;
+  reveal: { cardId: string | null; label: string } | null;
   hint: string;
   busy: boolean;
 }
 
 export const ME: PlayerId = 0;
 export const FOE: PlayerId = 1;
+
+// While the player's own action plays out the board stays lit, and clicks are queued.
+const waiting = (v: View) => v.busy && v.game?.active === FOE;
 
 const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
@@ -117,12 +120,12 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const pl = g.players[p];
   const mine = p === ME;
   const targeted = step?.need === 'target' && step.targets.some((t) => targetKey(t) === `h:${p}`);
-  const canAttack = mine && !v.busy && legal.some((a) => a.type === 'ATTACK' && a.attacker === -1);
+  const canAttack = mine && !waiting(v) && legal.some((a) => a.type === 'ATTACK' && a.attacker === -1);
   const selected = mine && v.sel?.src === 'attack' && v.sel.attacker === -1;
   const atk = g.active === p ? heroAttackValue(g, p) : pl.heroAttack;
   const weapon = pl.weapon
     ? `<div class="weapon" data-card="${pl.weapon.cardId}"><span>${cardName(pl.weapon.cardId)}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
-  const powerUsable = mine && !v.busy && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
+  const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
   const secrets = pl.secrets.map((id) => (mine ? `<i class="secret" data-card="${id}" title="${cardName(id)}">?</i>` : '<i class="secret" title="Secret">?</i>')).join('');
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
   const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
@@ -143,7 +146,7 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
   const slot = (i: number) => (slots ? `<button class="slot" data-act="slot" data-arg="${i}" aria-label="Place at position ${i + 1}"></button>` : '');
   const tiles = v.game!.players[p].board.map((m, i) => {
     const targeted = targets.has(`m:${m.iid}`);
-    const ready = p === ME && !v.busy && !v.sel && legal.some((a) => a.type === 'ATTACK' && a.attacker === m.iid);
+    const ready = p === ME && !waiting(v) && !v.sel && legal.some((a) => a.type === 'ATTACK' && a.attacker === m.iid);
     const selected = v.sel?.src === 'attack' && v.sel.attacker === m.iid;
     return slot(i) + minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
   });
@@ -153,7 +156,7 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
 function promptBar(v: View, step: Step | null): string {
   const cancel = button('cancel', 'Cancel', 'small');
   if (v.hint) return `<span>${v.hint}</span>`;
-  if (v.busy) return '<span>Opponent is thinking…</span>';
+  if (waiting(v)) return '<span>Opponent is thinking…</span>';
   if (!v.sel || !step) return '';
   if (step.need === 'target') return `<span>Choose a target</span>${cancel}`;
   if (step.need === 'slot') return `<span>Choose where to place it</span>${cancel}`;
@@ -180,7 +183,7 @@ function handRow(v: View, legal: Action[]): string {
   const hand = g.players[ME].hand;
   const mid = (hand.length - 1) / 2;
   return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
-    const playable = !v.busy && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
+    const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
     return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardName(h.cardId)}, costs ${effectiveCost(g, ME, h)}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
@@ -209,6 +212,11 @@ function mulliganScreen(v: View): string {
     ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
 }
 
+function revealHtml({ cardId, label }: NonNullable<View['reveal']>): string {
+  const hidden = '<span class="face"><span class="plain"><strong>Secret</strong><span>Hidden until it triggers.</span></span></span>';
+  return `<div class="reveal"><em>${label}</em>${cardId ? cardFace(cardId) : hidden}</div>`;
+}
+
 function logPanel(v: View): string {
   return `<aside class="log-panel" aria-label="Match log"><header><h2>Match log</h2>${button('log', 'Close', 'small')}</header>
     <ol class="log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol>
@@ -227,9 +235,9 @@ function matchScreen(v: View): string {
     ${heroRow(v, FOE, legal, step)}${boardRow(v, FOE, legal, step)}
     <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
       <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
-      <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !v.busy ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
+      <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
     ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}${reader(v, step)}
-    ${v.reveal ? `<div class="reveal">${cardFace(v.reveal)}</div>` : ''}</section>
+    ${v.reveal ? revealHtml(v.reveal) : ''}</section>
     ${step ? choiceModal(v, step) : ''}
     ${over ? `<div class="modal result"><h1>${result[0]}</h1><p>${result[1]}</p>${button('finish', 'Continue', 'primary')}</div>` : ''}</main>`;
 }
