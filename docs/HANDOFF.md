@@ -7,18 +7,17 @@ architecture, milestones). This file records the current state, decisions, and g
 
 **M1 (engine core) is complete and verified.** The deterministic engine plays full games
 headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
-secrets, cost auras). M2 (draft + run loop) is next; M3 (web GUI), M4 (AI switches + tune
-harness) untouched.
+secrets, cost auras). **M2 (draft + run loop) is complete**: headless full arena runs work.
+M3 (web GUI) is next; M4 (AI switches + tune harness) untouched.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 52/52 pass: rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 68/68 pass: draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
 
-**Git state: M1 work is committed** (`84d1de8` — engine, tests, handoff, art reference;
-working tree clean). Only commit when the user asks. If asked, end the message with
+**Git state:** M1 (`84d1de8`) and M2 are committed. Only commit when the user asks. If asked, end the message with
 `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
 
 ## Architecture map (`src/engine/`)
@@ -44,9 +43,31 @@ working tree clean). Only commit when the user asks. If asked, end the message w
 | `resolve.ts` | `effectiveCost`, `canPlayCard`, `playCard` (battlecry/spell/weapon/secret pipelines, combo, overload, Velen `spellMult`), `usePower`, `powerTargets`. |
 | `game.ts` | Public API: `newGame`, `legalActions`, `apply` (clones state, returns `{state, events}`). Hero attacker sentinel `HERO_ATTACKER = -1`. Re-exports helpers. |
 
+## Draft, run and sim map (M2)
+
+| File | Role |
+|---|---|
+| `src/draft/cardPool.ts` | Neutral + class pool (380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. |
+| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
+| `src/draft/drafter.ts` | `rateCard` heuristic, `choosePick(rng, offer, skill)`, `draftDeck`. Skill = chance of taking the best-rated card. |
+| `src/draft/rewards.ts` | 0-12 win reward table and `rollRewards`. |
+| `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
+| `src/ai/policy.ts` | `Policy` type and the placeholder `randomPolicy`. |
+| `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix]`. Node-only; do not import from the web app. |
+
+M2 decisions:
+- The sourced 79/15/5/1 mix is an average over all cards shown, so it **includes** the four
+  guaranteed picks; normal picks therefore roll rare-or-better only ~8.8% of the time.
+- Ties add neither a win nor a loss (wiki, Gameplay page) but do advance to a new opponent.
+- `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
+- Opponent draft skill is `wins / 11`. Measured with a throwaway greedy pilot (800 games each),
+  skill 0.5 / 1 decks beat skill 0 decks 52% / 55% (se ~1.8). The effect is modest; stronger
+  scaling needs better play or ratings (M4). Always measure changes to `rateCard`: a first version
+  using the vanilla `2*cost+1` curve made skilled drafters *lose* (34%), as did rating spells higher.
+
 `test/helpers.ts` builds games with mulligan skipped and lets tests mutate state directly
-(`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` exports `playRandomGame` /
-`checkInvariants` used by determinism + completion tests.
+(`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` has `playRandomGame` /
+`checkInvariants`, used by determinism + completion tests.
 
 ## Key design decisions (keep these)
 
@@ -90,6 +111,9 @@ working tree clean). Only commit when the user asks. If asked, end the message w
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Per-card tests exist only for a subset; most coverage is via random-game stress.
 
+- 2014 rewards are unpublished; the table is from Dec 2018, with uniform odds where unknown.
+- The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
+
 ## Project taste (requirements, not suggestions)
 
 - AI/strategy behavior changes ship as **default-off experiment switches**, compared in tune
@@ -102,28 +126,21 @@ working tree clean). Only commit when the user asks. If asked, end the message w
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 52 tests incl. determinism + headless completion
+npm test                # vitest: 68 tests incl. determinism + headless completion
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
 `src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
 eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
 
-## Next work: M2 — Arena draft + run loop
+## Next work: M3 — Web GUI + card art
 
-Per DESIGN.md:
-- `src/draft/cardPool.ts` — neutral + chosen-class pool, exclusions.
-- `src/draft/arena.ts` — 1-of-3 random class offer (9 classes); 30 picks of 1-of-3; picks
-  **1, 10, 20, 30** guaranteed Rare/Epic/Legendary tier; weights: class cards +50%,
-  spell/weapon +50% (multiplicative); rarity mix ~79/15/5/1% (tunable constants, labeled
-  approximations — exact 2014 values unpublished). No copy limits.
-- Run loop: 12 wins / 3 losses, opponents scaled to record, approximate reward table.
-- `src/sim/run.ts` + `tune.ts` — **package.json `sim`/`tune` scripts already point at these
-  nonexistent files**; create them (headless full-run sim; tune harness is M4).
-- M2 exit: simulated runs produce win distributions; draft rarity mix matches targets.
-- The random policy in `test/sim.test.ts` is a placeholder, not the M4 AI — real AI lives in
-  `src/ai/` (evaluate/policy/switches) per DESIGN.md.
+Per DESIGN.md: `index.html`, `src/web/` (draft, board, run screens), art helpers lifted from
+`classic-card-art.html` into `src/web/art.ts`, then GitHub Pages deploy. `npm run build` fails at
+the vite step until `index.html` exists. Drive the draft and run screens from `src/draft/run.ts`.
 
-After M2: M3 web GUI (`src/web/`, `index.html`, art helpers lifted from
-`classic-card-art.html` into `src/web/art.ts`; `npm run build` currently fails at vite build
-because there is no index.html — expected until M3). Then M4 switches + tune.
+Open question for M3: `randomPolicy` is a poor opponent for a human. A one-ply greedy policy over
+`apply` was enough for measurements and would be a reasonable start for `src/ai/evaluate.ts`.
+
+Then M4: `src/ai/switches.ts`, `evaluate.ts`, and `src/sim/tune.ts` (the package.json `tune` script
+points at it, but it does not exist yet).
