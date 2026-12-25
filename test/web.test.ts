@@ -3,7 +3,7 @@ import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
 import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
-import { nextStep, withTarget } from '../src/web/interaction';
+import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
@@ -50,6 +50,23 @@ describe('interaction steps', () => {
     expect(withTarget(legal, { src: 'attack', attacker: m.iid }, 'h:0')).toBeUndefined();
     expect(nextStep(s, 0, legal, { src: 'power' }).need).toBe('target');
     expect(nextStep(s, 0, legal, { src: 'attack', attacker: HERO_ATTACKER }).need).toBe('none');
+  });
+});
+
+describe('dragging', () => {
+  it('aims spells and attacks, but drops minions on the board', () => {
+    const s = ready();
+    const m = putMinion(s, 0, YETI);
+    const spell = { src: 'card', iid: giveCard(s, 0, FIREBALL) } as const;
+    const archer = { src: 'card', iid: giveCard(s, 0, 'VAN_CS2_189'), position: 0 } as const;
+    const attack = { src: 'attack', attacker: m.iid } as const;
+    const aims = (sel: Parameters<typeof nextStep>[3]) => dragAims(s, 0, sel, nextStep(s, 0, legalActions(s, 0), sel));
+    expect([aims(spell), aims(attack), aims({ src: 'power' }), aims(archer)]).toEqual([true, true, true, false]);
+  });
+
+  it('finds the board position under the pointer', () => {
+    expect([5, 15, 25, 99].map((x) => dropPosition([10, 20, 30], x))).toEqual([0, 1, 2, 3]);
+    expect(dropPosition([], 50)).toBe(0);
   });
 });
 

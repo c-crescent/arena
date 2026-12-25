@@ -18,7 +18,6 @@ What feedback should answer:
 *Done when a new player can finish a run on desktop or phone without help, and can follow everything
 the opponent does.*
 
-- **Drag to play and attack**, alongside the current clicks.
 - **First-run help:** explain the draft, the controls and how a run ends.
 - **Settings:** opponent speed, and sound if it is added.
 - **Board and screens:** give the match, draft and reward screens a more finished look.

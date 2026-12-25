@@ -14,7 +14,8 @@ play a run against AI opponents to **12 wins or 3 losses**.
 npm install
 npm run dev
 ```
-Click a card, then a position or target. Hover (or press and hold on touch) to read any card.
+Drag a card onto the board or a target to play it. Drag or click your minions to attack. Hover, tap or
+press and hold to read a card. On a keyboard, press Enter on a card to play it.
 Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights

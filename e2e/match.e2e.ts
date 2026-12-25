@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+interface Point { x: number; y: number; }
+
 const SAVE_KEY = 'classic-arena:v2';
 const YETI = 'VAN_CS2_182';
 const FIREBALL = 'VAN_CS2_029';
+const RAPTOR = 'VAN_CS2_172';
+const ARCHER = 'VAN_CS2_189';
 const errors: string[] = [];
 
 // A fixed run id makes every draft and match the same. Card art is blocked so tests never wait on the wiki.
@@ -62,6 +66,37 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
   }, { key: SAVE_KEY, hand, minions, mana, yeti: YETI, extra });
   await page.reload();
   await expect(page.locator('.hand-card')).toHaveCount(hand.length);
+}
+
+async function center(page: Page, selector: string, nth = 0): Promise<Point> {
+  const b = (await page.locator(selector).nth(nth).boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+// A real finger on the phone sizes, a mouse on desktop.
+async function press(page: Page, at: Point): Promise<{ move(to: Point): Promise<void>; up(): Promise<void> }> {
+  if (!await page.evaluate(() => matchMedia('(hover: none)').matches)) {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    return { move: (to) => page.mouse.move(to.x, to.y, { steps: 5 }), up: () => page.mouse.up() };
+  }
+  const cdp = await page.context().newCDPSession(page);
+  let now = at;
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await send('touchStart', [at]);
+  return {
+    async move(to) {
+      for (let i = 1; i <= 5; i++) await send('touchMove', [{ x: now.x + (to.x - now.x) * i / 5, y: now.y + (to.y - now.y) * i / 5 }]);
+      now = to;
+    },
+    async up() { await send('touchEnd', []); await cdp.detach(); },
+  };
+}
+
+async function drag(page: Page, from: Point, to: Point): Promise<void> {
+  const finger = await press(page, from);
+  await finger.move(to);
+  await finger.up();
 }
 
 async function layoutProblems(page: Page): Promise<string[]> {
@@ -140,48 +175,105 @@ test('the log opens on the left, stays open while playing, and closes', async ({
   await expect(panel).toHaveCount(0);
 });
 
-test('every card in a full hand can be selected', async ({ page }) => {
+test('every card in a full hand can be picked up', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, Array<string>(10).fill(YETI), 0);
   for (let i = 0; i < 10; i++) {
     const box = (await page.locator('.hand-card').nth(i).boundingBox())!;
     const next = i < 9 ? (await page.locator('.hand-card').nth(i + 1).boundingBox())!.x : box.x + box.width;
     expect(next - box.x).toBeGreaterThanOrEqual(24);
-    await page.mouse.click(box.x + (next - box.x) / 2, box.y + box.height / 2);
-    await expect(page.locator('.hand-card').nth(i)).toHaveClass(/selected/);
+    const at = { x: box.x + (next - box.x) / 2, y: box.y + box.height / 2 };
+    const finger = await press(page, at);
+    await finger.move({ x: at.x, y: at.y - 30 });
+    await expect(page.locator('.hand-card').nth(i)).toHaveClass(/dragged/);
     await page.keyboard.press('Escape');
+    await expect(page.locator('.dragged')).toHaveCount(0);
+    await finger.up();
     await page.mouse.move(1, 1);
   }
+  await expect(page.locator('.hand-card')).toHaveCount(10);
 });
 
-test('tapping a card on a phone enlarges it without hiding its targets', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'desktop shows cards on hover');
+test('clicking or tapping a card never plays it', async ({ page, isMobile }) => {
   await quickMatch(page);
-  await setUp(page, [YETI, FIREBALL], 6, 4);
-  const reader = page.locator('.reader');
-  await expect(reader).toHaveCount(0);
+  await setUp(page, [YETI, FIREBALL], 0);
+  for (const i of [0, 0, 1, 1]) {
+    const card = page.locator('.hand-card').nth(i);
+    if (isMobile) await card.tap({ position: { x: 20, y: 40 } });
+    else await card.click({ position: { x: 20, y: 40 } });
+    await expect(page.locator('.prompt')).toContainText('Drag it onto');
+    await expect(page.locator('[data-act="confirm"], .targetable, .slot, .selected')).toHaveCount(0);
+  }
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+});
 
-  await page.locator('.hand-card').nth(1).tap();
-  await expect(reader).toBeVisible();
-  await expect(reader).toContainText('Fireball');
-  expect(await coveredByReader(page)).toBe(0);
-  const box = (await reader.boundingBox())!;
-  const view = page.viewportSize()!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
-
-  await page.locator('[data-act="cancel"]').tap();
-  await page.locator('.hand-card').nth(0).tap();
+test('a minion is dragged to its place on the board', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [RAPTOR, RAPTOR], 6);
+  const card = await center(page, '.hand-card');
+  const third = await center(page, '.board.mine button.minion', 2);
+  const finger = await press(page, card);
+  await finger.move({ x: card.x, y: card.y - 40 });
   await expect(page.locator('.slot')).toHaveCount(7);
+  await expect(page.locator('.carried')).toBeVisible();
   expect(await layoutProblems(page)).toEqual([]);
-  expect(await coveredByReader(page)).toBe(0);
-  await page.locator('[data-act="cancel"]').tap();
+  await finger.up();
+  await expect(page.locator('.hand-card')).toHaveCount(2);
 
-  await page.locator('.hand-card').nth(1).tap();
-  await page.locator('.hero-row.foe .hero').tap();
+  const spot = await center(page, '.board.mine button.minion', 2);
+  expect(spot).toEqual(third);
+  await drag(page, card, { x: spot.x + 6, y: spot.y });
   await expect(page.locator('.hand-card')).toHaveCount(1);
-  await expect(reader).toHaveCount(0);
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(7);
+  await expect(page.locator('.board.mine button.minion').nth(3)).toHaveAttribute('data-card', RAPTOR);
+});
+
+test('a spell is dragged onto its target, and letting go elsewhere keeps it', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [FIREBALL], 1, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
+  const card = await center(page, '.hand-card');
+  const hero = await center(page, '.hero-row.foe .hero');
+  await drag(page, card, { x: card.x, y: (await center(page, '.prompt')).y });
+  await expect(page.locator('.prompt')).toContainText('Release it on a target');
+  await expect(page.locator('.hand-card')).toHaveCount(1);
+
+  const finger = await press(page, card);
+  await finger.move(hero);
+  await expect(page.locator('.aim circle')).toBeVisible();
+  await finger.up();
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('24');
+  await expect(page.locator('.hand-card')).toHaveCount(0);
+});
+
+test('a battlecry asks for its target after the minion is dropped', async ({ page, isMobile }) => {
+  await quickMatch(page);
+  await setUp(page, [ARCHER], 6, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine button.minion', 5));
+  await expect(page.locator('.prompt')).toContainText('Choose a target');
+  if (isMobile) {
+    await expect(page.locator('.reader')).toContainText('Elven Archer');
+    expect(await coveredByReader(page)).toBe(0);
+  }
+  await page.locator('.hero-row.foe .hero').click();
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(7);
+});
+
+test('minions attack by dragging', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 2, 0, { foe: { hp: 30, armor: 0, secrets: [], board: [] } });
+  await drag(page, await center(page, '.board.mine button.minion', 1), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('26');
+});
+
+test('a card can be played from the keyboard', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0);
+  await page.locator('.hand-card').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.hand-card')).toHaveClass(/selected/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
 });
 
 test('a card you cannot afford can still be read by tapping it', async ({ page, isMobile }) => {

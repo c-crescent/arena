@@ -6,7 +6,7 @@ import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, artImg, boardArt, cardUrl, heroUrl } from './art';
-import { nextStep, targetKey, type Selection, type Step } from './interaction';
+import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { cardName, cardTextHtml, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
 export interface View {
@@ -14,6 +14,7 @@ export interface View {
   game: GameState | null;
   sel: Selection | null;
   peek: number | null;
+  dragging: boolean;
   mulligan: number[];
   log: LogLine[];
   logOpen: boolean;
@@ -161,6 +162,7 @@ function promptBar(v: View, step: Step | null): string {
   const cancel = button('cancel', 'Cancel', 'small');
   if (v.hint) return `<span>${v.hint}</span>`;
   if (waiting(v)) return '<span>Opponent is thinking…</span>';
+  if (v.dragging) return `<span>${step?.need === 'target' ? 'Release on a target' : 'Release on the board to play it'}</span>`;
   if (!v.sel || !step) return '';
   if (step.need === 'target') return `<span>Choose a target</span>${cancel}`;
   if (step.need === 'slot') return `<span>Choose where to place it</span>${cancel}`;
@@ -189,7 +191,7 @@ function handRow(v: View, legal: Action[]): string {
   return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
-    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardName(h.cardId)}, costs ${effectiveCost(g, ME, h)}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
 }
@@ -198,7 +200,7 @@ function handRow(v: View, legal: Action[]): string {
 function reader(v: View, step: Step | null): string {
   const iid = v.sel?.src === 'card' ? v.sel.iid : v.peek;
   const h = v.game!.players[ME].hand.find((c) => c.iid === iid);
-  if (!h) return '';
+  if (!h || v.dragging) return '';
   const def = cardDef(h.cardId);
   const cost = effectiveCost(v.game!, ME, h);
   const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
@@ -230,7 +232,9 @@ function logPanel(v: View): string {
 function matchScreen(v: View): string {
   const g = v.game!;
   const legal = legalActions(g, ME);
-  const step = v.sel ? nextStep(g, ME, legal, v.sel) : null;
+  const next = v.sel ? nextStep(g, ME, legal, v.sel) : null;
+  const later = v.dragging && next && (next.need === 'choice' || (next.need === 'target' && !dragAims(g, ME, v.sel!, next)));
+  const step = later ? null : next;
   const over = g.phase === 'ENDED';
   const myTurn = g.active === ME && !over;
   const idle = myTurn && legal.length === 1;

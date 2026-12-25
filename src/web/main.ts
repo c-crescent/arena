@@ -1,11 +1,12 @@
 import { chooseMulligan } from '../ai/evaluate';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
-import { apply, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
+import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState } from '../engine/state';
 import type { Action, CardClass, GameState } from '../engine/types';
 import { watchArt } from './art';
-import { nextStep, withTarget, type Selection } from './interaction';
+import { watchDrag } from './drag';
+import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import { applyBeat, toBeats, type Beat, type Hit } from './playback';
 import { cardFace, FOE, ME, render, type View } from './render';
 import { narrate, type LogLine } from './text';
@@ -17,7 +18,7 @@ const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-const v: View = { run: null, game: null, sel: null, peek: null, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false };
+const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -81,14 +82,16 @@ function floats(hits: Hit[]): void {
   }
 }
 
+const aimSvg = (x1: number, y1: number, x2: number, y2: number, r: number) =>
+  `<svg width="100%" height="100%"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="${r}"/></svg>`;
+
 async function aim(from: string, to: string, ms: number): Promise<void> {
   const [a, b] = [keyEl(from)?.getBoundingClientRect(), keyEl(to)?.getBoundingClientRect()];
   if (!a || !b || ms <= 0) return;
   const [x1, y1, x2, y2] = [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2];
   const line = document.createElement('div');
   line.className = 'aim';
-  const self = from === to;
-  line.innerHTML = `<svg width="100%" height="100%">${self ? '' : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}<circle cx="${x2}" cy="${y2}" r="${Math.max(b.width, b.height) / 2 + 4}"/></svg>`;
+  line.innerHTML = aimSvg(x1, y1, x2, y2, Math.max(b.width, b.height) / 2 + 4);
   fx.append(line);
   await pause(ms);
   line.remove();
@@ -297,14 +300,120 @@ function click(name: string, arg: string): void {
   draw();
 }
 
+// Tapping or clicking a card only reads it. Playing takes a drag, or Enter on the focused card for keyboards.
+function readCard(iid: number): void {
+  v.peek = v.peek === iid ? null : iid;
+  v.sel = null;
+  if (!playing()) { draw(); return; }
+  const sel: Selection = { src: 'card', iid };
+  const step = nextStep(v.game!, ME, legalActions(v.game!, ME), sel);
+  hint(step.need === 'none' ? "You can't play that right now" : dragAims(v.game!, ME, sel, step) ? 'Drag it onto a target to play it' : 'Drag it onto the board to play it');
+}
+
 let holdTimer = 0;
 let held = false;
 
 app.addEventListener('click', (e) => {
   if (held) { held = false; return; }
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
-  if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
+  if (el?.dataset.act === 'card' && e.detail > 0) readCard(Number(el.dataset.arg));
+  else if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
   if (v.peek !== null && !el?.matches('.hand-card')) { v.peek = null; draw(); }
+});
+
+// The card that follows the pointer, or the line from the attacker or hero to it.
+const carried = document.createElement('div');
+
+function targetAt(x: number, y: number, reach: number): string | null {
+  let best: string | null = null;
+  let nearest = reach;
+  for (const el of app.querySelectorAll<HTMLElement>('.targetable')) {
+    const b = el.getBoundingClientRect();
+    const away = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+    if (away < nearest) { nearest = away; best = el.dataset.key!; }
+  }
+  return best;
+}
+
+function dragStep(): { aims: boolean; minion: boolean } {
+  const step = nextStep(v.game!, ME, legalActions(v.game!, ME), v.sel!);
+  const id = v.sel!.src === 'card' ? v.game!.players[ME].hand.find((h) => h.iid === (v.sel as { iid: number }).iid)!.cardId : null;
+  return { aims: dragAims(v.game!, ME, v.sel!, step), minion: id !== null && cardDef(id).type === 'MINION' };
+}
+
+const overBoard = (y: number) => y < app.querySelector('.hand')!.getBoundingClientRect().top;
+const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].map((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
+const reachFor = (touch: boolean) => (touch ? 12 : 8);
+let lastTouch = false;
+
+const cancelDrag = watchDrag(app, {
+  press() {
+    if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) { rushing = true; rush?.(); }
+  },
+  begin(el) {
+    if (!playing()) return v.busy && v.game?.active === ME ? 'wait' : 'no';
+    const arg = el.dataset.arg ?? '';
+    const sel: Selection = el.classList.contains('hand-card') ? { src: 'card', iid: Number(arg) }
+      : el.classList.contains('power') ? { src: 'power' }
+        : { src: 'attack', attacker: arg.startsWith('h:') ? HERO_ATTACKER : Number(arg.slice(2)) };
+    const step = nextStep(v.game!, ME, legalActions(v.game!, ME), sel);
+    if (sel.src === 'power' && step.need !== 'target') return 'no';
+    clearTimeout(holdTimer);
+    if (step.need === 'none') {
+      v.sel = null;
+      hint(sel.src === 'card' ? "You can't play that right now" : "That can't attack right now");
+      return 'no';
+    }
+    Object.assign(v, { sel, peek: null, dragging: true, hint: '' });
+    draw();
+    return 'yes';
+  },
+  move(x, y, touch) {
+    lastTouch = touch;
+    const sel = v.sel!;
+    const { aims, minion } = dragStep();
+    fx.append(carried);
+    if (aims && (sel.src !== 'card' || overBoard(y))) {
+      const from = keyEl(sel.src === 'attack' && sel.attacker !== HERO_ATTACKER ? `m:${sel.attacker}` : `h:${ME}`)!.getBoundingClientRect();
+      const over = targetAt(x, y, reachFor(touch));
+      const box = over ? keyEl(over)!.getBoundingClientRect() : null;
+      carried.className = 'aim';
+      carried.removeAttribute('style');
+      carried.innerHTML = aimSvg(from.left + from.width / 2, from.top + from.height / 2,
+        box ? box.left + box.width / 2 : x, box ? box.top + box.height / 2 : y, box ? Math.max(box.width, box.height) / 2 + 4 : 12);
+      return;
+    }
+    if (!carried.classList.contains('carried') && sel.src === 'card') {
+      const card = v.game!.players[ME].hand.find((h) => h.iid === sel.iid)!;
+      carried.className = 'carried';
+      carried.innerHTML = cardFace(card.cardId, effectiveCost(v.game!, ME, card));
+    }
+    carried.classList.toggle('landing', minion && overBoard(y));
+    carried.style.left = `${x}px`;
+    carried.style.top = `${touch ? y - 50 : y}px`;
+    const at = minion && overBoard(y) ? dropPosition(myCenters(), x) : -1;
+    app.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('over', i === at));
+  },
+  end(at) {
+    const sel = v.sel;
+    const { aims, minion } = sel ? dragStep() : { aims: false, minion: false };
+    const target = at && aims ? targetAt(at.x, at.y, reachFor(lastTouch)) : null;
+    const onBoard = at !== null && overBoard(at.y);
+    const position = at && minion ? dropPosition(myCenters(), at.x) : undefined;
+    carried.remove();
+    carried.className = '';
+    v.dragging = false;
+    v.sel = null;
+    held = true; // the click some browsers send after a drag is not a tap
+    setTimeout(() => { held = false; }, 50);
+    if (sel && aims) {
+      const action = target ? withTarget(legalActions(v.game!, ME), sel, target) : undefined;
+      if (action) void act(action);
+      else if (onBoard && sel.src === 'card') hint('Release it on a target to play it');
+      else draw();
+    } else if (sel?.src === 'card' && onBoard) advance({ ...sel, position }, true);
+    else draw();
+  },
 });
 
 function showPreview(el: HTMLElement): void {
@@ -322,7 +431,7 @@ function showPreview(el: HTMLElement): void {
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');
 
 app.addEventListener('pointerover', (e) => {
-  if (e.pointerType === 'touch') return;
+  if (e.pointerType === 'touch' || v.dragging) return;
   const el = cardAt(e);
   if (el && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
@@ -331,7 +440,7 @@ app.addEventListener('pointerleave', () => { preview.hidden = true; });
 app.addEventListener('pointerdown', (e) => {
   held = false;
   const el = cardAt(e);
-  if (e.pointerType === 'touch' && el) holdTimer = window.setTimeout(() => { held = true; showPreview(el); }, 300);
+  if (e.pointerType === 'touch' && el) holdTimer = window.setTimeout(() => { if (v.dragging) return; held = true; showPreview(el); }, 300);
 });
 for (const type of ['pointerup', 'pointercancel'] as const) {
   addEventListener(type, (e) => {
@@ -343,6 +452,7 @@ app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); 
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !v.game) return;
+  if (v.dragging) { cancelDrag(); return; }
   if (v.sel) { v.sel = null; draw(); } else if (v.logOpen) toggleLog();
 });
 

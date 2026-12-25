@@ -99,7 +99,7 @@ describe('playback over whole games', () => {
         const { state, events } = apply(s, action);
         const beats = toBeats(events, action, 0);
         const shown = cloneState(s);
-        const view: View = { run: null, game: shown, sel: null, peek: null, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true };
+        const view: View = { run: null, game: shown, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true };
         for (const b of beats) { applyBeat(shown, b, state); render(view); }
         for (const b of beats) if ('who' in b && b.who === 1) expect(leaks(b), JSON.stringify(b)).toBe(false);
         for (const p of [0, 1]) {

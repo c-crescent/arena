@@ -49,3 +49,15 @@ export function withTarget(legal: Action[], sel: Selection, key: string): Action
   if (action?.type === 'PLAY' && sel.src === 'card' && sel.position !== undefined) return { ...action, position: sel.position };
   return action;
 }
+
+// Spells, attacks and hero powers are dragged onto their target. Minions are dragged to a place on the board first.
+export function dragAims(state: GameState, player: PlayerId, sel: Selection, step: Step): boolean {
+  if (step.need !== 'target') return false;
+  if (sel.src !== 'card') return true;
+  const card = state.players[player].hand.find((h) => h.iid === sel.iid);
+  return card !== undefined && cardDef(card.cardId).type !== 'MINION';
+}
+
+export function dropPosition(centers: number[], x: number): number {
+  return centers.filter((c) => c < x).length;
+}

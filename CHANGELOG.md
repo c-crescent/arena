@@ -7,8 +7,10 @@ Notable changes to Classic Arena, newest first. The format follows
 ## [0.2.0] - Unreleased
 
 ### Added
-- On touch screens, tapping a card in your hand shows it large, or as readable text while you choose a
-  target or position. This works for cards you can't play and during the opponent's turn.
+- Drag cards from your hand to play them: minions to their place on the board, spells onto their target.
+  Minions, your hero and targeted hero powers can be dragged onto a target too.
+- On touch screens, tapping a card in your hand shows it large. This works for cards you can't play and
+  during the opponent's turn.
 - Actions play out step by step: the card, a line to its target, any secret, damage, deaths and draws.
   The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
 - The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret
@@ -16,6 +18,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - `npm run test:ui` checks the match screen in a real browser at five desktop and phone sizes.
 
 ### Changed
+- Clicking or tapping a card no longer plays it. A keyboard can still play one with Enter.
 - End Turn sits at the middle right of the board, between the two sides.
 - The match log is a panel that slides in from the left when you press Log. It now works on phones too.
   Concede is inside it.
