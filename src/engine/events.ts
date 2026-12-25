@@ -1,8 +1,7 @@
-import { cardDef } from './data';
 import { createMinion, findMinion, health, other, refreshAll } from './state';
 import type { GameEvent, GameState, Minion, PlayerId } from './types';
 
-export type TriggerFn = (state: GameState, ev: GameEvent, src: Minion) => void;
+export type TriggerFn = (state: GameState, ev: GameEvent, owner: PlayerId, src?: Minion) => void;
 export type DeathrattleFn = (state: GameState, src: Minion) => void;
 export type SecretFn = (state: GameState, owner: PlayerId, ev: GameEvent) => boolean;
 export type HeroDamageHook = (state: GameState, p: PlayerId, amount: number) => number;
@@ -44,7 +43,11 @@ export function emit(state: GameState, ev: GameEvent): void {
       if (m.silenced || m.pendingDestroy) continue;
       if (!state.players[m.owner].board.includes(m)) continue;
       const fn = lookup(m.cardId, ev.type);
-      if (fn) fn(state, ev, m);
+      if (fn) fn(state, ev, m.owner, m);
+    }
+    for (const p of [state.active, other(state.active)]) {
+      const weapon = state.players[p].weapon;
+      if (weapon) lookup(weapon.cardId, ev.type)?.(state, ev, p);
     }
     dispatchSecrets(state, ev);
   } finally {
@@ -63,7 +66,6 @@ function dispatchSecrets(state: GameState, ev: GameEvent): void {
         const s = state.players[p].secrets;
         const i = s.indexOf(id);
         if (i >= 0) s.splice(i, 1);
-        log(state, 'secretRevealed', { player: p, cardId: id });
         emit(state, { type: 'secretRevealed', player: p, cardId: id });
       }
     }
@@ -74,7 +76,6 @@ export function revealSecret(state: GameState, p: PlayerId, id: string): void {
   const s = state.players[p].secrets;
   const i = s.indexOf(id);
   if (i >= 0) s.splice(i, 1);
-  log(state, 'secretRevealed', { player: p, cardId: id });
   emit(state, { type: 'secretRevealed', player: p, cardId: id });
 }
 
@@ -113,8 +114,8 @@ export function processDeaths(state: GameState): void {
       if (m.silenced) continue;
       const dr = deathrattleLookup(m.cardId);
       if (dr) dr(state, m);
-      if (m.soulOfForest) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
-      if (m.ancestralSpirit && cardDef(m.cardId).type === 'MINION') summonAt(state, m.owner, m.cardId, pos);
+      for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
+      for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
     }
   }
   checkGameOver(state);

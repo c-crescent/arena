@@ -30,6 +30,7 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_EX1_046: S('anyMinion'),
   VAN_EX1_059: S('anyMinion'),
   VAN_NEW1_017: S('anyMinion', race('MURLOC')),
+  VAN_EX1_561: S('anyCharacter', () => false),
   VAN_EX1_564: S('anyMinion'),
   VAN_EX1_091: S('enemyMinion', atkAtMost(2)),
   VAN_EX1_057: S('friendlyMinion'),
@@ -55,40 +56,42 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_NEW1_005: { ...S('anyMinion'), comboOnly: true },
 
   VAN_CS2_008: S('anyCharacter'),
-  VAN_CS2_009: S('friendlyMinion'),
+  VAN_CS2_009: S('anyMinion'),
   VAN_CS2_007: S('anyCharacter'),
   VAN_CS2_012: S('enemyCharacter'),
-  VAN_EX1_173: S('enemyCharacter'),
+  VAN_EX1_173: S('anyCharacter'),
   VAN_EX1_161: S('anyMinion'),
   VAN_EX1_154: S('anyMinion'),
-  VAN_EX1_155: S('friendlyMinion'),
-  VAN_NEW1_007: { domain: 'enemyMinion', choices: { 0: S('enemyMinion'), 1: null } },
-  VAN_EX1_578: S('enemyMinion'),
+  VAN_EX1_155: S('anyMinion'),
+  VAN_NEW1_007: { domain: 'anyMinion', choices: { 0: S('anyMinion'), 1: null } },
+  VAN_EX1_578: S('anyMinion'),
 
   VAN_CS2_084: S('anyMinion'),
   VAN_DS1_185: S('anyCharacter'),
   VAN_EX1_539: S('anyCharacter'),
-  VAN_EX1_537: S('enemyMinion'),
-  VAN_EX1_549: S('friendlyMinion', race('BEAST')),
+  VAN_EX1_537: S('anyMinion'),
+  VAN_EX1_549: S('anyMinion', race('BEAST')),
 
   VAN_CS2_024: S('anyCharacter'),
   VAN_CS2_029: S('anyCharacter'),
   VAN_CS2_022: S('anyMinion'),
   VAN_CS2_031: S('anyCharacter'),
-  VAN_EX1_275: S('enemyMinion'),
+  VAN_EX1_275: S('anyMinion'),
   VAN_EX1_279: S('anyCharacter'),
 
-  VAN_CS2_087: S('friendlyMinion'),
-  VAN_EX1_371: S('friendlyMinion'),
-  VAN_EX1_360: S('enemyMinion'),
+  VAN_CS2_087: S('anyMinion'),
+  VAN_EX1_371: S('anyMinion'),
+  VAN_EX1_363: S('anyMinion'),
+  VAN_EX1_365: S('anyCharacter'),
+  VAN_EX1_360: S('anyMinion'),
   VAN_CS2_089: S('anyCharacter'),
-  VAN_CS2_092: S('friendlyMinion'),
+  VAN_CS2_092: S('anyMinion'),
   VAN_CS2_094: S('anyCharacter'),
-  VAN_EX1_355: S('friendlyMinion'),
+  VAN_EX1_355: S('anyMinion'),
   VAN_EX1_354: S('anyCharacter'),
 
   VAN_CS1_130: S('anyCharacter'),
-  VAN_CS2_004: S('friendlyMinion'),
+  VAN_CS2_004: S('anyMinion'),
   VAN_CS2_234: S('anyMinion', atkAtMost(3)),
   VAN_EX1_622: S('anyMinion', atkAtLeast(5)),
   VAN_CS1_113: S('enemyMinion'),
@@ -99,7 +102,7 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_EX1_624: S('anyCharacter'),
 
   VAN_CS2_072: S('anyMinion', undamaged),
-  VAN_CS2_073: S('friendlyMinion'),
+  VAN_CS2_073: S('anyMinion'),
   VAN_CS2_076: S('enemyMinion'),
   VAN_EX1_124: S('anyCharacter'),
   VAN_EX1_126: S('enemyMinion'),
@@ -108,17 +111,17 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_EX1_581: S('enemyMinion'),
 
   VAN_CS2_037: S('enemyCharacter'),
-  VAN_CS2_038: S('friendlyMinion'),
-  VAN_CS2_039: S('friendlyMinion'),
-  VAN_CS2_041: S('friendlyMinion'),
+  VAN_CS2_038: S('anyMinion'),
+  VAN_CS2_039: S('anyMinion'),
+  VAN_CS2_041: S('anyMinion'),
   VAN_CS2_045: S('friendlyCharacter'),
   VAN_EX1_238: S('anyCharacter'),
   VAN_EX1_241: S('anyCharacter'),
   VAN_EX1_245: S('anyMinion'),
   VAN_EX1_246: S('anyMinion'),
 
-  VAN_CS2_057: S('enemyMinion'),
-  VAN_CS2_061: S('enemyCharacter'),
+  VAN_CS2_057: S('anyMinion'),
+  VAN_CS2_061: S('anyCharacter'),
   VAN_CS2_063: S('enemyMinion'),
   VAN_EX1_302: S('anyMinion'),
   VAN_EX1_303: S('friendlyMinion'),
@@ -130,7 +133,7 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_NEW1_003: S('anyMinion', race('DEMON')),
 
   VAN_CS2_103: S('friendlyMinion'),
-  VAN_CS2_104: S('friendlyMinion', damaged),
+  VAN_CS2_104: S('anyMinion', damaged),
   VAN_CS2_108: S('enemyMinion', damaged),
   VAN_EX1_391: S('anyMinion'),
   VAN_EX1_408: S('anyCharacter'),
@@ -143,6 +146,8 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   PRO_001b: S('anyCharacter'),
 };
 
+const hasRoom = (s: GameState, p: PlayerId) => s.players[p].board.length < 7;
+
 export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) => boolean> = {
   VAN_CS2_074: (s, p) => s.players[p].weapon !== null,
   VAN_CS2_233: (s, p) => s.players[p].weapon !== null,
@@ -150,13 +155,20 @@ export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) =
   VAN_DS1_183: (s, p) => s.players[other(p)].board.length >= 2,
   VAN_EX1_251: (s, p) => s.players[other(p)].board.length >= 2,
   VAN_EX1_407: (s) => s.players[0].board.length + s.players[1].board.length >= 2,
-  VAN_EX1_538: (s, p) => s.players[other(p)].board.length >= 1,
+  VAN_EX1_538: (s, p) => hasRoom(s, p) && s.players[other(p)].board.length >= 1,
+  VAN_NEW1_031: hasRoom,
+  VAN_CS2_027: hasRoom,
+  VAN_EX1_248: hasRoom,
+  VAN_EX1_571: hasRoom,
+  VAN_EX1_345: hasRoom,
+  VAN_CS1_113: hasRoom,
+  VAN_EX1_334: hasRoom,
   VAN_EX1_617: (s, p) => s.players[other(p)].board.length >= 1,
   VAN_DS1_184: (s, p) => s.players[p].deck.length >= 1,
 };
 
-function isElusive(m: Minion): boolean {
-  return (cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE');
+export function isElusive(m: Minion): boolean {
+  return !m.silenced && (cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE');
 }
 
 export function specForChoice(cardId: string, choice?: number): TargetSpec | null {

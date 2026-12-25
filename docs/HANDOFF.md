@@ -8,11 +8,12 @@ architecture, milestones). This file records the current state, decisions, and g
 **M1 (engine core) is complete and verified.** The deterministic engine plays full games
 headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
 secrets, cost auras). **M2 (draft + run loop)** and **M3 (web GUI + greedy opponent)** are
-complete: a full run is playable in the browser. M4 (AI switches + tune harness) is next.
+complete: a full run is playable in the browser. Every card script has been audited against its
+June 2014 text (`test/audit.test.ts`). M4 (AI switches + tune harness) is next.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 76/76 pass: UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 123/123 pass: card text audit, UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -30,7 +31,7 @@ Verification at handoff:
 | `state.ts` | Factories, `refreshAll` (auras + enrage + special stats), `weaponAttack` (Spiteful Smith), `cloneState`. |
 | `keywords.ts` | Printed keywords, ENRAGE table, CANNOT_ATTACK set. |
 | `aura.ts` | Stat auras, `hasChargeAura` (Deckhand/Rhino), `costAuraDelta` (Apprentice/Portal/Wraith/Venture Co./giants). |
-| `events.ts` | `emit` (minion triggers + secret dispatch, depth-capped 12), `processDeaths` (summon-iid order, deathrattles, Soul of Forest, Ancestral Spirit, Redemption via secret), `checkGameOver`, injectable lookups + hero-damage hooks. |
+| `events.ts` | `emit` (minion triggers, then weapon triggers, then secret dispatch, depth-capped 12), `processDeaths` (summon-iid order, deathrattles, Soul of Forest, Ancestral Spirit, Redemption via secret), `checkGameOver`, injectable lookups + hero-damage hooks. |
 | `effects/primitives.ts` | damage/heal/draw/summon/buff/silence/transform/steal/freeze/weapons/mana. `spellMult` applied here; Commanding Shout floor; Auchenai checks `state.active`'s board. |
 | `effects/cards.ts` | `Ctx`/`CardScript` types, `reg`, shared helpers (`tm`, `foe`, `dmg`, …), neutral + Druid scripts. Exports `SCRIPTS`. |
 | `effects/cards2.ts` | Hunter/Mage/Paladin/Priest scripts. |
@@ -73,7 +74,7 @@ M2 decisions:
 | `src/ai/greedy.ts` | One-ply `greedyPolicy`, the GUI opponent. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
 | `src/web/render.ts` | View → HTML string for every screen. |
-| `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v1`). |
+| `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
 | `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
 
@@ -82,7 +83,7 @@ M2 decisions:
 - wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.
 - `.github/workflows/pages.yml` deploys `main` once Pages is set to "GitHub Actions" in the repo settings.
 - Fixed in M3: enemy stealthed minions could be targeted by spells and hero powers; Ancient of Lore
-  drew 3 instead of 2. Other scripts have not been audited against their card text.
+  drew 3 instead of 2.
 
 `test/helpers.ts` builds games with mulligan skipped and lets tests mutate state directly
 (`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` has `playRandomGame` /
@@ -101,7 +102,13 @@ M2 decisions:
 - **Deaths:** simultaneous batches, processed in summon (iid) order, looped (cap 30) for
   chains; `minionDies` emitted before deathrattles; hero death checked after.
 - **Secrets:** at most one fires per event/attack, in play order; never on the owner's turn
-  (except Ice Block, which works on your own turn).
+  (except Ice Block, which works on your own turn). Both differ from real Hearthstone, where one event
+  can trigger several secrets and no secret triggers on its owner's turn.
+- **2014 wordings that differ from later patches:** Secretkeeper and Eaglehorn Bow react to either
+  player's secrets, Murloc Warleader buffs all other Murlocs, Bestial Wrath targets any Beast, Bane of
+  Doom has a six-demon pool, Multi-Shot needs two enemy minions, Blood Imp buffs at end of turn.
+- **Targeting:** "a minion" means either side. Spells that need board space are unplayable on a full board.
+- **Hero combat:** a hero never strikes back when attacked; hero powers ignore Spell Damage.
 - **Freeze thaw:** at end of owner's turn if the character did not attack.
 - **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
 
@@ -124,9 +131,7 @@ M2 decisions:
   damage/heal primitives in that window, including fatigue from Life Tap (rare edge).
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
 - `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
-- Blood Imp is the 2014 aura version (VAN text describes the later end-of-turn version).
-- Some targeting domains are best-guess friendly/enemy (e.g. Mark of the Wild, Hand of
-  Protection, Starfire). Verify against 2014 sources if fidelity work is requested.
+- Counterspell also stops "whenever you cast a spell" triggers.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Per-card tests exist only for a subset; most coverage is via random-game stress.
 
@@ -145,7 +150,7 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 76 tests incl. determinism + headless completion
+npm test                # vitest: 123 tests incl. determinism + headless completion
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
@@ -158,5 +163,3 @@ eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `
 package.json `tune` script points at `tune.ts`, which does not exist yet). Baseline is
 `greedyPolicy`. Obvious first experiments: look-ahead over a whole turn, holding removal, valuing
 card draw, playing around lethal, and attack ordering.
-
-Also worth doing: audit every card script against its printed text (see M3 fixes above).

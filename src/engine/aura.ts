@@ -21,13 +21,15 @@ export const AURAS: Record<string, AuraFn> = {
   VAN_CS2_222: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 1)),
   VAN_EX1_162: (s, src, add) => adjacent(s, src).forEach((m) => add(m, 1, 0)),
   VAN_EX1_565: (s, src, add) => adjacent(s, src).forEach((m) => add(m, 2, 0)),
-  VAN_EX1_507: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'MURLOC') && add(m, 2, 1)),
+  VAN_NEW1_033: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 0)),
+  VAN_EX1_507: (s, src, add) => {
+    for (const p of s.players) for (const m of p.board) if (m !== src && isRace(m, 'MURLOC')) add(m, 2, 1);
+  },
   VAN_NEW1_027: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'PIRATE') && add(m, 1, 1)),
   VAN_DS1_175: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'BEAST') && add(m, 1, 0)),
   VAN_EX1_508: (s, src, add) => {
     for (const p of s.players) for (const m of p.board) if (m !== src && isRace(m, 'MURLOC')) add(m, 1, 0);
   },
-  VAN_CS2_059: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 0, 1)),
 };
 
 export function refreshAuras(state: GameState): void {
@@ -44,7 +46,7 @@ export function refreshAuras(state: GameState): void {
 
 export function hasChargeAura(state: GameState, m: Minion): boolean {
   const owner = state.players[m.owner];
-  if (m.cardId === 'VAN_CS2_146' && owner.weapon) return true;
+  if (m.cardId === 'VAN_CS2_146' && !m.silenced && owner.weapon) return true;
   if (isRace(m, 'BEAST') && owner.board.some((x) => x.cardId === 'VAN_DS1_178' && !x.silenced)) return true;
   return false;
 }

@@ -1,6 +1,6 @@
 import type { CardDef, Minion } from './types';
 
-export interface EnrageSpec { attack: number; windfury?: boolean; charge?: boolean; }
+export interface EnrageSpec { attack: number; windfury?: boolean; }
 
 export const ENRAGE: Record<string, EnrageSpec> = {
   VAN_EX1_393: { attack: 3 },
@@ -29,4 +29,8 @@ export function applyPrintedKeywords(m: Minion, def: CardDef): void {
 export function enrageActive(m: Minion): EnrageSpec | null {
   if (m.silenced || m.damage <= 0) return null;
   return ENRAGE[m.cardId] ?? null;
+}
+
+export function hasWindfury(m: Minion): boolean {
+  return m.windfury || enrageActive(m)?.windfury === true;
 }

@@ -1,7 +1,7 @@
 import { HERO_POWER_BY_CLASS } from './data';
 import { checkGameOver, emit, log, processDeaths } from './events';
 import { randInt, seedFromString, shuffle } from './rng';
-import { createPlayer, other, refreshAll } from './state';
+import { allMinions, createPlayer, other, refreshAll } from './state';
 import type { CardClass, GameState, PlayerId } from './types';
 import * as P from './effects/primitives';
 
@@ -76,13 +76,10 @@ export function startTurn(state: GameState, p: PlayerId): void {
     m.attacksThisTurn = 0;
     if (m.tempStealth) { m.stealth = false; m.tempStealth = false; }
   }
-  for (const m of state.players[other(p)].board) {
+  for (const m of allMinions(state)) {
     if (m.corruption && m.corruptionBy === p) P.destroy(m);
   }
-  if (pl.headcrackReturn) {
-    P.addCardToHand(state, p, 'VAN_EX1_137');
-    pl.headcrackReturn = false;
-  }
+  for (; pl.headcrackReturn > 0; pl.headcrackReturn--) P.addCardToHand(state, p, 'VAN_EX1_137');
   log(state, 'turnStart', { player: p, turn: state.turn });
   P.drawCards(state, p, 1);
   refreshAll(state);
@@ -108,17 +105,18 @@ export function endTurn(state: GameState, p: PlayerId): void {
       P.destroy(m);
     }
   }
-  for (const m of pl.board) m.tempAttack = 0;
+  for (const m of allMinions(state)) m.tempAttack = 0;
   pl.heroAttack = 0;
   pl.shoutActive = false;
   pl.preparationActive = false;
+  pl.nextSecretCostZero = false;
   pl.nextSpellCostMod = 0;
   pl.enemySpellsCostZero = false;
   if (pl.heroFrozen && pl.heroAttacksThisTurn === 0) pl.heroFrozen = false;
   for (const m of pl.board) if (m.frozen && m.attacksThisTurn === 0) m.frozen = false;
   state.players[0].heroImmune = false;
   state.players[1].heroImmune = false;
-  for (const m of pl.board) if (m.immuneTurn) { m.immune = false; m.immuneTurn = false; }
+  for (const m of allMinions(state)) if (m.immuneTurn) { m.immune = false; m.immuneTurn = false; }
   refreshAll(state);
   processDeaths(state);
   checkGameOver(state);

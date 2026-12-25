@@ -14,8 +14,8 @@ export function getScript(cardId: string): CardScript | undefined {
 registerTriggerLookup((cardId, event) => {
   const fn = SCRIPTS[cardId]?.triggers?.[event];
   if (!fn) return null;
-  return (state, ev, src) => {
-    const c: Ctx = { state, player: src.owner, source: src, sd: state.players[src.owner].spellDamageTotal };
+  return (state, ev, owner, src) => {
+    const c: Ctx = { state, player: owner, source: src, sd: state.players[owner].spellDamageTotal };
     fn(c, ev);
   };
 });

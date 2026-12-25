@@ -98,13 +98,14 @@ export function redirectSpellTarget(state: GameState, caster: PlayerId, target: 
 }
 
 export function afterMinionPlayed(state: GameState, player: PlayerId, m: Minion): void {
+  if (m.pendingDestroy || !findMinion(state, m.iid)) return;
   const defender = other(player);
   for (const id of [...state.players[defender].secrets]) {
     switch (id) {
       case 'VAN_EX1_294': {
         if (state.players[defender].board.length >= 7) continue;
         revealSecret(state, defender, id);
-        P.summon(state, defender, m.cardId);
+        P.summon(state, defender, m.cardId, undefined, m);
         return;
       }
       case 'VAN_EX1_379': {

@@ -15,7 +15,7 @@ export function createPlayer(heroClass: CardClass, heroPowerId: string): PlayerS
     cardsPlayedThisTurn: 0, minionsPlayedThisTurn: 0, spellsCastThisTurn: 0,
     preparationActive: false, nextSpellCostMod: 0, enemySpellsCostZero: false, spellDamageTotal: 0,
     nextSecretCostZero: false,
-    mulliganDone: false, headcrackReturn: false, shoutActive: false,
+    mulliganDone: false, headcrackReturn: 0, shoutActive: false,
   };
 }
 
@@ -29,7 +29,7 @@ export function createMinion(state: GameState, cardId: string, owner: PlayerId, 
     taunt: false, charge: false, divineShield: false, stealth: false, windfury: false,
     frozen: false, silenced: false, pendingDestroy: false, cannotAttack: false, immune: false,
     attacksThisTurn: 0, summonedTurn: state.turn, spellDamage: 0, rushOnly: false,
-    soulOfForest: false, dieAtTurnEnd: false, ancestralSpirit: false, corruption: false,
+    soulOfForest: 0, dieAtTurnEnd: false, ancestralSpirit: 0, wisdom: [], corruption: false,
     corruptionBy: -1, tempStealth: false, immuneTurn: false, borrowedFrom: -1,
   };
   applyPrintedKeywords(m, def);
@@ -40,9 +40,11 @@ export function createMinion(state: GameState, cardId: string, owner: PlayerId, 
 }
 
 export function refreshStats(state: GameState, m: Minion): void {
-  const enr = enrageActive(m);
-  let atk = m.baseAttack + m.buffAttack + m.auraAttack + m.tempAttack + (enr?.attack ?? 0);
-  m.maxHealth = m.baseHealth + m.buffHealth + m.auraHealth;
+  const maxHealth = m.baseHealth + m.buffHealth + m.auraHealth;
+  // Losing max Health only lowers current Health that no longer fits.
+  if (maxHealth < m.maxHealth) m.damage = Math.max(0, m.damage - (m.maxHealth - maxHealth));
+  m.maxHealth = maxHealth;
+  let atk = m.baseAttack + m.buffAttack + m.auraAttack + m.tempAttack + (enrageActive(m)?.attack ?? 0);
   if (m.cardId === 'VAN_EX1_335' && !m.silenced) atk = m.maxHealth - m.damage;
   if (m.cardId === 'VAN_EX1_062' && !m.silenced) {
     for (const p of state.players) for (const x of p.board) {
@@ -50,14 +52,13 @@ export function refreshStats(state: GameState, m: Minion): void {
     }
   }
   m.attack = Math.max(0, atk);
-  if (enr?.windfury) m.windfury = true;
 }
 
 export function refreshAll(state: GameState): void {
   refreshAuras(state);
   for (const p of state.players) {
     for (const m of p.board) refreshStats(state, m);
-    p.spellDamageTotal = p.board.reduce((s, m) => s + (m.silenced ? 0 : m.spellDamage), 0);
+    p.spellDamageTotal = p.board.reduce((s, m) => s + m.spellDamage, 0);
   }
 }
 

@@ -11,14 +11,14 @@ reg('VAN_DS1_184', { spell: (c) => { const pl = c.state.players[c.player]; const
 reg('VAN_NEW1_031', { spell: (c) => P.summon(c.state, c.player, pick(c.state, ['VAN_NEW1_032', 'VAN_NEW1_033', 'VAN_NEW1_034'])) });
 reg('VAN_EX1_539', { spell: (c) => { const beast = friendlyMinions(c).some((m) => cardDef(m.cardId).race === 'BEAST'); if (c.target) dmg(c, c.target, (beast ? 5 : 3) + c.sd); } });
 reg('VAN_DS1_070', { battlecry: (c) => { const m = tm(c); if (m && cardDef(m.cardId).race === 'BEAST') { P.buff(m, 2, 2); m.taunt = true; refreshAll(c.state); } } });
-reg('VAN_DS1_183', { spell: (c) => { const foes = enemyMinions(c).filter((m) => !m.stealth); for (let i = 0; i < 2 && foes.length; i++) { const m = foes.splice(randInt(c.state, foes.length), 1)[0]; P.damageMinion(c.state, m, 3 + c.sd, { player: c.player }); } } });
+reg('VAN_DS1_183', { spell: (c) => { const foes = [...enemyMinions(c)]; for (let i = 0; i < 2 && foes.length; i++) { const m = foes.splice(randInt(c.state, foes.length), 1)[0]; P.damageMinion(c.state, m, 3 + c.sd, { player: c.player }); } } });
 reg('VAN_EX1_617', { spell: (c) => { const m = P.randomEnemyMinion(c.state, c.player); if (m) P.destroy(m); } });
 reg('VAN_EX1_538', { spell: (c) => { const n = enemyMinions(c).length; for (let i = 0; i < n; i++) { const m = P.summon(c.state, c.player, 'EX1_538t'); if (m) m.charge = true; } } });
-reg('VAN_EX1_544', { spell: (c) => { for (const p of c.state.players) { p.secrets.splice(0); for (const m of p.board) { m.stealth = false; m.tempStealth = false; } } P.drawCards(c.state, c.player, 1); } });
+reg('VAN_EX1_544', { spell: (c) => { c.state.players[foe(c)].secrets = []; for (const m of allMinions(c.state)) { m.stealth = false; m.tempStealth = false; } P.drawCards(c.state, c.player, 1); } });
 reg('VAN_EX1_537', { spell: (c) => { const m = tm(c); if (!m) return; P.damageMinion(c.state, m, 5 + c.sd, { player: c.player }); for (const a of adjacents(c, m)) P.damageMinion(c.state, a, 2 + c.sd, { player: c.player }); } });
 reg('VAN_EX1_549', { spell: (c) => { const m = tm(c); if (m && cardDef(m.cardId).race === 'BEAST') { P.tempBuff(m, 2); m.immune = true; m.immuneTurn = true; refreshAll(c.state); } } });
 reg('VAN_EX1_534', { deathrattle: (c) => { P.summon(c.state, c.player, 'EX1_534t'); P.summon(c.state, c.player, 'EX1_534t'); } });
-reg('VAN_EX1_536', { triggers: { secretRevealed: (c, ev) => { if (ev.player === c.player) { const w = c.state.players[c.player].weapon; if (w && w.cardId === 'VAN_EX1_536') w.durability += 1; } } } });
+reg('VAN_EX1_536', { triggers: { secretRevealed: (c) => { const w = c.state.players[c.player].weapon; if (w && w.cardId === 'VAN_EX1_536') w.durability += 1; } } });
 
 // ---------------- Mage ----------------
 reg('VAN_CS2_024', { spell: (c) => { if (c.target) { dmg(c, c.target, 3 + c.sd); P.freeze(c.state, c.target); } } });
@@ -30,7 +30,7 @@ reg('VAN_CS2_026', { spell: (c) => { for (const m of enemyMinions(c)) m.frozen =
 reg('VAN_CS2_027', { spell: (c) => { P.summon(c.state, c.player, 'VAN_CS2_mirror'); P.summon(c.state, c.player, 'VAN_CS2_mirror'); } });
 reg('VAN_CS2_022', { spell: (c) => { const m = tm(c); if (m) P.transform(c.state, m, 'VAN_CS2_tk1'); } });
 reg('VAN_CS2_032', { spell: (c) => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 4 + c.sd, { player: c.player }); } });
-reg('VAN_CS2_031', { spell: (c) => { if (!c.target) return; const m = tm(c); if (m && m.frozen) dmg(c, c.target, 4 + c.sd); else P.freeze(c.state, c.target); } });
+reg('VAN_CS2_031', { spell: (c) => { if (!c.target) return; const frozen = c.target.kind === 'hero' ? c.state.players[c.target.player].heroFrozen : tm(c)?.frozen; if (frozen) dmg(c, c.target, 4 + c.sd); else P.freeze(c.state, c.target); } });
 reg('VAN_EX1_275', { spell: (c) => { const m = tm(c); if (!m) return; const targets = [m, ...adjacents(c, m)]; for (const t of targets) { P.damageMinion(c.state, t, 1 + c.sd, { player: c.player }); t.frozen = true; } } });
 reg('VAN_CS2_028', { spell: (c) => { for (const m of enemyMinions(c)) { P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); m.frozen = true; } } });
 reg('VAN_EX1_279', { spell: (c) => c.target && dmg(c, c.target, 10 + c.sd) });
@@ -38,6 +38,7 @@ reg('VAN_EX1_612', { battlecry: (c) => { c.state.players[c.player].nextSecretCos
 reg('VAN_EX1_608', {});
 
 // ---------------- Paladin ----------------
+reg('VAN_EX1_365', { spell: (c) => { const top = c.state.players[c.player].deck[0]; const cost = top ? cardDef(top.cardId).cost : 0; if (c.target && cost > 0) dmg(c, c.target, cost + c.sd); P.drawCards(c.state, c.player, 1); } });
 reg('VAN_CS2_087', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 3, 0); refreshAll(c.state); } } });
 reg('VAN_EX1_371', { spell: (c) => { const m = tm(c); if (m) m.divineShield = true; } });
 reg('VAN_EX1_360', { spell: (c) => { const m = tm(c); if (m) P.setAttack(c.state, m, 1); } });
@@ -70,7 +71,7 @@ reg('VAN_EX1_332', { spell: (c) => { const m = tm(c); if (m) P.silence(c.state, 
 reg('VAN_CS1_129', { spell: (c) => { const m = tm(c); if (m) { m.baseAttack = health(m); m.buffAttack = 0; m.tempAttack = 0; refreshAll(c.state); } } });
 reg('VAN_CS2_236', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 0, health(m)); refreshAll(c.state); } } });
 reg('VAN_DS1_233', { spell: (c) => dmg(c, { kind: 'hero', player: foe(c) }, 5 + c.sd) });
-reg('VAN_EX1_339', { spell: (c) => { const fd = c.state.players[foe(c)].deck; for (let i = 0; i < 2 && fd.length; i++) P.addCardToHand(c.state, c.player, pick(c.state, fd).cardId); } });
+reg('VAN_EX1_339', { spell: (c) => { const fd = [...c.state.players[foe(c)].deck]; for (let i = 0; i < 2 && fd.length; i++) P.addCardToHand(c.state, c.player, fd.splice(randInt(c.state, fd.length), 1)[0].cardId); } });
 reg('VAN_EX1_626', { spell: (c) => { for (const m of enemyMinions(c)) P.silence(c.state, m); P.drawCards(c.state, c.player, 1); } });
-reg('VAN_EX1_334', { spell: (c) => { const m = tm(c); if (m && m.attack <= 3) { const from = m.owner; P.steal(c.state, m, c.player); m.borrowedFrom = from; m.charge = true; } } });
+reg('VAN_EX1_334', { spell: (c) => { const m = tm(c); if (m && m.attack <= 3) { const from = m.owner; P.steal(c.state, m, c.player); m.borrowedFrom = from; } } });
 reg('VAN_EX1_624', { spell: (c) => { if (c.target) dmg(c, c.target, 5 + c.sd); P.healHero(c.state, c.player, 5); } });

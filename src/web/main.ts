@@ -8,7 +8,7 @@ import { nextStep, targetKey, withTarget, type Selection } from './interaction';
 import { cardFace, FOE, ME, render, type View } from './render';
 import { narrate, type LogLine } from './text';
 
-const SAVE_KEY = 'classic-arena:v1';
+const SAVE_KEY = 'classic-arena:v2';
 const AI_DELAY = 850;
 const app = document.getElementById('app')!;
 const preview = document.getElementById('preview')!;
