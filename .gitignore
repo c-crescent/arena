@@ -1,0 +1,14 @@
+# Dependencies / build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local agent state / scratch
+.commandcode/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
