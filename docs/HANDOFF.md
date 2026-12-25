@@ -19,7 +19,7 @@ Verification at handoff:
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
 
-**Git state:** M1, M2 and M3 are committed. Only commit when the user asks. If asked, end the message with
+**Git state:** M1 to M4 are merged to `main`. Only commit when the user asks. If asked, end the message with
 `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
 
 ## Architecture map (`src/engine/`)
@@ -194,6 +194,5 @@ The slowest decision in 60 games took 27 ms in Node.
 
 ## Next work
 
-No milestone is left in `docs/DESIGN.md`. Candidates: settle `moreReplies` with more games, tune the
-mulligan and `rateCard`, hold removal for bigger targets, and check that the stronger opponent still
-feels fair to a human, since `opponentSkill` only scales the draft.
+`ROADMAP.md` has the plan after 0.1-beta. It covers what is left of M5 in `docs/DESIGN.md`: per-card
+tests and rule accuracy. Record user-visible changes in `CHANGELOG.md`.
