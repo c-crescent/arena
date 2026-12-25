@@ -123,8 +123,10 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const canAttack = mine && !waiting(v) && legal.some((a) => a.type === 'ATTACK' && a.attacker === -1);
   const selected = mine && v.sel?.src === 'attack' && v.sel.attacker === -1;
   const atk = g.active === p ? heroAttackValue(g, p) : pl.heroAttack;
-  const weapon = pl.weapon
-    ? `<div class="weapon" data-card="${pl.weapon.cardId}"><span>${cardName(pl.weapon.cardId)}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
+  const weaponArt = pl.weapon && boardArt(pl.weapon.cardId);
+  const weapon = pl.weapon && weaponArt
+    ? `<div class="weapon" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
+      <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id) => (mine ? `<i class="secret" data-card="${id}" title="${cardName(id)}">?</i>` : '<i class="secret" title="Secret">?</i>')).join('');

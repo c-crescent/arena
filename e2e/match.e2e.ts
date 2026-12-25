@@ -69,17 +69,17 @@ async function layoutProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
     const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    for (const el of all('.hand-card .face, .hero, .power, .minion, .slot, .end-turn, .log-toggle')) {
+    for (const el of all('.hand-card .face, .hero, .power, .weapon, .minion, .slot, .end-turn, .log-toggle')) {
       const r = el.getBoundingClientRect();
       const name = `${el.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`off screen: ${name}`);
       for (const b of all('.end-turn, .log-toggle')) if (el !== b && hit(r, b.getBoundingClientRect())) problems.push(`touches ${b.className}: ${name}`);
     }
-    for (const card of all('.hand-card:not(.selected) .face')) for (const other of all('.hero, .power, .minion')) {
+    for (const card of all('.hand-card:not(.selected) .face')) for (const other of all('.hero, .power, .weapon, .minion')) {
       if (hit(card.getBoundingClientRect(), other.getBoundingClientRect())) problems.push(`card covers ${other.className}`);
     }
-    for (const m of all('.minion')) for (const h of all('.hero')) {
-      if (hit(m.getBoundingClientRect(), h.getBoundingClientRect())) problems.push('minion covers a hero');
+    for (const m of all('.minion, .weapon')) for (const h of all('.hero')) {
+      if (hit(m.getBoundingClientRect(), h.getBoundingClientRect())) problems.push(`${m.className} covers a hero`);
     }
     if (document.documentElement.scrollWidth > innerWidth) problems.push('page scrolls sideways');
     return problems;
@@ -107,7 +107,9 @@ test('a whole turn can be played from a new run', async ({ page }) => {
 test('nothing is cut off or covered, from an empty board to a full one', async ({ page }) => {
   await quickMatch(page);
   for (const [cards, minions] of [[1, 0], [4, 2], [10, 7]]) {
-    await setUp(page, Array<string>(cards).fill(YETI), minions);
+    const weapon = { cardId: 'VAN_CS2_082', attack: 1, durability: 2 };
+    await setUp(page, Array<string>(cards).fill(YETI), minions, 10, { me: { weapon }, foe: { weapon } });
+    await expect(page.locator('.weapon .oval')).toHaveCount(2);
     expect(await layoutProblems(page), `${cards} cards, ${minions} minions`).toEqual([]);
   }
 });

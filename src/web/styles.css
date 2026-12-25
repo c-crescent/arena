@@ -105,7 +105,7 @@ b.up { color: #a5ff8d !important; } b.hurt { color: #ffb0a3 !important; }
 .secrets { position: absolute; top: -4px; left: 0; right: 0; display: flex; gap: 3px; justify-content: center; }
 .secret { width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #7d3bb8; color: #fff; font: bold 13px/20px Georgia, serif; }
 .side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--muted); } .side.left { justify-content: flex-end; }
-.weapon { position: relative; width: 96px; min-height: 46px; padding: 5px 5px 20px; font-size: 12px; line-height: 1.15; text-align: center; color: var(--text); background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; } .weapon.none { display: none; } .weapon b { font-size: 13px; }
+.weapon { position: relative; flex: none; width: 72px; height: 72px; } .weapon .oval { border-color: var(--gold); } .foe .weapon { width: 60px; height: 60px; } .weapon.none { display: none; } .weapon b { font-size: 13px; }
 .power { position: relative; overflow: hidden; width: 72px; height: 72px; border-radius: 50%; background: var(--panel2); border: 2px solid var(--gold); color: var(--text); font-size: 12px; line-height: 1.1; padding: 4px; }
 .power img { position: absolute; width: 301%; left: -109%; top: -73%; } .power.art-ok .plain { visibility: hidden; }
 .foe .power { width: 60px; height: 60px; font-size: 11px; cursor: default; } .power.used { opacity: .45; }
@@ -150,7 +150,7 @@ b.up { color: #a5ff8d !important; } b.hurt { color: #ffb0a3 !important; }
   .match { --log: min(62vw, 260px); }
   .middle { grid-template-columns: 52px minmax(0, 1fr) 88px; gap: 6px; padding: 0 4px; height: 34px; } .prompt { font-size: 14px; gap: 6px; } .prompt .btn { padding: 5px 10px; }
   .log-toggle { padding: 8px 10px; font-size: 14px; } .end-turn { height: 46px; font-size: 15px; }
-  .hero-row { gap: 8px; } .side { gap: 6px; font-size: 12px; } .weapon { width: 74px; } .mana i { display: none; } .power { width: 60px; height: 60px; font-size: 11px; }
+  .hero-row { gap: 8px; } .side { gap: 6px; font-size: 12px; } .weapon, .foe .weapon { width: 60px; height: 60px; } .mana i { display: none; } .power { width: 60px; height: 60px; font-size: 11px; }
   .hand { --fan: 4; padding-inline: calc(var(--hand) * .12 + 2px); }
   .reveal { --w: min(200px, 30vh); left: 50%; margin-left: calc(var(--w) / -2); } .log-open .reveal { --w: min(130px, 34vw); margin-left: 0; }
   .board.crowded { --m: min(9vw, 13vh); }
@@ -162,7 +162,7 @@ b.up { color: #a5ff8d !important; } b.hurt { color: #ffb0a3 !important; }
   .table { padding-top: 4px; } .board { gap: 3px; } .btn.small { padding: 2px 14px; }
   .hero-row { padding: 2px 0; } .hero { --p: 12vh; } .hero .armor { bottom: 1.5em; }
   .power, .foe .power { width: 12vh; height: 12vh; font-size: 9px; padding: 1px; }
-  .weapon { min-height: 0; padding: 2px 24px; width: 120px; }
+  .weapon, .foe .weapon { width: 12vh; height: 12vh; }
 }
 @media (hover: none) {
   .reader { display: block; --w: min(235px, (50dvh - 130px) * .72); left: 50%; bottom: calc(var(--hand) * 1.53 + 8px); transform: translateX(-50%); }
