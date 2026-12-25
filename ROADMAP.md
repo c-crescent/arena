@@ -21,8 +21,6 @@ the opponent does.*
 - **Drag to play and attack**, alongside the current clicks.
 - **First-run help:** explain the draft, the controls and how a run ends.
 - **Settings:** opponent speed, and sound if it is added.
-- **Hero power art:** show each hero power's picture instead of its name. The Hearthstone Wiki's hero
-  power images already have circular art, ready to crop to the round button.
 - **Board and screens:** give the match, draft and reward screens a more finished look.
 - **Accessibility:** check keyboard play, screen readers and contrast through a full run.
 

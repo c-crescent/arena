@@ -106,7 +106,8 @@ b.up { color: #a5ff8d !important; } b.hurt { color: #ffb0a3 !important; }
 .secret { width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #7d3bb8; color: #fff; font: bold 13px/20px Georgia, serif; }
 .side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--muted); } .side.left { justify-content: flex-end; }
 .weapon { position: relative; width: 96px; min-height: 46px; padding: 5px 5px 20px; font-size: 12px; line-height: 1.15; text-align: center; color: var(--text); background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; } .weapon.none { display: none; } .weapon b { font-size: 13px; }
-.power { width: 72px; height: 72px; border-radius: 50%; background: var(--panel2); border: 2px solid var(--gold); color: var(--text); font-size: 12px; line-height: 1.1; padding: 4px; }
+.power { position: relative; overflow: hidden; width: 72px; height: 72px; border-radius: 50%; background: var(--panel2); border: 2px solid var(--gold); color: var(--text); font-size: 12px; line-height: 1.1; padding: 4px; }
+.power img { position: absolute; width: 301%; left: -109%; top: -73%; } .power.art-ok .plain { visibility: hidden; }
 .foe .power { width: 60px; height: 60px; font-size: 11px; cursor: default; } .power.used { opacity: .45; }
 .mana { display: flex; align-items: center; gap: 3px; } .mana i { width: 11px; height: 11px; transform: rotate(45deg); border: 1px solid var(--mana); } .mana i.on { background: var(--mana); } .mana span { margin-left: 6px; color: var(--text); }
 .overload { color: #ff9c86; }

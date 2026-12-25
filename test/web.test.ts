@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
-import { cardUrl, fullArtUrl } from '../src/web/art';
+import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
 import { nextStep, withTarget } from '../src/web/interaction';
 import { choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -108,6 +108,14 @@ describe('card art', () => {
   it('shows The Coin rather than Avatar of the Coin', () => {
     expect(cardUrl('VAN_GAME_002')).toContain('/GAME_005.png/');
     expect(cardUrl(YETI)).toContain(`/${YETI}.png/`);
+  });
+
+  it('has art for replaced hero powers and Lord Jaraxxus', () => {
+    expect(cardUrl('SHADOWFORM_1')).toContain('/EX1_625t.png/');
+    expect(cardUrl('SHADOWFORM_2')).toContain('/EX1_625t2.png/');
+    expect(cardUrl('VAN_EX1_tk33')).toContain('/VAN_EX1_tk33.png/');
+    expect(heroUrl('WARLOCK')).toContain('/HERO_07.png/');
+    expect(heroUrl('WARLOCK', 'VAN_EX1_tk33')).toContain('/EX1_323h.png/');
   });
 
   it('finds full art by card name', () => {

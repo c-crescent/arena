@@ -6,8 +6,8 @@ import { esc } from './text';
 const loaded = new Set<string>();
 const failed = new Set<string>();
 
-// Our id for The Coin is Avatar of the Coin on the wiki.
-const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005' };
+// Our id for The Coin is Avatar of the Coin on the wiki, and the Shadowform powers have made-up ids.
+const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
 
 export function cardUrl(id: string): string {
   const art = ART_ID[id] ?? id;
@@ -27,7 +27,8 @@ export function boardArt(id: string): { cls: string; img: string } {
   return { cls: artClass(full), img: artImg(full).replace('<img ', `<img class="full" data-backup="${esc(card)}" `) };
 }
 
-export function heroUrl(cls: CardClass): string {
+export function heroUrl(cls: CardClass, heroPowerId?: string): string {
+  if (heroPowerId === 'VAN_EX1_tk33') return cardUrl('EX1_323h'); // Lord Jaraxxus has replaced the hero
   return cardUrl(HERO_POWER_BY_CLASS[cls].replace('VAN_', '').replace('bp', ''));
 }
 

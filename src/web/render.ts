@@ -57,8 +57,8 @@ function deckList(deck: string[]): string {
     <ul>${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
 }
 
-function portrait(cls: CardClass): string {
-  const url = heroUrl(cls);
+function portrait(cls: CardClass, heroPowerId?: string): string {
+  const url = heroUrl(cls, heroPowerId);
   return `<span class="portrait art cls-${cls} ${artClass(url)}"><span class="plain">${HERO_NAMES[cls][0]}</span>${artImg(url)}</span>`;
 }
 
@@ -126,6 +126,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const weapon = pl.weapon
     ? `<div class="weapon" data-card="${pl.weapon.cardId}"><span>${cardName(pl.weapon.cardId)}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
+  const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id) => (mine ? `<i class="secret" data-card="${id}" title="${cardName(id)}">?</i>` : '<i class="secret" title="Secret">?</i>')).join('');
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
   const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
@@ -133,10 +134,11 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
     <div class="side left">${weapon}<span class="count">Deck ${pl.deck.length}${mine ? '' : ` · Hand ${pl.hand.length}`}</span></div>
     <button class="hero ${targeted ? 'targetable' : ''} ${canAttack && !v.sel ? 'ready' : ''} ${selected ? 'selected' : ''} ${pl.heroFrozen ? 'frozen' : ''}"
       data-key="h:${p}" data-act="${targeted ? 'target' : mine ? 'attacker' : 'none'}" data-arg="h:${p}" aria-label="${mine ? 'Your hero' : 'Enemy hero'}, ${pl.hp} health">
-      ${portrait(pl.heroClass)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
+      ${portrait(pl.heroClass, pl.heroPowerId)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
       <b class="hp ${pl.hp < pl.maxHp ? 'hurt' : ''}">${pl.hp}</b><span class="secrets">${secrets}</span></button>
-    <div class="side right"><button class="power ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
-      data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}>${cardName(pl.heroPowerId)}</button>
+    <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
+      data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
+      aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}</button>
       <span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</div></div>`;
 }
 
