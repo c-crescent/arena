@@ -15,6 +15,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - End Turn sits at the middle right of the board, between the two sides.
 - The match log is a panel that slides in from the left when you press Log. It now works on phones too.
   Concede is inside it.
+- Minions on the board show full card art that fills the frame.
 - The hand is a fan of larger cards on phones, and raising a card no longer blocks the ones next to it.
 
 ### Fixed

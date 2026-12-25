@@ -189,3 +189,14 @@ test('a card you cannot afford can still be read by tapping it', async ({ page, 
   await page.locator('.prompt').tap();
   await expect(page.locator('.reader')).toHaveCount(0);
 });
+
+test('a minion without full art falls back to its card picture', async ({ page }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.route(/235px-VAN_CS2_182\.png/, (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await quickMatch(page);
+  await setUp(page, [FIREBALL], 1);
+  const tile = page.locator('.board.mine .oval');
+  await expect(tile).toHaveClass(/art-ok/);
+  await expect(tile.locator('img')).toHaveAttribute('src', /VAN_CS2_182\.png$/);
+  await expect(tile.locator('img')).not.toHaveClass(/full/);
+});

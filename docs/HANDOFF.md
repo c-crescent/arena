@@ -14,7 +14,7 @@ complete, with a first tuning cycle done.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 153/153 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 154/154 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -153,7 +153,7 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 153 tests incl. determinism + headless completion
+npm test                # vitest: 154 tests incl. determinism + headless completion
 npm run test:ui         # Playwright, 5 screen sizes; first run: npx playwright install chromium
 ```
 

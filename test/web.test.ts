@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
-import { cardUrl } from '../src/web/art';
+import { cardUrl, fullArtUrl } from '../src/web/art';
 import { nextStep, withTarget } from '../src/web/interaction';
 import { choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -107,5 +107,9 @@ describe('card art', () => {
   it('shows The Coin rather than Avatar of the Coin', () => {
     expect(cardUrl('VAN_GAME_002')).toContain('/GAME_005.png/');
     expect(cardUrl(YETI)).toContain(`/${YETI}.png/`);
+  });
+
+  it('finds full art by card name', () => {
+    expect(fullArtUrl(YETI)).toBe('https://hearthstone.wiki.gg/images/thumb/Chillwind_Yeti_full.jpg/235px-Chillwind_Yeti_full.jpg');
   });
 });
