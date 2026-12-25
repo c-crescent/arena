@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { greedyPolicy } from '../src/ai/greedy';
+import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
+import { powerTargets } from '../src/engine/resolve';
+import { nextStep, withTarget } from '../src/web/interaction';
+import { choiceTexts, narrate } from '../src/web/text';
+import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+
+const YETI = 'VAN_CS2_182';
+const FIREBALL = 'VAN_CS2_029';
+
+function ready() {
+  const s = startGame();
+  clearHand(s, 0);
+  setMana(s, 0, 10);
+  return s;
+}
+
+describe('interaction steps', () => {
+  it('asks for a slot only when the board has minions, and keeps it', () => {
+    const s = ready();
+    const iid = giveCard(s, 0, YETI);
+    expect(nextStep(s, 0, legalActions(s, 0), { src: 'card', iid })).toMatchObject({ need: 'go' });
+    const first = putMinion(s, 0, YETI);
+    expect(nextStep(s, 0, legalActions(s, 0), { src: 'card', iid }).need).toBe('slot');
+    const step = nextStep(s, 0, legalActions(s, 0), { src: 'card', iid, position: 0 });
+    if (step.need !== 'go') throw new Error(step.need);
+    expect(apply(s, step.action).state.players[0].board[1].iid).toBe(first.iid);
+  });
+
+  it('walks choose one cards through choice then target', () => {
+    const s = ready();
+    putMinion(s, 1, YETI);
+    const iid = giveCard(s, 0, 'VAN_NEW1_007');
+    const legal = legalActions(s, 0);
+    expect(nextStep(s, 0, legal, { src: 'card', iid })).toEqual({ need: 'choice', choices: [0, 1] });
+    expect(nextStep(s, 0, legal, { src: 'card', iid, choice: 0 }).need).toBe('target');
+    expect(nextStep(s, 0, legal, { src: 'card', iid, choice: 1 }).need).toBe('go');
+    expect(choiceTexts('VAN_NEW1_007')).toEqual(['Deal 5 damage to a minion', '2 damage to all enemy minions.']);
+  });
+
+  it('resolves spell, attack and power targets', () => {
+    const s = ready();
+    const iid = giveCard(s, 0, FIREBALL);
+    const m = putMinion(s, 0, YETI);
+    const legal = legalActions(s, 0);
+    expect(withTarget(legal, { src: 'card', iid }, 'h:1')).toMatchObject({ type: 'PLAY', iid, target: { kind: 'hero', player: 1 } });
+    expect(withTarget(legal, { src: 'attack', attacker: m.iid }, 'h:1')).toMatchObject({ type: 'ATTACK' });
+    expect(withTarget(legal, { src: 'attack', attacker: m.iid }, 'h:0')).toBeUndefined();
+    expect(nextStep(s, 0, legal, { src: 'power' }).need).toBe('target');
+    expect(nextStep(s, 0, legal, { src: 'attack', attacker: HERO_ATTACKER }).need).toBe('none');
+  });
+});
+
+describe('narration', () => {
+  it("never names an opponent's secret when it is played", () => {
+    const s = startGame('secret', ['WARRIOR', 'MAGE']);
+    const mine = apply(s, { type: 'END_TURN', player: 0 }).state;
+    setMana(mine, 1, 10);
+    const iid = giveCard(mine, 1, 'VAN_EX1_287');
+    const r = apply(mine, { type: 'PLAY', player: 1, iid });
+    const lines = narrate(r.events, mine, r.state, 0);
+    expect(lines.map((l) => l.text)).toEqual(['Opponent plays a secret']);
+    expect(JSON.stringify(lines)).not.toMatch(/287|Counterspell/);
+    expect(narrate(r.events, mine, r.state, 1)[0].text).toBe('You play Counterspell');
+  });
+});
+
+describe('greedy policy', () => {
+  it('takes lethal', () => {
+    const s = ready();
+    putMinion(s, 0, YETI);
+    s.players[1].hp = 4;
+    expect(apply(s, greedyPolicy(s, { rngState: 1 })).state.winner).toBe(0);
+  });
+
+  it('does not react to an enemy secret or hand it cannot see', () => {
+    const s = ready();
+    putMinion(s, 0, YETI);
+    const plain = greedyPolicy(s, { rngState: 5 });
+    s.players[1].secrets = ['VAN_EX1_289'];
+    expect(greedyPolicy(s, { rngState: 5 })).toEqual(plain);
+  });
+});
+
+describe('rules fixed for human play', () => {
+  it('enemy stealthed minions cannot be targeted by spells or hero powers', () => {
+    const s = ready();
+    const iid = giveCard(s, 0, FIREBALL);
+    const foe = putMinion(s, 1, YETI);
+    const own = putMinion(s, 0, YETI);
+    foe.stealth = own.stealth = true;
+    const hit = legalActions(s, 0).flatMap((a) => (a.type === 'PLAY' && a.iid === iid && a.target?.kind === 'minion' ? [a.target.iid] : []));
+    expect(hit).toEqual([own.iid]);
+    expect(powerTargets(s, 0)).not.toContainEqual({ kind: 'minion', iid: foe.iid });
+  });
+
+  it('Ancient of Lore draws two', () => {
+    const s = ready();
+    const iid = giveCard(s, 0, 'VAN_NEW1_008');
+    expect(apply(s, { type: 'PLAY', player: 0, iid, choice: 0 }).state.players[0].hand).toHaveLength(2);
+  });
+});

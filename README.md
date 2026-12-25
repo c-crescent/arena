@@ -4,10 +4,17 @@ A fan-made, player-vs-AI recreation of original Classic **Hearthstone Arena** as
 June 2014 launch patch (1.0.0.5832). Draft a 30-card deck from the frozen Classic card pool, then
 play a run against AI opponents to **12 wins or 3 losses**.
 
-> Status: **M1 complete — playable engine core.** All 382 collectible cards have behavior
-> (scripts, auras, enrage, secrets); headless games run to a legal conclusion with invariants
-> and same-seed determinism verified (`npm test`). Next: M2 draft + run loop.
+> Status: **M3 complete — playable in the browser.** Draft a deck and play a full run against a
+> simple greedy AI, on desktop or phone. Next: M4 AI tuning.
 > See [`docs/DESIGN.md`](docs/DESIGN.md) for the full architecture, fidelity spec, and milestone plan.
+
+## Play locally
+```
+npm install
+npm run dev
+```
+Click a card, then a position or target. Hover (or press and hold on touch) to read any card.
+Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights
 - **Faithful June 2014 pool** — the 382 collectible Classic (`VAN_`) cards, stats frozen at launch.
@@ -30,8 +37,8 @@ test/    vitest unit + determinism tests
 ## Milestones
 1. **M1** — engine core (mana, combat, keywords, fatigue) + basic cards. **Done** (effect coverage
    expanded to the full pool ahead of schedule).
-2. **M2** — Arena draft + run loop vs AI.
-3. **M3** — web GUI + card art, GitHub Pages deploy.
+2. **M2** — Arena draft + run loop vs AI. **Done.**
+3. **M3** — web GUI + card art, GitHub Pages deploy. **Done.**
 4. **M4** — AI experiment switches + headless tune harness.
 5. **M5+** — per-card tests and fidelity polish across all 382.
 

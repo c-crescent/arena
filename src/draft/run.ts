@@ -1,0 +1,78 @@
+import { PLAYABLE_CLASSES } from '../engine/data';
+import { pick, seedFromString } from '../engine/rng';
+import type { NewGameOptions } from '../engine/rules';
+import type { CardClass, PlayerId } from '../engine/types';
+import { DECK_SIZE, offerCards, offerClasses } from './arena';
+import { draftDeck } from './drafter';
+import { rollRewards, type Reward } from './rewards';
+
+export const MAX_WINS = 12;
+export const MAX_LOSSES = 3;
+export const HUMAN: PlayerId = 0;
+
+export interface RunState {
+  seed: string;
+  rngState: number;
+  phase: 'CLASS' | 'DRAFT' | 'PLAY' | 'DONE';
+  classOffer: CardClass[];
+  heroClass: CardClass | null;
+  cardOffer: string[];
+  deck: string[];
+  wins: number;
+  losses: number;
+  ties: number;
+  rewards: Reward[];
+}
+
+export function newRun(seed: string): RunState {
+  const rng = { rngState: seedFromString(`${seed}:run`) };
+  const classOffer = offerClasses(rng);
+  return {
+    seed, rngState: rng.rngState, phase: 'CLASS', classOffer, heroClass: null, cardOffer: [], deck: [],
+    wins: 0, losses: 0, ties: 0, rewards: [],
+  };
+}
+
+export function chooseClass(run: RunState, cls: CardClass): RunState {
+  if (run.phase !== 'CLASS') throw new Error('class already chosen');
+  if (!run.classOffer.includes(cls)) throw new Error(`class not offered: ${cls}`);
+  const next: RunState = { ...run, phase: 'DRAFT', heroClass: cls };
+  next.cardOffer = offerCards(next, cls, 1);
+  return next;
+}
+
+export function pickCard(run: RunState, index: number): RunState {
+  if (run.phase !== 'DRAFT') throw new Error('not drafting');
+  const cardId = run.cardOffer[index];
+  if (!cardId) throw new Error(`invalid pick: ${index}`);
+  const next: RunState = { ...run, deck: [...run.deck, cardId], cardOffer: [] };
+  if (next.deck.length === DECK_SIZE) next.phase = 'PLAY';
+  else next.cardOffer = offerCards(next, run.heroClass!, next.deck.length + 1);
+  return next;
+}
+
+// Approximates record-based matchmaking: opponents further into a run drafted better decks.
+export function opponentSkill(wins: number): number {
+  return wins / (MAX_WINS - 1);
+}
+
+export function nextMatch(run: RunState): NewGameOptions {
+  if (run.phase !== 'PLAY') throw new Error('run is not in play');
+  const seed = `${run.seed}:match${run.wins + run.losses + run.ties}`;
+  const rng = { rngState: seedFromString(`${seed}:opponent`) };
+  const cls = pick(rng, PLAYABLE_CLASSES);
+  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins))] };
+}
+
+export function recordResult(run: RunState, winner: PlayerId | null): RunState {
+  if (run.phase !== 'PLAY') throw new Error('run is not in play');
+  const next: RunState = { ...run };
+  if (winner === null) next.ties++;
+  else if (winner === HUMAN) next.wins++;
+  else next.losses++;
+  if (next.wins === MAX_WINS || next.losses === MAX_LOSSES) {
+    next.phase = 'DONE';
+    next.rewards = rollRewards(next, next.wins);
+  }
+  return next;
+}

@@ -2,21 +2,17 @@ import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
 import { emit, processDeaths } from './events';
+import { hasWindfury } from './keywords';
 import { beforeAttack } from './secrets';
-import { findMinion, other, weaponAttack } from './state';
+import { findMinion, other, sameTarget, weaponAttack } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
-
-export function sameTarget(a: Target, b: Target): boolean {
-  if (a.kind !== b.kind) return false;
-  return a.kind === 'minion' ? a.iid === (b as { iid: number }).iid : a.player === (b as { player: PlayerId }).player;
-}
 
 export function canMinionAttack(state: GameState, m: Minion): boolean {
   if (m.owner !== state.active || state.phase !== 'PLAY') return false;
   if (m.attack <= 0 || m.frozen || m.cannotAttack || m.pendingDestroy) return false;
-  if (m.attacksThisTurn >= (m.windfury ? 2 : 1)) return false;
-  if (m.summonedTurn === state.turn && !m.charge && !hasChargeAura(state, m)) return false;
+  if (m.attacksThisTurn >= (hasWindfury(m) ? 2 : 1)) return false;
+  if (m.summonedTurn === state.turn && !m.charge && m.borrowedFrom < 0 && !hasChargeAura(state, m)) return false;
   return true;
 }
 
@@ -57,35 +53,36 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
     state.players[p].heroAttacksThisTurn += 1;
   }
 
-  const outcome = beforeAttack(state, p, attacker, target);
-  if (outcome.cancelled) { processDeaths(state); return; }
-  target = outcome.target;
+  target = beforeAttack(state, p, attacker, target);
+  const attackerGone = () => attacker !== null && !findMinion(state, attacker.iid);
+  if (attackerGone()) { processDeaths(state); return; }
   emit(state, { type: 'attack', player: p, attacker: attackerIid, target });
-  if (attacker) getScript(attacker.cardId)?.onAttack?.({ state, player: p, source: attacker, sd: 0 });
+  const weaponId = state.players[p].weapon?.cardId;
+  if (attacker) for (const drawer of attacker.wisdom) P.drawCards(state, drawer, 1);
+  else if (weaponId) getScript(weaponId)?.onAttack?.({ state, player: p, sd: 0 });
 
+  processDeaths(state);
   const defMinion = target.kind === 'minion' ? findMinion(state, target.iid) : undefined;
-  if (target.kind === 'minion' && !defMinion) { processDeaths(state); return; }
+  if (state.phase !== 'PLAY' || attackerGone() || (target.kind === 'minion' && !defMinion)) return;
   const defPlayer = target.kind === 'hero' ? target.player : other(p);
   const atkValue = attacker ? attacker.attack : heroAttackValue(state, p);
-  const defValue = defMinion ? defMinion.attack : heroAttackValue(state, defPlayer);
 
   const pl = state.players[p];
   const longbow = attacker === null && pl.weapon?.cardId === 'VAN_DS1_188';
   const wasImmune = pl.heroImmune;
   if (longbow) pl.heroImmune = true;
 
+  const defValue = defMinion?.attack ?? 0;
   if (attacker && defMinion) {
     P.damageMinion(state, defMinion, atkValue, { player: p, iid: attacker.iid });
-    P.damageMinion(state, attacker, defValue, { player: other(p), iid: defMinion.iid });
+    P.damageMinion(state, attacker, defValue, { player: defMinion.owner, iid: defMinion.iid });
   } else if (attacker) {
     P.damageHero(state, defPlayer, atkValue, { player: p, iid: attacker.iid });
-    if (defValue > 0) P.damageMinion(state, attacker, defValue, { player: defPlayer });
   } else if (defMinion) {
     P.damageMinion(state, defMinion, atkValue, { player: p });
-    P.damageHero(state, p, defValue, { player: other(p), iid: defMinion.iid });
+    P.damageHero(state, p, defValue, { player: defMinion.owner, iid: defMinion.iid });
   } else {
     P.damageHero(state, defPlayer, atkValue, { player: p });
-    if (defValue > 0) P.damageHero(state, p, defValue, { player: defPlayer });
   }
   if (longbow) pl.heroImmune = wasImmune;
 

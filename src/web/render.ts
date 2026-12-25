@@ -1,0 +1,223 @@
+import { REWARD_TIERS, type Reward } from '../draft/rewards';
+import { MAX_LOSSES, MAX_WINS, type RunState } from '../draft/run';
+import { canUsePower, cardDef, effectiveCost, heroAttackValue, legalActions } from '../engine/game';
+import { hasDef } from '../engine/data';
+import { hasWindfury } from '../engine/keywords';
+import { weaponAttack } from '../engine/state';
+import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
+import { artClass, artImg, cardUrl, heroUrl } from './art';
+import { nextStep, targetKey, type Selection, type Step } from './interaction';
+import { cardName, cardTextHtml, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
+
+export interface View {
+  run: RunState | null;
+  game: GameState | null;
+  sel: Selection | null;
+  mulligan: number[];
+  log: LogLine[];
+  reveal: string | null;
+  hint: string;
+  busy: boolean;
+}
+
+export const ME: PlayerId = 0;
+export const FOE: PlayerId = 1;
+
+const button = (act: string, label: string, cls = '', arg = '') =>
+  `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
+
+export function cardFace(id: string, cost?: number): string {
+  const def = hasDef(id) ? cardDef(id) : null;
+  const url = cardUrl(id);
+  const printed = def?.cost ?? 2;
+  const shown = cost ?? printed;
+  const last = def?.type === 'WEAPON' ? def.durability : def?.health;
+  const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
+  const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
+  return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
+    <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
+    ${artImg(url)}${changed}</span>`;
+}
+
+function deckList(deck: string[]): string {
+  const counts = new Map<string, number>();
+  for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const rows = [...counts].sort(([a], [b]) => cardDef(a).cost - cardDef(b).cost || cardName(a).localeCompare(cardName(b)));
+  const curve = Array<number>(8).fill(0);
+  for (const id of deck) curve[Math.min(7, cardDef(id).cost)]++;
+  const max = Math.max(1, ...curve);
+  return `<aside class="deck"><h2>Your deck <span>${deck.length}/30</span></h2>
+    <div class="curve" role="img" aria-label="Mana curve: ${curve.map((n, i) => `${n} at ${i}${i === 7 ? '+' : ''}`).join(', ')}">
+      ${curve.map((n, i) => `<div><em>${n || ''}</em><i style="height:${(n / max) * 48}px"></i><span>${i}${i === 7 ? '+' : ''}</span></div>`).join('')}</div>
+    <ul>${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
+}
+
+function portrait(cls: CardClass): string {
+  const url = heroUrl(cls);
+  return `<span class="portrait art cls-${cls} ${artClass(url)}"><span class="plain">${HERO_NAMES[cls][0]}</span>${artImg(url)}</span>`;
+}
+
+function startScreen(): string {
+  return `<main class="screen start"><h1>Classic Arena</h1>
+    <p>Draft 30 cards from the June 2014 card pool, then fight until you reach 12 wins or 3 losses.</p>
+    ${button('new-run', 'Enter the Arena', 'primary')}</main>`;
+}
+
+function classScreen(run: RunState): string {
+  return `<main class="screen"><h1>Choose your hero</h1><div class="offer">
+    ${run.classOffer.map((c) => `<button class="hero-pick" data-act="class" data-arg="${c}">${portrait(c)}<strong>${HERO_NAMES[c]}</strong><span>${className(c)}</span></button>`).join('')}
+    </div></main>`;
+}
+
+function draftScreen(run: RunState): string {
+  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1><div class="offer cards">
+    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" aria-label="${cardName(id)}">${cardFace(id)}</button>`).join('')}
+    </div></section>${deckList(run.deck)}</main>`;
+}
+
+function rewardHtml(r: Reward): string {
+  if (r.type === 'pack') return '<li><b>1</b> card pack</li>';
+  if (r.type === 'card') return `<li data-card="${r.cardId}">${r.golden ? 'Golden ' : ''}${cardName(r.cardId)}</li>`;
+  return `<li><b>${r.amount}</b> ${r.type === 'gold' ? 'gold' : 'arcane dust'}</li>`;
+}
+
+function runScreen(run: RunState): string {
+  const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''}"></i>`).join('');
+  const done = run.phase === 'DONE';
+  return `<main class="screen with-deck"><section class="record">
+    ${portrait(run.heroClass!)}
+    <h1>${done ? `${REWARD_TIERS[run.wins].key} key` : HERO_NAMES[run.heroClass!]}</h1>
+    <p class="score">${run.wins} ${run.wins === 1 ? 'win' : 'wins'}, ${run.losses} ${run.losses === 1 ? 'loss' : 'losses'}${run.ties ? `, ${run.ties} tied` : ''}</p>
+    <div class="pips">${pips(run.wins, MAX_WINS, 'win')}</div><div class="pips">${pips(run.losses, MAX_LOSSES, 'loss')}</div>
+    ${done
+      ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
+      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}`}
+    </section>${deckList(run.deck)}</main>`;
+}
+
+function minionTile(m: Minion, cls: string, act: string): string {
+  const url = cardUrl(m.cardId);
+  const def = cardDef(m.cardId);
+  const hp = m.maxHealth - m.damage;
+  const states = ([['taunt', m.taunt], ['shield', m.divineShield], ['stealth', m.stealth], ['frozen', m.frozen]] as const).filter(([, on]) => on).map(([n]) => n);
+  const tags = [...states, ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
+  const color = (now: number, base: number) => (now > base ? 'up' : '');
+  return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
+    aria-label="${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}">
+    <span class="oval art ${def.type.toLowerCase()} ${artClass(url)}"><span class="plain">${cardName(m.cardId)}</span>${artImg(url)}</span>
+    ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
+    <b class="atk ${color(m.attack, def.attack ?? 0)}">${m.attack}</b>
+    <b class="hp ${m.damage > 0 ? 'hurt' : color(m.maxHealth, def.health ?? 0)}">${hp}</b></button>`;
+}
+
+function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
+  const g = v.game!;
+  const pl = g.players[p];
+  const mine = p === ME;
+  const targeted = step?.need === 'target' && step.targets.some((t) => targetKey(t) === `h:${p}`);
+  const canAttack = mine && !v.busy && legal.some((a) => a.type === 'ATTACK' && a.attacker === -1);
+  const selected = mine && v.sel?.src === 'attack' && v.sel.attacker === -1;
+  const atk = g.active === p ? heroAttackValue(g, p) : pl.heroAttack;
+  const weapon = pl.weapon
+    ? `<div class="weapon" data-card="${pl.weapon.cardId}"><span>${cardName(pl.weapon.cardId)}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
+  const powerUsable = mine && !v.busy && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
+  const secrets = pl.secrets.map((id) => (mine ? `<i class="secret" data-card="${id}" title="${cardName(id)}">?</i>` : '<i class="secret" title="Secret">?</i>')).join('');
+  const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
+  const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
+  return `<div class="hero-row ${mine ? 'mine' : 'foe'}">
+    <div class="side left">${weapon}<span class="count">Deck ${pl.deck.length}${mine ? '' : ` · Hand ${pl.hand.length}`}</span></div>
+    <button class="hero ${targeted ? 'targetable' : ''} ${canAttack && !v.sel ? 'ready' : ''} ${selected ? 'selected' : ''} ${pl.heroFrozen ? 'frozen' : ''}"
+      data-key="h:${p}" data-act="${targeted ? 'target' : mine ? 'attacker' : 'none'}" data-arg="h:${p}" aria-label="${mine ? 'Your hero' : 'Enemy hero'}, ${pl.hp} health">
+      ${portrait(pl.heroClass)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
+      <b class="hp ${pl.hp < pl.maxHp ? 'hurt' : ''}">${pl.hp}</b><span class="secrets">${secrets}</span></button>
+    <div class="side right"><button class="power ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
+      data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}>${cardName(pl.heroPowerId)}</button>
+      <span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</div></div>`;
+}
+
+function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
+  const targets = new Set(step?.need === 'target' ? step.targets.map(targetKey) : []);
+  const slots = p === ME && step?.need === 'slot';
+  const slot = (i: number) => (slots ? `<button class="slot" data-act="slot" data-arg="${i}" aria-label="Place at position ${i + 1}"></button>` : '');
+  const tiles = v.game!.players[p].board.map((m, i) => {
+    const targeted = targets.has(`m:${m.iid}`);
+    const ready = p === ME && !v.busy && !v.sel && legal.some((a) => a.type === 'ATTACK' && a.attacker === m.iid);
+    const selected = v.sel?.src === 'attack' && v.sel.attacker === m.iid;
+    return slot(i) + minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
+  });
+  return `<div class="board ${p === ME ? 'mine' : 'foe'}">${tiles.join('')}${tiles.length ? slot(tiles.length) : ''}</div>`;
+}
+
+function promptBar(v: View, step: Step | null): string {
+  const cancel = button('cancel', 'Cancel', 'small');
+  if (v.hint) return `<span>${v.hint}</span>`;
+  if (v.busy) return '<span>Opponent is thinking…</span>';
+  if (!v.sel || !step) return '';
+  if (step.need === 'target') return `<span>Choose a target</span>${cancel}`;
+  if (step.need === 'slot') return `<span>Choose where to place it</span>${cancel}`;
+  if (step.need === 'go') return `${button('confirm', 'Play card', 'small primary')}${cancel}`;
+  return '';
+}
+
+function choiceModal(v: View, step: Step): string {
+  if (step.need !== 'choice' || v.sel?.src !== 'card') return '';
+  const iid = v.sel.iid;
+  const pl = v.game!.players[ME];
+  const id = pl.hand.find((h) => h.iid === iid)!.cardId;
+  const tracking = id === 'VAN_DS1_184';
+  const texts = choiceTexts(id);
+  return `<div class="modal" role="dialog" aria-label="${cardName(id)}"><h2>${cardName(id)}</h2><div class="offer ${tracking ? 'cards' : ''}">
+    ${step.choices.map((c) => (tracking
+      ? `<button class="pick" data-act="choice" data-arg="${c}" aria-label="${cardName(pl.deck[c].cardId)}">${cardFace(pl.deck[c].cardId)}</button>`
+      : `<button class="choice" data-act="choice" data-arg="${c}">${texts[c]}</button>`)).join('')}</div>
+    ${tracking ? '' : button('cancel', 'Cancel', 'small')}</div>`;
+}
+
+function handRow(v: View, legal: Action[]): string {
+  const g = v.game!;
+  const hand = g.players[ME].hand;
+  return `<div class="hand" style="--n:${hand.length}">${hand.map((h) => {
+    const playable = !v.busy && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
+    const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}"
+      aria-label="${cardName(h.cardId)}, costs ${effectiveCost(g, ME, h)}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
+  }).join('')}</div>`;
+}
+
+function mulliganScreen(v: View): string {
+  const g = v.game!;
+  const hand = g.players[ME].hand;
+  return `<main class="screen"><h1>Your opening hand</h1><p>You go ${g.active === ME ? 'first' : 'second'}. Select any cards you want to replace.</p>
+    <div class="offer cards mulligan">${hand.map((h, i) => (h.cardId === 'VAN_GAME_002'
+      ? `<div class="pick fixed">${cardFace(h.cardId)}</div>`
+      : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="${cardName(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
+    ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
+}
+
+function matchScreen(v: View): string {
+  const g = v.game!;
+  const legal = legalActions(g, ME);
+  const step = v.sel ? nextStep(g, ME, legal, v.sel) : null;
+  const over = g.phase === 'ENDED';
+  const myTurn = g.active === ME && !over;
+  const idle = myTurn && legal.length === 1;
+  const result = g.winner === null ? ['Tie', 'This match does not count.'] : g.winner === ME ? ['Victory', ''] : ['Defeat', ''];
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''}"><section class="table">
+    ${heroRow(v, FOE, legal, step)}${boardRow(v, FOE, legal, step)}
+    <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
+    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}
+    ${v.reveal ? `<div class="reveal">${cardFace(v.reveal)}</div>` : ''}</section>
+    <aside class="rail"><button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !v.busy ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button>
+      <ol class="log" aria-label="Match log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol>
+      ${button('concede', 'Concede', 'quiet')}</aside>
+    ${step ? choiceModal(v, step) : ''}
+    ${over ? `<div class="modal result"><h1>${result[0]}</h1><p>${result[1]}</p>${button('finish', 'Continue', 'primary')}</div>` : ''}</main>`;
+}
+
+export function render(v: View): string {
+  if (v.game) return v.game.phase === 'MULLIGAN' ? mulliganScreen(v) : matchScreen(v);
+  if (!v.run) return startScreen();
+  if (v.run.phase === 'CLASS') return classScreen(v.run);
+  if (v.run.phase === 'DRAFT') return draftScreen(v.run);
+  return runScreen(v.run);
+}

@@ -94,10 +94,22 @@ export function drawCards(state: GameState, p: PlayerId, n: number, costMod = 0)
   }
 }
 
-export function summon(state: GameState, p: PlayerId, cardId: string, position?: number): Minion | null {
+function clearEnchantments(m: Minion): void {
+  m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0;
+  m.soulOfForest = 0; m.ancestralSpirit = 0; m.wisdom = [];
+  m.corruption = false; m.dieAtTurnEnd = false; m.tempStealth = false;
+}
+
+export function copyMinion(m: Minion, from: Minion): void {
+  const { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom } = m;
+  Object.assign(m, structuredClone(from), { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom });
+}
+
+export function summon(state: GameState, p: PlayerId, cardId: string, position?: number, copyOf?: Minion): Minion | null {
   const pl = state.players[p];
   if (pl.board.length >= 7) return null;
   const m = createMinion(state, cardId, p, position);
+  if (copyOf) copyMinion(m, copyOf);
   refreshAll(state);
   emit(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId });
   return m;
@@ -118,11 +130,9 @@ export function destroy(m: Minion): void {
 
 export function silence(state: GameState, m: Minion): void {
   m.silenced = true;
-  m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0;
+  clearEnchantments(m);
   m.taunt = false; m.charge = false; m.divineShield = false; m.stealth = false;
   m.windfury = false; m.frozen = false; m.cannotAttack = false; m.spellDamage = 0;
-  m.soulOfForest = false; m.ancestralSpirit = false; m.corruption = false;
-  m.dieAtTurnEnd = false; m.tempStealth = false;
   refreshAll(state);
 }
 
@@ -180,8 +190,8 @@ export function transform(state: GameState, m: Minion, newCardId: string): void 
   m.cardId = newCardId;
   m.baseAttack = def.attack ?? 0;
   m.baseHealth = def.health ?? 1;
-  m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0; m.damage = 0;
-  m.silenced = false; m.pendingDestroy = false;
+  clearEnchantments(m);
+  m.damage = 0; m.silenced = false; m.pendingDestroy = false; m.frozen = false;
   applyPrintedKeywords(m, def);
   refreshAll(state);
   log(state, 'transform', { iid: m.iid, into: newCardId });

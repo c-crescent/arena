@@ -62,6 +62,8 @@ picked.set(coin.id, coin);
 
 const slim = [...picked.values()]
   .map((c) => Object.fromEntries(FIELDS.filter((f) => c[f] !== undefined).map((f) => [f, c[f]])))
+  // The source lists Malygos as Spell Damage +1.
+  .map((c) => (c.id === 'VAN_EX1_563' ? { ...c, spellDamage: 5 } : c))
   .sort((a, b) => a.id.localeCompare(b.id));
 
 writeFileSync(outPath, JSON.stringify(slim));

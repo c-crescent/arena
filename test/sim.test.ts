@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { allCards, apply, legalActions, newGame, PLAYABLE_CLASSES } from '../src/engine/game';
+import { randomPolicy } from '../src/ai/policy';
+import { allCards, PLAYABLE_CLASSES } from '../src/engine/game';
 import { nextRandom, seedFromString } from '../src/engine/rng';
-import type { Action, CardClass, GameState, PlayerId } from '../src/engine/types';
+import type { CardClass, GameState, PlayerId } from '../src/engine/types';
+import { playGame } from '../src/sim/run';
 
 function randomDeck(rng: { rngState: number }, cls: CardClass): string[] {
   const pool = allCards().filter((c) => c.collectible && (c.cardClass === cls || c.cardClass === 'NEUTRAL'));
   return Array.from({ length: 30 }, () => pool[Math.floor(nextRandom(rng) * pool.length)].id);
-}
-
-export function randomPolicy(state: GameState, rng: { rngState: number }): Action {
-  const actions = legalActions(state, state.active);
-  if (actions.length === 0) throw new Error('no legal actions');
-  const nonEnd = actions.filter((a) => a.type !== 'END_TURN');
-  if (nonEnd.length > 0 && nextRandom(rng) < 0.85) {
-    return nonEnd[Math.floor(nextRandom(rng) * nonEnd.length)];
-  }
-  return actions.find((a) => a.type === 'END_TURN') ?? actions[0];
 }
 
 export function playRandomGame(seed: string, classes?: [CardClass, CardClass]): GameState {
@@ -24,23 +16,11 @@ export function playRandomGame(seed: string, classes?: [CardClass, CardClass]): 
     PLAYABLE_CLASSES[Math.floor(nextRandom(deckRng) * 9)],
     PLAYABLE_CLASSES[Math.floor(nextRandom(deckRng) * 9)],
   ];
-  let s = newGame({
-    seed,
-    classes: cls,
-    decks: [randomDeck(deckRng, cls[0]), randomDeck(deckRng, cls[1])],
-  });
-  for (const p of [0, 1] as PlayerId[]) {
-    s = apply(s, { type: 'MULLIGAN', player: p, replace: [] }).state;
-  }
-  const rng = { rngState: seedFromString(seed + ':policy') };
-  let steps = 0;
-  while (s.phase !== 'ENDED') {
-    if (++steps > 2000) throw new Error(`game did not finish: turn ${s.turn}`);
-    const action = randomPolicy(s, rng);
-    s = apply(s, action).state;
-    checkInvariants(s);
-  }
-  return s;
+  return playGame(
+    { seed, classes: cls, decks: [randomDeck(deckRng, cls[0]), randomDeck(deckRng, cls[1])] },
+    [randomPolicy, randomPolicy],
+    checkInvariants,
+  );
 }
 
 export function checkInvariants(s: GameState): void {

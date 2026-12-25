@@ -4,11 +4,12 @@ import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
 import { emit, log, processDeaths } from './events';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
-import { findMinion, refreshAll } from './state';
-import { PLAY_REQUIREMENTS, validTargets } from './targets';
-import type { CardInstance, GameState, PlayerId, Target } from './types';
-import { sameTarget } from './combat';
+import { findMinion, refreshAll, sameTarget, velenMult } from './state';
+import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
+import type { CardDef, CardInstance, GameState, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
+
+const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
 
 export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance): number {
   const def = cardDef(hand.cardId);
@@ -19,7 +20,7 @@ export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance)
     if (portals > 0 && def.cost > 0) cost = Math.max(1, cost);
   } else if (def.type === 'SPELL') {
     if (pl.enemySpellsCostZero) cost = 0;
-    if ((def.mechanics ?? []).includes('SECRET') && pl.nextSecretCostZero) cost = 0;
+    if (isSecret(def) && pl.nextSecretCostZero) cost = 0;
     if (pl.preparationActive) cost = Math.max(0, cost - 3);
   }
   return Math.max(0, cost);
@@ -31,14 +32,10 @@ export function canPlayCard(state: GameState, p: PlayerId, hand: CardInstance): 
   if (effectiveCost(state, p, hand) > pl.mana) return false;
   const def = cardDef(hand.cardId);
   if (def.type === 'MINION' && pl.board.length >= 7) return false;
+  if (isSecret(def) && (pl.secrets.includes(def.id) || pl.secrets.length >= 5)) return false;
   const req = PLAY_REQUIREMENTS[hand.cardId];
   if (req && !req(state, p)) return false;
   return true;
-}
-
-function velenMult(state: GameState, p: PlayerId): number {
-  const n = state.players[p].board.filter((m) => m.cardId === 'VAN_EX1_350' && !m.silenced).length;
-  return 2 ** n;
 }
 
 export function playCard(
@@ -69,22 +66,24 @@ export function playCard(
     if (def.overload) pl.overloadPending += def.overload;
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
+    processDeaths(state);
     afterMinionPlayed(state, p, m);
   } else if (def.type === 'SPELL') {
-    const countered = counterSpell(state, p);
     if (pl.preparationActive) pl.preparationActive = false;
-    if ((def.mechanics ?? []).includes('SECRET')) pl.nextSecretCostZero = false;
+    if (isSecret(def)) pl.nextSecretCostZero = false;
     pl.cardsPlayedThisTurn += 1;
     pl.spellsCastThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
-    if (countered) {
+    emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target });
+    if (isSecret(def)) secretPlayed(state, p, hand.cardId);
+    if (counterSpell(state, p)) {
+      if (isSecret(def)) pl.secrets = pl.secrets.filter((id) => id !== hand.cardId);
       log(state, 'countered', { player: p, cardId: hand.cardId });
-    } else if ((def.mechanics ?? []).includes('SECRET')) {
-      secretPlayed(state, p, hand.cardId);
+    } else if (isSecret(def)) {
+      emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
+      if (def.overload) pl.overloadPending += def.overload;
       const t = redirectSpellTarget(state, p, target);
-      emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target: t });
       state.spellMult = velenMult(state, p);
       try {
         script?.spell?.({ state, player: p, target: t, choice, combo, sd: pl.spellDamageTotal });
@@ -110,8 +109,8 @@ export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
   const ts: Target[] = [];
   for (const pl of state.players) {
     for (const m of pl.board) {
-      if (m.pendingDestroy) continue;
-      if ((cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE')) continue;
+      if (m.pendingDestroy || (m.stealth && m.owner !== p)) continue;
+      if (isElusive(m)) continue;
       ts.push({ kind: 'minion', iid: m.iid });
     }
   }
@@ -142,7 +141,7 @@ export function usePower(state: GameState, p: PlayerId, target?: Target): void {
   }
   pl.mana -= 2;
   pl.heroPowerUsed = true;
-  const ctx: Ctx = { state, player: p, target, sd: pl.spellDamageTotal };
+  const ctx: Ctx = { state, player: p, target, sd: 0 };
   state.spellMult = velenMult(state, p);
   try {
     getScript(pl.heroPowerId)?.heroPower?.(ctx);

@@ -69,9 +69,10 @@ export interface Minion {
   summonedTurn: number;
   spellDamage: number;
   rushOnly: boolean;
-  soulOfForest: boolean;
+  soulOfForest: number;
   dieAtTurnEnd: boolean;
-  ancestralSpirit: boolean;
+  ancestralSpirit: number;
+  wisdom: PlayerId[];
   corruption: boolean;
   corruptionBy: number;
   tempStealth: boolean;
@@ -110,7 +111,7 @@ export interface PlayerState {
   spellDamageTotal: number;
   nextSecretCostZero: boolean;
   mulliganDone: boolean;
-  headcrackReturn: boolean;
+  headcrackReturn: number;
   shoutActive: boolean;
 }
 
