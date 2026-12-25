@@ -13,7 +13,7 @@ June 2014 text (`test/audit.test.ts`). M4 (AI switches + tune harness) is next.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 123/123 pass: card text audit, UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 142/142 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -37,10 +37,10 @@ Verification at handoff:
 | `effects/cards2.ts` | Hunter/Mage/Paladin/Priest scripts. |
 | `effects/cards3.ts` | Rogue/Shaman/Warlock/Warrior/rest of Priest, remaining neutrals, hero powers (incl. `SHADOWFORM_1/2` pseudo-ids), tokens, Coin, Dream cards, `HERO_POWER_TARGETS`. |
 | `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
-| `secrets.ts` | All 15 secrets: `beforeAttack` (one secret per attack, play order), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
+| `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
-| `combat.ts` | `canMinionAttack`/`canHeroAttack`/`attackTargets` (taunt+stealth), `resolveAttack` (secrets → attack event → onAttack → simultaneous damage → weapon durability; Gorehowl, Longbow immune). |
+| `combat.ts` | `canMinionAttack`/`canHeroAttack`/`attackTargets` (taunt+stealth), `resolveAttack` (secrets → attack event → onAttack → deaths → simultaneous damage → weapon durability; Gorehowl, Longbow immune). |
 | `resolve.ts` | `effectiveCost`, `canPlayCard`, `playCard` (battlecry/spell/weapon/secret pipelines, combo, overload, Velen `spellMult`), `usePower`, `powerTargets`. |
 | `game.ts` | Public API: `newGame`, `legalActions`, `apply` (clones state, returns `{state, events}`). Hero attacker sentinel `HERO_ATTACKER = -1`. Re-exports helpers. |
 
@@ -95,15 +95,17 @@ M2 decisions:
   Same seed ⇒ identical `state.log`. Never use `Math.random` in the engine.
 - **Injection, not imports, for registries:** `events.ts` knows nothing about cards/secrets;
   `effects/index.ts` and `secrets.ts` register lookups at import time. Avoids circular imports.
-- **Play order:** minion = summon → battlecry → counters++ → `cardPlayed`/`minionPlayed` →
-  after-play secrets → deaths. Spell = pay → Counterspell → counters++ → `cardPlayed` →
-  `spellCast` → effect (with `spellMult`) → `afterSpellCast` (Wild Pyro) → deaths.
+- **Play order:** minion = summon → battlecry → counters++ → `cardPlayed`/`minionPlayed` → deaths →
+  after-play secrets → deaths. Spell = pay → counters++ → `cardPlayed` → `spellCast` → Counterspell →
+  overload → Spellbender → effect (with `spellMult`) → `afterSpellCast` (Wild Pyro) → deaths.
   Edwin counts cards *before* itself; Questing does not buff itself.
 - **Deaths:** simultaneous batches, processed in summon (iid) order, looped (cap 30) for
   chains; `minionDies` emitted before deathrattles; hero death checked after.
-- **Secrets:** at most one fires per event/attack, in play order; never on the owner's turn
-  (except Ice Block, which works on your own turn). Both differ from real Hearthstone, where one event
-  can trigger several secrets and no secret triggers on its owner's turn.
+- **Secrets** (wiki "Advanced rulebook"): one event can trigger several, in play order, never on the
+  owner's turn. Secrets queue on their condition when an attack is proposed, then check again when they
+  resolve (Freezing Trap needs a living attacker, Explosive Trap does not). A redirect proposes a new
+  attack, which can queue more. Deaths and game over are checked after all of them. Secret damage gains
+  Spell Damage. A minion that died to its own battlecry is still copied by Mirror Entity (until Patch 7.1).
 - **2014 wordings that differ from later patches:** Secretkeeper and Eaglehorn Bow react to either
   player's secrets, Murloc Warleader buffs all other Murlocs, Bestial Wrath targets any Beast, Bane of
   Doom has a six-demon pool, Multi-Shot needs two enemy minions, Blood Imp buffs at end of turn.
@@ -126,12 +128,12 @@ M2 decisions:
 ## Known approximations (flagged, acceptable for now)
 
 - Trigger ordering is simplified vs real HS (e.g. `spellCast` before spell text; battlecry
-  damage not spell-boosted; secrets one-per-event). Edge cases may differ from 2014 HS.
+  damage not spell-boosted). Edge cases may differ from 2014 HS.
 - Velen doubles via transient `spellMult` around spell/power execution — affects all
   damage/heal primitives in that window, including fatigue from Life Tap (rare edge).
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
 - `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
-- Counterspell also stops "whenever you cast a spell" triggers.
+- Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Per-card tests exist only for a subset; most coverage is via random-game stress.
 
@@ -150,7 +152,7 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 123 tests incl. determinism + headless completion
+npm test                # vitest: 142 tests incl. determinism + headless completion
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from

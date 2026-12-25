@@ -78,7 +78,7 @@ reg('VAN_EX1_316', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 4, 4); 
 reg('VAN_EX1_317', { spell: (c) => { const pl = c.state.players[c.player]; for (let i = 0; i < 2; i++) { const idx = pl.deck.findIndex((h) => cardDef(h.cardId).race === 'DEMON'); if (idx >= 0) { const [card] = pl.deck.splice(idx, 1); if (pl.hand.length < 10) pl.hand.push(card); } else P.addCardToHand(c.state, c.player, 'EX1_317t'); } } });
 reg('VAN_EX1_319', { battlecry: (c) => P.damageHero(c.state, c.player, 3, { player: c.player }) });
 reg('VAN_EX1_320', { spell: (c) => { if (!c.target) return; const t = c.target; dmg(c, t, 3 + c.sd); processDeaths(c.state); const dead = t.kind === 'minion' ? !findMinion(c.state, t.iid) : c.state.players[t.player].hp <= 0; if (dead) P.summon(c.state, c.player, pick(c.state, BANE_OF_DOOM_DEMONS)); } });
-reg('VAN_EX1_323', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.hp = 15; pl.maxHp = 15; pl.armor = 0; pl.heroPowerUsed = false; pl.heroPowerId = 'VAN_EX1_tk33'; P.equipWeapon(c.state, c.player, 'EX1_323w'); } });
+reg('VAN_EX1_323', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.hp = 15; pl.maxHp = 15; pl.armor = 0; pl.heroPowerUsed = false; pl.heroPowerId = 'VAN_EX1_tk33'; pl.heroFrozen = false; pl.board.splice(pl.board.indexOf(c.source!), 1); P.equipWeapon(c.state, c.player, 'EX1_323w'); refreshAll(c.state); } });
 reg('VAN_EX1_596', { spell: (c) => { const m = tm(c); if (!m) return; if (m.owner === c.player && cardDef(m.cardId).race === 'DEMON') { P.buff(m, 2, 2); refreshAll(c.state); } else dmg(c, c.target!, 2 + c.sd); } });
 reg('VAN_NEW1_003', { spell: (c) => { const m = tm(c); if (m && cardDef(m.cardId).race === 'DEMON') P.destroy(m); P.healHero(c.state, c.player, 5); } });
 

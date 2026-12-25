@@ -1,7 +1,7 @@
 import { refreshAuras } from './aura';
 import { cardDef } from './data';
 import { applyPrintedKeywords, enrageActive } from './keywords';
-import type { CardClass, GameState, Minion, PlayerId, PlayerState } from './types';
+import type { CardClass, GameState, Minion, PlayerId, PlayerState, Target } from './types';
 
 export const other = (p: PlayerId): PlayerId => (1 - p) as PlayerId;
 
@@ -84,4 +84,14 @@ export function weaponAttack(state: GameState, p: PlayerId): number {
 
 export function cloneState(state: GameState): GameState {
   return structuredClone(state);
+}
+
+export function sameTarget(a: Target, b: Target): boolean {
+  if (a.kind !== b.kind) return false;
+  return a.kind === 'minion' ? a.iid === (b as { iid: number }).iid : a.player === (b as { player: PlayerId }).player;
+}
+
+export function velenMult(state: GameState, p: PlayerId): number {
+  const n = state.players[p].board.filter((m) => m.cardId === 'VAN_EX1_350' && !m.silenced).length;
+  return 2 ** n;
 }

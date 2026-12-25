@@ -1,6 +1,6 @@
-import { emit, registerHeroDamageHook, registerSecretLookup, revealSecret, processDeaths } from './events';
+import { emit, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
-import { allMinions, findMinion, other } from './state';
+import { allMinions, findMinion, health, other, sameTarget, velenMult } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
@@ -10,69 +10,90 @@ export const SECRET_IDS = new Set([
   'VAN_EX1_594', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'VAN_tt_010',
 ]);
 
-export interface AttackOutcome { cancelled: boolean; target: Target; }
+const doomed = (m: Minion) => m.pendingDestroy || health(m) <= 0;
+const hasRoom = (state: GameState, p: PlayerId) => state.players[p].board.length < 7;
 
-export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacker: Minion | null, target: Target): AttackOutcome {
-  const defender = target.kind === 'hero' ? target.player : findMinion(state, target.iid)!.owner;
-  if (defender === attackerPlayer) return { cancelled: false, target };
-  const targetMinion = target.kind === 'minion' ? findMinion(state, target.iid) : undefined;
-  for (const id of [...state.players[defender].secrets]) {
-    const heroAttacked = target.kind === 'hero';
-    switch (id) {
-      case 'VAN_EX1_130': {
-        if (state.players[defender].board.length >= 7) continue;
-        revealSecret(state, defender, id);
-        const m = P.summon(state, defender, 'VAN_EX1_130a');
-        if (m) return { cancelled: false, target: { kind: 'minion', iid: m.iid } };
-        return { cancelled: false, target };
+function secretDamage(state: GameState, p: PlayerId, amount: number): number {
+  return (amount + state.players[p].spellDamageTotal) * velenMult(state, p);
+}
+
+function misdirectTargets(state: GameState, attackerPlayer: PlayerId, attacker: Minion | null, defender: Target): Target[] {
+  return P.allCharacters(state).filter((t) => {
+    if (sameTarget(t, defender)) return false;
+    if (t.kind === 'hero') return !(attacker === null && t.player === attackerPlayer) && !state.players[t.player].heroImmune;
+    const m = findMinion(state, t.iid)!;
+    return m !== attacker && !m.immune && !doomed(m);
+  });
+}
+
+function attackSecretQueues(id: string, attacker: Minion | null, target: Target, owner: PlayerId): boolean {
+  switch (id) {
+    case 'VAN_EX1_130': return true;
+    case 'VAN_EX1_611': return attacker !== null;
+    case 'VAN_EX1_594': return attacker !== null && target.kind === 'hero' && target.player === owner;
+    case 'VAN_EX1_289': case 'VAN_EX1_533': case 'VAN_EX1_610': return target.kind === 'hero' && target.player === owner;
+    default: return false;
+  }
+}
+
+// Every secret whose condition the defender meets is queued, then resolves in play order. A changed
+// defender is a new proposed attack, which can queue further secrets. Deaths wait for the caller.
+export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacker: Minion | null, target: Target): Target {
+  const owner = other(attackerPlayer);
+  const inPlay = () => attacker === null || findMinion(state, attacker.iid) !== undefined;
+  const canStop = () => attacker !== null && inPlay() && !doomed(attacker);
+  let proposed: Target | null = null;
+  while (proposed === null || !sameTarget(proposed, target)) {
+    proposed = target;
+    const at: Target = target;
+    const snakes = at.kind === 'minion' && findMinion(state, at.iid)?.owner === owner;
+    const queue = state.players[owner].secrets.filter((id) => (id === 'VAN_EX1_554' ? snakes : attackSecretQueues(id, attacker, at, owner)));
+    for (const id of queue) {
+      switch (id) {
+        case 'VAN_EX1_130': {
+          if (!hasRoom(state, owner)) break;
+          revealSecret(state, owner, id);
+          const m = P.summon(state, owner, 'VAN_EX1_130a');
+          if (m) target = { kind: 'minion', iid: m.iid };
+          break;
+        }
+        case 'VAN_EX1_533': {
+          const ts = misdirectTargets(state, attackerPlayer, attacker, target);
+          if (!ts.length || (attacker !== null && !canStop())) break;
+          revealSecret(state, owner, id);
+          target = pick(state, ts);
+          break;
+        }
+        case 'VAN_EX1_289':
+          revealSecret(state, owner, id);
+          P.gainArmor(state, owner, 8);
+          break;
+        case 'VAN_EX1_610': {
+          revealSecret(state, owner, id);
+          const n = secretDamage(state, owner, 2);
+          for (const m of [...state.players[attackerPlayer].board]) P.damageMinion(state, m, n, { player: owner });
+          P.damageHero(state, attackerPlayer, n, { player: owner });
+          break;
+        }
+        case 'VAN_EX1_611':
+          if (!canStop()) break;
+          revealSecret(state, owner, id);
+          P.returnToHand(state, attacker!, 2);
+          break;
+        case 'VAN_EX1_554':
+          if (!hasRoom(state, owner)) break;
+          revealSecret(state, owner, id);
+          for (let i = 0; i < 3; i++) P.summon(state, owner, 'VAN_EX1_554t');
+          break;
+        case 'VAN_EX1_594':
+          if (!canStop()) break;
+          revealSecret(state, owner, id);
+          P.destroy(attacker!);
+          break;
       }
-      case 'VAN_EX1_533': {
-        if (!heroAttacked) continue;
-        revealSecret(state, defender, id);
-        const ts = P.allCharacters(state).filter((t) => {
-          if (t.kind === 'hero') return t.player !== defender && !(attacker === null && t.player === attackerPlayer);
-          return t.iid !== attacker?.iid;
-        });
-        return { cancelled: false, target: ts.length ? pick(state, ts) : target };
-      }
-      case 'VAN_EX1_289': {
-        if (!heroAttacked) continue;
-        revealSecret(state, defender, id);
-        P.gainArmor(state, defender, 8);
-        return { cancelled: false, target };
-      }
-      case 'VAN_EX1_610': {
-        if (!heroAttacked) continue;
-        revealSecret(state, defender, id);
-        for (const m of [...state.players[attackerPlayer].board]) P.damageMinion(state, m, 2, { player: defender });
-        P.damageHero(state, attackerPlayer, 2, { player: defender });
-        processDeaths(state);
-        return { cancelled: attacker !== null && !findMinion(state, attacker.iid), target };
-      }
-      case 'VAN_EX1_611': {
-        if (!attacker) continue;
-        revealSecret(state, defender, id);
-        P.returnToHand(state, attacker, 2);
-        return { cancelled: true, target };
-      }
-      case 'VAN_EX1_554': {
-        if (!targetMinion || targetMinion.owner !== defender) continue;
-        revealSecret(state, defender, id);
-        for (let i = 0; i < 3; i++) P.summon(state, defender, 'VAN_EX1_554t');
-        return { cancelled: false, target };
-      }
-      case 'VAN_EX1_594': {
-        if (!heroAttacked || !attacker) continue;
-        revealSecret(state, defender, id);
-        P.destroy(attacker);
-        processDeaths(state);
-        return { cancelled: true, target };
-      }
-      default:
-        continue;
     }
   }
-  return { cancelled: false, target };
+  return target;
 }
 
 export function counterSpell(state: GameState, caster: PlayerId): boolean {
@@ -89,7 +110,7 @@ export function redirectSpellTarget(state: GameState, caster: PlayerId, target: 
   if (target?.kind !== 'minion') return target;
   const defender = other(caster);
   const s = state.players[defender].secrets;
-  if (s.includes('VAN_tt_010') && state.players[defender].board.length < 7) {
+  if (s.includes('VAN_tt_010') && hasRoom(state, defender)) {
     revealSecret(state, defender, 'VAN_tt_010');
     const m = P.summon(state, defender, 'VAN_tt_010a');
     if (m) return { kind: 'minion', iid: m.iid };
@@ -98,36 +119,39 @@ export function redirectSpellTarget(state: GameState, caster: PlayerId, target: 
 }
 
 export function afterMinionPlayed(state: GameState, player: PlayerId, m: Minion): void {
-  if (m.pendingDestroy || !findMinion(state, m.iid)) return;
+  if (state.phase !== 'PLAY') return;
   const defender = other(player);
+  // Repentance and Snipe reach Lord Jaraxxus after he has become the hero.
+  const hero = m.cardId === 'VAN_EX1_323' && state.players[player].heroPowerId === 'VAN_EX1_tk33' && !findMinion(state, m.iid);
   for (const id of [...state.players[defender].secrets]) {
+    const live = findMinion(state, m.iid);
+    if (live && live.owner !== player) return;
+    const hit = hero || (live !== undefined && !doomed(live));
     switch (id) {
-      case 'VAN_EX1_294': {
-        if (state.players[defender].board.length >= 7) continue;
+      case 'VAN_EX1_294':
+        // Until Patch 7.1 a minion that had already left play was still copied, in its printed state.
+        if (!hasRoom(state, defender)) break;
         revealSecret(state, defender, id);
-        P.summon(state, defender, m.cardId, undefined, m);
-        return;
-      }
-      case 'VAN_EX1_379': {
+        P.summon(state, defender, m.cardId, undefined, live);
+        break;
+      case 'VAN_EX1_379':
+        if (!hit) break;
         revealSecret(state, defender, id);
-        P.setHealth(state, m, 1);
-        return;
-      }
-      case 'VAN_EX1_609': {
+        if (hero) Object.assign(state.players[player], { hp: 1, maxHp: 1 });
+        else P.setHealth(state, m, 1);
+        break;
+      case 'VAN_EX1_609':
+        if (!hit) break;
         revealSecret(state, defender, id);
-        P.damageMinion(state, m, 4, { player: defender });
-        processDeaths(state);
-        return;
-      }
-      default:
-        continue;
+        P.dealDamage(state, hero ? { kind: 'hero', player } : { kind: 'minion', iid: m.iid }, secretDamage(state, defender, 4), { player: defender });
+        break;
     }
   }
 }
 
 registerHeroDamageHook((state, p, amount) => {
   const pl = state.players[p];
-  if (amount >= pl.hp + pl.armor && pl.secrets.includes('VAN_EX1_295')) {
+  if (p !== state.active && amount >= pl.hp + pl.armor && pl.secrets.includes('VAN_EX1_295')) {
     revealSecret(state, p, 'VAN_EX1_295');
     pl.heroImmune = true;
     return 0;
@@ -140,7 +164,7 @@ registerSecretLookup((secretId, event) => {
     return (state, owner, ev) => {
       if (owner === state.active) return false;
       if (ev.kind !== 'hero' || ev.player !== owner || (ev.amount as number) <= 0) return false;
-      P.damageHero(state, other(owner), ev.amount as number, { player: owner });
+      P.damageHero(state, other(owner), ev.amount as number, { player: owner }, true);
       return true;
     };
   }

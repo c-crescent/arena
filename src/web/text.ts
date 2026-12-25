@@ -38,6 +38,8 @@ export function choiceTexts(id: string): string[] {
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
 
+const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
+
 // Turns engine events into lines the human may see. An opponent's secret must never be named here.
 export function narrate(events: GameEvent[], before: GameState, after: GameState, human: PlayerId): LogLine[] {
   const names = new Map<number, string>();
@@ -54,7 +56,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     const cardId = e.cardId as string | undefined;
     if (e.type === 'turnStart' && e.turn !== undefined) lines.push({ who, text: you ? 'Your turn' : "Opponent's turn" });
     else if (e.type === 'cardPlayed') {
-      const hidden = !you && (cardDef(cardId!).mechanics ?? []).includes('SECRET');
+      const hidden = !you && isSecretCard(cardId!);
       lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}`, cardId });
     } else if (e.type === 'heroPower') lines.push({ who, text: `${verb('use')} ${cardName(cardId!)}` });
     else if (e.type === 'attack') {
@@ -63,7 +65,10 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
       lines.push({ who, text: `${attacker[0].toUpperCase()}${attacker.slice(1)} attacks ${t.kind === 'hero' ? hero(t.player) : minion(t.iid)}` });
     } else if (e.type === 'minionDies') lines.push({ who, text: `${cardName(cardId!)} dies`, cardId });
     else if (e.type === 'secretRevealed') lines.push({ who, text: `Secret revealed: ${cardName(cardId!)}`, cardId });
-    else if (e.type === 'countered') lines.push({ who, text: `${cardName(cardId!)} is countered`, cardId });
+    else if (e.type === 'countered') {
+      const hidden = !you && isSecretCard(cardId!);
+      lines.push(hidden ? { who, text: 'The secret is countered' } : { who, text: `${cardName(cardId!)} is countered`, cardId });
+    }
     else if (e.type === 'burn') lines.push({ who, text: `${cardName(cardId!)} burned, hand full`, cardId });
     else if (e.type === 'fatigue') lines.push({ who, text: `${verb('take')} ${String(e.amount)} fatigue damage` });
   }

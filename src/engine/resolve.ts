@@ -4,10 +4,9 @@ import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
 import { emit, log, processDeaths } from './events';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
-import { findMinion, refreshAll } from './state';
+import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
 import type { CardDef, CardInstance, GameState, PlayerId, Target } from './types';
-import { sameTarget } from './combat';
 import * as P from './effects/primitives';
 
 const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
@@ -39,11 +38,6 @@ export function canPlayCard(state: GameState, p: PlayerId, hand: CardInstance): 
   return true;
 }
 
-function velenMult(state: GameState, p: PlayerId): number {
-  const n = state.players[p].board.filter((m) => m.cardId === 'VAN_EX1_350' && !m.silenced).length;
-  return 2 ** n;
-}
-
 export function playCard(
   state: GameState, p: PlayerId, iid: number,
   target?: Target, choice?: number, position?: number,
@@ -72,24 +66,24 @@ export function playCard(
     if (def.overload) pl.overloadPending += def.overload;
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
+    processDeaths(state);
     afterMinionPlayed(state, p, m);
   } else if (def.type === 'SPELL') {
-    const countered = counterSpell(state, p);
     if (pl.preparationActive) pl.preparationActive = false;
     if (isSecret(def)) pl.nextSecretCostZero = false;
     pl.cardsPlayedThisTurn += 1;
     pl.spellsCastThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
-    if (countered) {
+    emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target });
+    if (isSecret(def)) secretPlayed(state, p, hand.cardId);
+    if (counterSpell(state, p)) {
+      if (isSecret(def)) pl.secrets = pl.secrets.filter((id) => id !== hand.cardId);
       log(state, 'countered', { player: p, cardId: hand.cardId });
     } else if (isSecret(def)) {
-      emit(state, { type: 'spellCast', player: p, cardId: hand.cardId });
-      secretPlayed(state, p, hand.cardId);
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
+      if (def.overload) pl.overloadPending += def.overload;
       const t = redirectSpellTarget(state, p, target);
-      emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target: t });
       state.spellMult = velenMult(state, p);
       try {
         script?.spell?.({ state, player: p, target: t, choice, combo, sd: pl.spellDamageTotal });
