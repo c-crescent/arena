@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { greedyPolicy } from '../ai/greedy';
 import { randomPolicy, type Policy } from '../ai/policy';
 import { choosePick } from '../draft/drafter';
 import { chooseClass, MAX_WINS, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
@@ -37,13 +38,14 @@ export function winDistribution(runs: RunState[]): number[] {
 }
 
 function main(): void {
-  const [count = '100', skill = '0.5', prefix = 'sim'] = process.argv.slice(2);
+  const [count = '100', skill = '0.5', prefix = 'sim', policyName = 'random'] = process.argv.slice(2);
+  const policy = { random: randomPolicy, greedy: greedyPolicy }[policyName];
   const n = Number(count);
   const draftSkill = Number(skill);
-  if (!Number.isInteger(n) || n < 1 || !(draftSkill >= 0 && draftSkill <= 1)) {
-    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill 0..1] [seedPrefix]');
+  if (!policy || !Number.isInteger(n) || n < 1 || !(draftSkill >= 0 && draftSkill <= 1)) {
+    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill 0..1] [seedPrefix] [random|greedy]');
   }
-  const runs = Array.from({ length: n }, (_, i) => simulateRun(`${prefix}-${i}`, { draftSkill }));
+  const runs = Array.from({ length: n }, (_, i) => simulateRun(`${prefix}-${i}`, { draftSkill, policies: [policy, policy] }));
   const dist = winDistribution(runs);
   const total = (key: 'wins' | 'losses' | 'ties') => runs.reduce((sum, r) => sum + r[key], 0);
   console.log(`${n} runs, draft skill ${draftSkill}: avg ${(total('wins') / n).toFixed(2)} wins, ` +

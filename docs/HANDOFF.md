@@ -7,17 +7,17 @@ architecture, milestones). This file records the current state, decisions, and g
 
 **M1 (engine core) is complete and verified.** The deterministic engine plays full games
 headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
-secrets, cost auras). **M2 (draft + run loop) is complete**: headless full arena runs work.
-M3 (web GUI) is next; M4 (AI switches + tune harness) untouched.
+secrets, cost auras). **M2 (draft + run loop)** and **M3 (web GUI + greedy opponent)** are
+complete: a full run is playable in the browser. M4 (AI switches + tune harness) is next.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 68/68 pass: draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 76/76 pass: UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
 
-**Git state:** M1 (`84d1de8`) and M2 are committed. Only commit when the user asks. If asked, end the message with
+**Git state:** M1, M2 and M3 are committed. Only commit when the user asks. If asked, end the message with
 `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
 
 ## Architecture map (`src/engine/`)
@@ -53,7 +53,7 @@ Verification at handoff:
 | `src/draft/rewards.ts` | 0-12 win reward table and `rollRewards`. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and the placeholder `randomPolicy`. |
-| `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix]`. Node-only; do not import from the web app. |
+| `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|greedy]`. Node-only; do not import from the web app. |
 
 M2 decisions:
 - The sourced 79/15/5/1 mix is an average over all cards shown, so it **includes** the four
@@ -64,6 +64,25 @@ M2 decisions:
   skill 0.5 / 1 decks beat skill 0 decks 52% / 55% (se ~1.8). The effect is modest; stronger
   scaling needs better play or ratings (M4). Always measure changes to `rateCard`: a first version
   using the vanilla `2*cost+1` curve made skilled drafters *lose* (34%), as did rating spells higher.
+
+## Web and AI map (M3)
+
+| File | Role |
+|---|---|
+| `src/ai/evaluate.ts` | Board score `evaluate(state, player)` and `greedyMulligan`. |
+| `src/ai/greedy.ts` | One-ply `greedyPolicy`, the GUI opponent. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
+| `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
+| `src/web/render.ts` | View → HTML string for every screen. |
+| `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v1`). |
+| `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
+| `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
+
+- Saves are taken after every action, including mid-match and mid-enemy-turn. Bump `SAVE_KEY` when
+  `RunState` or `GameState` changes shape.
+- wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.
+- `.github/workflows/pages.yml` deploys `main` once Pages is set to "GitHub Actions" in the repo settings.
+- Fixed in M3: enemy stealthed minions could be targeted by spells and hero powers; Ancient of Lore
+  drew 3 instead of 2. Other scripts have not been audited against their card text.
 
 `test/helpers.ts` builds games with mulligan skipped and lets tests mutate state directly
 (`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` has `playRandomGame` /
@@ -126,21 +145,18 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 68 tests incl. determinism + headless completion
+npm test                # vitest: 76 tests incl. determinism + headless completion
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
 `src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
 eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
 
-## Next work: M3 — Web GUI + card art
+## Next work: M4 — AI switches + tune harness
 
-Per DESIGN.md: `index.html`, `src/web/` (draft, board, run screens), art helpers lifted from
-`classic-card-art.html` into `src/web/art.ts`, then GitHub Pages deploy. `npm run build` fails at
-the vite step until `index.html` exists. Drive the draft and run screens from `src/draft/run.ts`.
+`src/ai/switches.ts` (default-off experiments), then `src/sim/tune.ts` and `report.ts` (the
+package.json `tune` script points at `tune.ts`, which does not exist yet). Baseline is
+`greedyPolicy`. Obvious first experiments: look-ahead over a whole turn, holding removal, valuing
+card draw, playing around lethal, and attack ordering.
 
-Open question for M3: `randomPolicy` is a poor opponent for a human. A one-ply greedy policy over
-`apply` was enough for measurements and would be a reasonable start for `src/ai/evaluate.ts`.
-
-Then M4: `src/ai/switches.ts`, `evaluate.ts`, and `src/sim/tune.ts` (the package.json `tune` script
-points at it, but it does not exist yet).
+Also worth doing: audit every card script against its printed text (see M3 fixes above).

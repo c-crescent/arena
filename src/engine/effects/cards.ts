@@ -161,7 +161,7 @@ reg('VAN_EX1_166', { chooseOne: true, battlecry: (c) => { if (c.choice === 1) { 
 reg('VAN_EX1_164', { chooseOne: true, spell: (c) => { if (c.choice === 1) P.drawCards(c.state, c.player, 3); else P.gainManaCrystal(c.state, c.player, 2); } });
 reg('VAN_NEW1_007', { chooseOne: true, spell: (c) => { if (c.choice === 1) { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); } else if (c.target) dmg(c, c.target, 5 + c.sd); } });
 reg('VAN_EX1_571', { spell: (c) => { for (let i = 0; i < 3; i++) { const m = P.summon(c.state, c.player, 'VAN_EX1_tk9b'); if (m) { m.charge = true; m.dieAtTurnEnd = true; } } } });
-reg('VAN_NEW1_008', { chooseOne: true, battlecry: (c) => { if (c.choice === 1) P.healHero(c.state, c.player, 5); else P.drawCards(c.state, c.player, 3); } });
+reg('VAN_NEW1_008', { chooseOne: true, battlecry: (c) => { if (c.choice === 1) P.healHero(c.state, c.player, 5); else P.drawCards(c.state, c.player, 2); } });
 reg('VAN_EX1_178', { chooseOne: true, battlecry: (c) => { const m = c.source!; if (c.choice === 1) { P.buff(m, 0, 5); m.taunt = true; } else P.buff(m, 5, 0); refreshAll(c.state); } });
 reg('VAN_EX1_573', { chooseOne: true, battlecry: (c) => { if (c.choice === 1) { P.summon(c.state, c.player, 'VAN_EX1_tk9'); P.summon(c.state, c.player, 'VAN_EX1_tk9'); } else { for (const m of friendlyMinions(c)) P.buff(m, 2, 2); refreshAll(c.state); } } });
 reg('VAN_EX1_578', { spell: (c) => { const m = tm(c); if (m) P.damageMinion(c.state, m, c.state.players[c.player].heroAttack + c.sd, { player: c.player }); } });

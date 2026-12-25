@@ -183,6 +183,7 @@ export function validTargets(
   for (const b of boards) {
     for (const m of b) {
       if (m.pendingDestroy) continue;
+      if (m.stealth && m.owner !== player) continue;
       if (opts.spell && isElusive(m)) continue;
       if (spec.filter && !spec.filter(m)) continue;
       ts.push({ kind: 'minion', iid: m.iid });

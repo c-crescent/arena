@@ -110,7 +110,7 @@ export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
   const ts: Target[] = [];
   for (const pl of state.players) {
     for (const m of pl.board) {
-      if (m.pendingDestroy) continue;
+      if (m.pendingDestroy || (m.stealth && m.owner !== p)) continue;
       if ((cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE')) continue;
       ts.push({ kind: 'minion', iid: m.iid });
     }
