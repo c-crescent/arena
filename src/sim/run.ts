@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { greedyPolicy } from '../ai/greedy';
+import { defaultPolicy } from '../ai/planner';
 import { randomPolicy, type Policy } from '../ai/policy';
 import { choosePick } from '../draft/drafter';
 import { chooseClass, MAX_WINS, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
@@ -8,9 +8,12 @@ import { pick, seedFromString } from '../engine/rng';
 
 const MAX_STEPS = 2000;
 
-export function playGame(opts: NewGameOptions, policies: [Policy, Policy], onStep?: (s: GameState) => void): GameState {
+export type Mulligan = (state: GameState, player: PlayerId) => number[];
+const keepAll: Mulligan = () => [];
+
+export function playGame(opts: NewGameOptions, policies: [Policy, Policy], onStep?: (s: GameState) => void, mulligan = keepAll): GameState {
   let s = newGame(opts);
-  for (const player of [0, 1] as PlayerId[]) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
+  for (const player of [0, 1] as PlayerId[]) s = apply(s, { type: 'MULLIGAN', player, replace: mulligan(s, player) }).state;
   const rng = { rngState: seedFromString(`${opts.seed}:policy`) };
   for (let steps = 0; s.phase !== 'ENDED'; steps++) {
     if (steps >= MAX_STEPS) throw new Error(`game did not finish: ${opts.seed} turn ${s.turn}`);
@@ -39,11 +42,11 @@ export function winDistribution(runs: RunState[]): number[] {
 
 function main(): void {
   const [count = '100', skill = '0.5', prefix = 'sim', policyName = 'random'] = process.argv.slice(2);
-  const policy = { random: randomPolicy, greedy: greedyPolicy }[policyName];
+  const policy = { random: randomPolicy, default: defaultPolicy }[policyName];
   const n = Number(count);
   const draftSkill = Number(skill);
   if (!policy || !Number.isInteger(n) || n < 1 || !(draftSkill >= 0 && draftSkill <= 1)) {
-    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill 0..1] [seedPrefix] [random|greedy]');
+    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill 0..1] [seedPrefix] [random|default]');
   }
   const runs = Array.from({ length: n }, (_, i) => simulateRun(`${prefix}-${i}`, { draftSkill, policies: [policy, policy] }));
   const dist = winDistribution(runs);

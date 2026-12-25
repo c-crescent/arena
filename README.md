@@ -4,8 +4,8 @@ A fan-made, player-vs-AI recreation of original Classic **Hearthstone Arena** as
 June 2014 launch patch (1.0.0.5832). Draft a 30-card deck from the frozen Classic card pool, then
 play a run against AI opponents to **12 wins or 3 losses**.
 
-> Status: **M3 complete — playable in the browser.** Draft a deck and play a full run against a
-> simple greedy AI, on desktop or phone. Next: M4 AI tuning.
+> Status: **M4 complete — playable in the browser.** Draft a deck and play a full run against an
+> AI that plans its whole turn, on desktop or phone.
 > See [`docs/DESIGN.md`](docs/DESIGN.md) for the full architecture, fidelity spec, and milestone plan.
 
 ## Play locally

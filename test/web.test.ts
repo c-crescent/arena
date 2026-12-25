@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { greedyPolicy } from '../src/ai/greedy';
+import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
 import { nextStep, withTarget } from '../src/web/interaction';
@@ -66,20 +66,20 @@ describe('narration', () => {
   });
 });
 
-describe('greedy policy', () => {
+describe('default policy', () => {
   it('takes lethal', () => {
     const s = ready();
     putMinion(s, 0, YETI);
     s.players[1].hp = 4;
-    expect(apply(s, greedyPolicy(s, { rngState: 1 })).state.winner).toBe(0);
+    expect(apply(s, defaultPolicy(s, { rngState: 1 })).state.winner).toBe(0);
   });
 
   it('does not react to an enemy secret or hand it cannot see', () => {
     const s = ready();
     putMinion(s, 0, YETI);
-    const plain = greedyPolicy(s, { rngState: 5 });
+    const plain = defaultPolicy(s, { rngState: 5 });
     s.players[1].secrets = ['VAN_EX1_289'];
-    expect(greedyPolicy(s, { rngState: 5 })).toEqual(plain);
+    expect(defaultPolicy(s, { rngState: 5 })).toEqual(plain);
   });
 });
 

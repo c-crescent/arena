@@ -1,5 +1,5 @@
-import { greedyMulligan } from '../ai/evaluate';
-import { greedyPolicy } from '../ai/greedy';
+import { chooseMulligan } from '../ai/evaluate';
+import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
 import { apply, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import type { Action, CardClass, GameEvent, GameState } from '../engine/types';
@@ -111,7 +111,7 @@ async function opponentTurn(): Promise<void> {
     v.busy = true;
     await wait(v.reveal ? AI_DELAY + 600 : AI_DELAY);
     if (v.game !== seen) return;
-    await perform(greedyPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }));
+    await perform(defaultPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }));
   }
   if (v.reveal) {
     const seen = v.game;
@@ -178,7 +178,7 @@ function click(name: string, arg: string): void {
   else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], mulligan: [], sel: null, reveal: null, busy: false });
   else if (name === 'toggle') v.mulligan = v.mulligan.includes(Number(arg)) ? v.mulligan.filter((i) => i !== Number(arg)) : [...v.mulligan, Number(arg)];
   else if (name === 'mulligan') {
-    const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: greedyMulligan(v.game!, FOE) }).state;
+    const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: chooseMulligan(v.game!, FOE) }).state;
     v.game = game;
     void act({ type: 'MULLIGAN', player: ME, replace: v.mulligan });
     return;
