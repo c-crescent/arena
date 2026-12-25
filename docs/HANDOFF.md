@@ -7,13 +7,14 @@ architecture, milestones). This file records the current state, decisions, and g
 
 **M1 (engine core) is complete and verified.** The deterministic engine plays full games
 headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
-secrets, cost auras). **M2 (draft + run loop)** and **M3 (web GUI + greedy opponent)** are
+secrets, cost auras). **M2 (draft + run loop)** and **M3 (web GUI + AI opponent)** are
 complete: a full run is playable in the browser. Every card script has been audited against its
-June 2014 text (`test/audit.test.ts`). M4 (AI switches + tune harness) is next.
+June 2014 text (`test/audit.test.ts`). **M4 (AI switches + tune harness)** is
+complete, with a first tuning cycle done.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 142/142 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, greedy AI, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 152/152 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -28,7 +29,7 @@ Verification at handoff:
 | `types.ts` | All state/action/event types. `GameState.spellMult` is transient (Velen). |
 | `rng.ts` | Seedable mulberry32-style; all randomness flows through `state.rngState`. |
 | `data.ts` | Card lookup from `data/cards.json`. Normalizes weapon durability; adds `hexfrog` pseudo-def. Hero-power-per-class map. |
-| `state.ts` | Factories, `refreshAll` (auras + enrage + special stats), `weaponAttack` (Spiteful Smith), `cloneState`. |
+| `state.ts` | Factories, `refreshAll` (auras + enrage + special stats), `weaponAttack` (Spiteful Smith), `cloneState` (copies by shape for speed: a new nested state field must be added to it). |
 | `keywords.ts` | Printed keywords, ENRAGE table, CANNOT_ATTACK set. |
 | `aura.ts` | Stat auras, `hasChargeAura` (Deckhand/Rhino), `costAuraDelta` (Apprentice/Portal/Wraith/Venture Co./giants). |
 | `events.ts` | `emit` (minion triggers, then weapon triggers, then secret dispatch, depth-capped 12), `processDeaths` (summon-iid order, deathrattles, Soul of Forest, Ancestral Spirit, Redemption via secret), `checkGameOver`, injectable lookups + hero-damage hooks. |
@@ -54,7 +55,7 @@ Verification at handoff:
 | `src/draft/rewards.ts` | 0-12 win reward table and `rollRewards`. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and the placeholder `randomPolicy`. |
-| `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|greedy]`. Node-only; do not import from the web app. |
+| `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
 
 M2 decisions:
 - The sourced 79/15/5/1 mix is an average over all cards shown, so it **includes** the four
@@ -70,8 +71,8 @@ M2 decisions:
 
 | File | Role |
 |---|---|
-| `src/ai/evaluate.ts` | Board score `evaluate(state, player)` and `greedyMulligan`. |
-| `src/ai/greedy.ts` | One-ply `greedyPolicy`, the GUI opponent. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
+| `src/ai/evaluate.ts` | Board score `evaluate(state, player)` and `chooseMulligan`. |
+| `src/ai/planner.ts` | `createPolicy(switches)` and `defaultPolicy`, the GUI opponent: beam search over its own turn, then the best few plans are rescored after a greedy enemy attack reply. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
 | `src/web/render.ts` | View → HTML string for every screen. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
@@ -152,16 +153,47 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 142 tests incl. determinism + headless completion
+npm test                # vitest: 152 tests incl. determinism + headless completion
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
 `src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
 eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
 
-## Next work: M4 — AI switches + tune harness
+## Tuning the AI (M4)
 
-`src/ai/switches.ts` (default-off experiments), then `src/sim/tune.ts` and `report.ts` (the
-package.json `tune` script points at `tune.ts`, which does not exist yet). Baseline is
-`greedyPolicy`. Obvious first experiments: look-ahead over a whole turn, holding removal, valuing
-card draw, playing around lethal, and attack ordering.
+| File | Role |
+|---|---|
+| `src/ai/switches.ts` | Registry of experiments, all off by default. `parseSwitches('a+b')`. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b]`. No names = every switch. Uses all cores. |
+| `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
+
+- Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
+  A policy against itself scores exactly 50%.
+- Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
+  the switch. With several switches in one run, expect an occasional false "better".
+- 500 pairs take about 30 s and resolve differences of roughly 2 points.
+
+First cycle (win rate against the default at the time):
+
+| Experiment | Result | Outcome |
+|---|---|---|
+| Whole-turn search | 66.1% ± 1.6 | promoted |
+| Whole-turn search + enemy reply | 74.9% ± 1.6 | promoted |
+| Low health and lethal danger | 53.9% ± 1.8, confirmed 52.9% ± 1.6 | promoted |
+| All three against the old greedy AI | 76.9% ± 2.3 | the new default |
+| Beam of 8 instead of 4 | 54.1% ± 2.0, confirmed 52.8% ± 1.3 | promoted |
+| Hand valued by card cost | 52.0% alone, 49.6% ± 1.8 on top of the search | deleted |
+| Cards in hand worth more | 49.4% ± 2.1 | deleted |
+| Bonus for lasting effects | 49.4% ± 1.9 | deleted |
+| Attack above health | 47.5% ± 1.9 | deleted |
+| Hero power in the enemy reply | 49.3% ± 1.8 | deleted |
+| `moreReplies` | 51.2% ± 1.5 | inconclusive, still open |
+
+The slowest decision in 60 games took 27 ms in Node.
+
+## Next work
+
+No milestone is left in `docs/DESIGN.md`. Candidates: settle `moreReplies` with more games, tune the
+mulligan and `rateCard`, hold removal for bigger targets, and check that the stronger opponent still
+feels fair to a human, since `opponentSkill` only scales the draft.

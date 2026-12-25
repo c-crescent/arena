@@ -71,7 +71,7 @@ arena/
       game.ts              # public API: newGame, legalActions, apply, helpers
     ai/
       switches.ts          # experiment switch registry (default off) + params
-      evaluate.ts          # board/heuristic scoring (switch-modulated)
+      evaluate.ts          # board/heuristic scoring (switch-modulated while under test)
       policy.ts            # action selection from scored legal actions
     draft/
       cardPool.ts          # neutral+class pool, exclusions

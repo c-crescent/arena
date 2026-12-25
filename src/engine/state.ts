@@ -82,8 +82,20 @@ export function weaponAttack(state: GameState, p: PlayerId): number {
   return atk;
 }
 
+// Copies by shape because structuredClone dominated search time. A new nested field must be added here.
+function clonePlayer(pl: PlayerState): PlayerState {
+  return {
+    ...pl,
+    hand: pl.hand.map((c) => ({ ...c })),
+    deck: pl.deck.map((c) => ({ ...c })),
+    board: pl.board.map((m) => ({ ...m, wisdom: [...m.wisdom] })),
+    weapon: pl.weapon && { ...pl.weapon },
+    secrets: [...pl.secrets],
+  };
+}
+
 export function cloneState(state: GameState): GameState {
-  return structuredClone(state);
+  return { ...state, players: [clonePlayer(state.players[0]), clonePlayer(state.players[1])], log: [...state.log] };
 }
 
 export function sameTarget(a: Target, b: Target): boolean {
