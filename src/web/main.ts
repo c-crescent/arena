@@ -15,7 +15,7 @@ const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-const v: View = { run: null, game: null, sel: null, mulligan: [], log: [], reveal: null, hint: '', busy: false };
+const v: View = { run: null, game: null, sel: null, peek: null, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -136,7 +136,7 @@ function advance(sel: Selection, go: boolean): void {
 
 function clickCard(iid: number): void {
   if (v.sel?.src === 'card' && v.sel.iid === iid) { advance(v.sel, true); return; }
-  if (nextStep(v.game!, ME, legalActions(v.game!, ME), { src: 'card', iid }).need === 'none') { v.sel = null; hint("You can't play that right now"); return; }
+  if (nextStep(v.game!, ME, legalActions(v.game!, ME), { src: 'card', iid }).need === 'none') { v.sel = null; v.peek = iid; hint("You can't play that right now"); return; }
   advance({ src: 'card', iid }, false);
 }
 
@@ -150,7 +150,10 @@ function clickAttacker(key: string): void {
 const playing = () => v.game?.phase === 'PLAY' && v.game.active === ME && !v.busy;
 
 function matchClick(name: string, arg: string): void {
-  if (!playing()) return;
+  if (!playing()) {
+    if (name === 'card') { v.peek = Number(arg); draw(); }
+    return;
+  }
   if (name === 'card') clickCard(Number(arg));
   else if (name === 'attacker') clickAttacker(arg);
   else if (name === 'power') {
@@ -167,15 +170,23 @@ function matchClick(name: string, arg: string): void {
 }
 
 function finish(winner: 0 | 1 | null): void {
-  Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, log: [], reveal: null, busy: false });
+  Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, peek: null, log: [], reveal: null, busy: false });
+}
+
+function toggleLog(): void {
+  v.logOpen = !v.logOpen;
+  draw();
+  if (!still.matches) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
 function click(name: string, arg: string): void {
+  v.peek = null;
+  if (name === 'log') { toggleLog(); return; }
   if (name === 'new-run') v.run = newRun(crypto.randomUUID());
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
-  else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], mulligan: [], sel: null, reveal: null, busy: false });
+  else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], mulligan: [], sel: null, peek: null, reveal: null, busy: false });
   else if (name === 'toggle') v.mulligan = v.mulligan.includes(Number(arg)) ? v.mulligan.filter((i) => i !== Number(arg)) : [...v.mulligan, Number(arg)];
   else if (name === 'mulligan') {
     const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: chooseMulligan(v.game!, FOE) }).state;
@@ -196,10 +207,11 @@ app.addEventListener('click', (e) => {
   if (held) { held = false; return; }
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
   if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
+  if (v.peek !== null && !el?.matches('.hand-card')) { v.peek = null; draw(); }
 });
 
 function showPreview(el: HTMLElement): void {
-  const box = el.getBoundingClientRect();
+  const box = (el.querySelector('.face') ?? el).getBoundingClientRect();
   preview.innerHTML = cardFace(el.dataset.card!);
   preview.hidden = false;
   const w = preview.offsetWidth;
@@ -233,7 +245,8 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && v.sel) { v.sel = null; draw(); }
+  if (e.key !== 'Escape' || !v.game) return;
+  if (v.sel) { v.sel = null; draw(); } else if (v.logOpen) toggleLog();
 });
 
 watchArt(app);

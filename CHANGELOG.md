@@ -4,7 +4,25 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0-beta] - Unreleased
+## [0.2.0] - Unreleased
+
+### Added
+- On touch screens, tapping a card in your hand shows it large, or as readable text while you choose a
+  target or position. This works for cards you can't play and during the opponent's turn.
+- `npm run test:ui` checks the match screen in a real browser at five desktop and phone sizes.
+
+### Changed
+- End Turn sits at the middle right of the board, between the two sides.
+- The match log is a panel that slides in from the left when you press Log. It now works on phones too.
+  Concede is inside it.
+- The hand is a fan of larger cards on phones, and raising a card no longer blocks the ones next to it.
+
+### Fixed
+- Cards in hand were cut off at the bottom of the screen.
+- On a phone held sideways, the hand covered the End Turn button and could take its taps.
+- Positions for a new minion ran off the edge of a phone screen when the board was nearly full.
+
+## [0.1.0-beta] - 2026-12-26
 
 First public beta: a complete June 2014 Arena run against AI opponents, in the browser.
 

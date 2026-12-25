@@ -13,8 +13,10 @@ export interface View {
   run: RunState | null;
   game: GameState | null;
   sel: Selection | null;
+  peek: number | null;
   mulligan: number[];
   log: LogLine[];
+  logOpen: boolean;
   reveal: string | null;
   hint: string;
   busy: boolean;
@@ -145,7 +147,7 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
     const selected = v.sel?.src === 'attack' && v.sel.attacker === m.iid;
     return slot(i) + minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
   });
-  return `<div class="board ${p === ME ? 'mine' : 'foe'}">${tiles.join('')}${tiles.length ? slot(tiles.length) : ''}</div>`;
+  return `<div class="board ${p === ME ? 'mine' : 'foe'} ${slots && tiles.length >= 5 ? 'crowded' : ''}">${tiles.join('')}${tiles.length ? slot(tiles.length) : ''}</div>`;
 }
 
 function promptBar(v: View, step: Step | null): string {
@@ -176,12 +178,25 @@ function choiceModal(v: View, step: Step): string {
 function handRow(v: View, legal: Action[]): string {
   const g = v.game!;
   const hand = g.players[ME].hand;
-  return `<div class="hand" style="--n:${hand.length}">${hand.map((h) => {
+  const mid = (hand.length - 1) / 2;
+  return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
     const playable = !v.busy && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
-    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}"
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardName(h.cardId)}, costs ${effectiveCost(g, ME, h)}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
+}
+
+// Touch screens have no hover, so the tapped card is shown large, or as plain text while the board must stay visible.
+function reader(v: View, step: Step | null): string {
+  const iid = v.sel?.src === 'card' ? v.sel.iid : v.peek;
+  const h = v.game!.players[ME].hand.find((c) => c.iid === iid);
+  if (!h) return '';
+  const def = cardDef(h.cardId);
+  const cost = effectiveCost(v.game!, ME, h);
+  const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
+  return `<div class="reader ${step?.need === 'slot' || step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost)}
+    <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 
 function mulliganScreen(v: View): string {
@@ -194,6 +209,12 @@ function mulliganScreen(v: View): string {
     ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
 }
 
+function logPanel(v: View): string {
+  return `<aside class="log-panel" aria-label="Match log"><header><h2>Match log</h2>${button('log', 'Close', 'small')}</header>
+    <ol class="log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol>
+    ${button('concede', 'Concede match', 'quiet')}</aside>`;
+}
+
 function matchScreen(v: View): string {
   const g = v.game!;
   const legal = legalActions(g, ME);
@@ -202,14 +223,13 @@ function matchScreen(v: View): string {
   const myTurn = g.active === ME && !over;
   const idle = myTurn && legal.length === 1;
   const result = g.winner === null ? ['Tie', 'This match does not count.'] : g.winner === ME ? ['Victory', ''] : ['Defeat', ''];
-  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''}"><section class="table">
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table">
     ${heroRow(v, FOE, legal, step)}${boardRow(v, FOE, legal, step)}
-    <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
-    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}
+    <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
+      <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
+      <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !v.busy ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
+    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}${reader(v, step)}
     ${v.reveal ? `<div class="reveal">${cardFace(v.reveal)}</div>` : ''}</section>
-    <aside class="rail"><button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !v.busy ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button>
-      <ol class="log" aria-label="Match log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol>
-      ${button('concede', 'Concede', 'quiet')}</aside>
     ${step ? choiceModal(v, step) : ''}
     ${over ? `<div class="modal result"><h1>${result[0]}</h1><p>${result[1]}</p>${button('finish', 'Continue', 'primary')}</div>` : ''}</main>`;
 }

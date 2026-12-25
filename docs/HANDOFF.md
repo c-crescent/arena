@@ -154,6 +154,7 @@ M2 decisions:
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
 npm test                # vitest: 152 tests incl. determinism + headless completion
+npm run test:ui         # Playwright, 5 screen sizes; first run: npx playwright install chromium
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
