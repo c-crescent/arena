@@ -17,10 +17,8 @@ Verification at handoff:
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
 
-**Git state: all engine work is UNCOMMITTED.** Only scaffold + docs are committed
-(`34096be`, `d417a5b`). Uncommitted: modified `README.md`, `data/build-cards.mjs`; untracked
-`src/`, `test/`, `classic-card-art.html`. The user has not asked for a commit — do not commit
-unless asked. If asked, end the message with
+**Git state: M1 work is committed** (`84d1de8` — engine, tests, handoff, art reference;
+working tree clean). Only commit when the user asks. If asked, end the message with
 `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
 
 ## Architecture map (`src/engine/`)
