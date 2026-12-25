@@ -19,6 +19,7 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ### Fixed
 - Cards in hand were cut off at the bottom of the screen.
+- The Coin showed the picture of a different card, Avatar of the Coin.
 - On a phone held sideways, the hand covered the End Turn button and could take its taps.
 - Positions for a new minion ran off the edge of a phone screen when the board was nearly full.
 

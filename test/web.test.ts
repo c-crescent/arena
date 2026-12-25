@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
+import { cardUrl } from '../src/web/art';
 import { nextStep, withTarget } from '../src/web/interaction';
 import { choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -99,5 +100,12 @@ describe('rules fixed for human play', () => {
     const s = ready();
     const iid = giveCard(s, 0, 'VAN_NEW1_008');
     expect(apply(s, { type: 'PLAY', player: 0, iid, choice: 0 }).state.players[0].hand).toHaveLength(2);
+  });
+});
+
+describe('card art', () => {
+  it('shows The Coin rather than Avatar of the Coin', () => {
+    expect(cardUrl('VAN_GAME_002')).toContain('/GAME_005.png/');
+    expect(cardUrl(YETI)).toContain(`/${YETI}.png/`);
   });
 });

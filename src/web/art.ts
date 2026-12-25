@@ -6,8 +6,12 @@ import { esc } from './text';
 const loaded = new Set<string>();
 const failed = new Set<string>();
 
+// Our id for The Coin is Avatar of the Coin on the wiki.
+const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005' };
+
 export function cardUrl(id: string): string {
-  return `https://hearthstone.wiki.gg/images/thumb/${id}.png/235px-${id}.png`;
+  const art = ART_ID[id] ?? id;
+  return `https://hearthstone.wiki.gg/images/thumb/${art}.png/235px-${art}.png`;
 }
 
 export function heroUrl(cls: CardClass): string {
