@@ -1,0 +1,71 @@
+import { cardDef } from './data';
+import type { GameState, Minion, PlayerId } from './types';
+
+type AddFn = (m: Minion, atk: number, hp: number) => void;
+type AuraFn = (state: GameState, src: Minion, add: AddFn) => void;
+
+function friendly(state: GameState, src: Minion): Minion[] {
+  return state.players[src.owner].board;
+}
+function adjacent(state: GameState, src: Minion): Minion[] {
+  const b = friendly(state, src);
+  const i = b.indexOf(src);
+  return [b[i - 1], b[i + 1]].filter(Boolean) as Minion[];
+}
+function isRace(m: Minion, race: string): boolean {
+  return cardDef(m.cardId).race === race;
+}
+
+export const AURAS: Record<string, AuraFn> = {
+  VAN_CS2_122: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 0)),
+  VAN_CS2_222: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 1)),
+  VAN_EX1_162: (s, src, add) => adjacent(s, src).forEach((m) => add(m, 1, 0)),
+  VAN_EX1_565: (s, src, add) => adjacent(s, src).forEach((m) => add(m, 2, 0)),
+  VAN_EX1_507: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'MURLOC') && add(m, 2, 1)),
+  VAN_NEW1_027: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'PIRATE') && add(m, 1, 1)),
+  VAN_DS1_175: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'BEAST') && add(m, 1, 0)),
+  VAN_EX1_508: (s, src, add) => {
+    for (const p of s.players) for (const m of p.board) if (m !== src && isRace(m, 'MURLOC')) add(m, 1, 0);
+  },
+  VAN_CS2_059: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 0, 1)),
+};
+
+export function refreshAuras(state: GameState): void {
+  for (const p of state.players) for (const m of p.board) { m.auraAttack = 0; m.auraHealth = 0; }
+  const add: AddFn = (m, atk, hp) => { m.auraAttack += atk; m.auraHealth += hp; };
+  for (const p of state.players) {
+    for (const m of p.board) {
+      if (m.silenced) continue;
+      const fn = AURAS[m.cardId];
+      if (fn) fn(state, m, add);
+    }
+  }
+}
+
+export function hasChargeAura(state: GameState, m: Minion): boolean {
+  const owner = state.players[m.owner];
+  if (m.cardId === 'VAN_CS2_146' && owner.weapon) return true;
+  if (isRace(m, 'BEAST') && owner.board.some((x) => x.cardId === 'VAN_DS1_178' && !x.silenced)) return true;
+  return false;
+}
+
+export function costAuraDelta(state: GameState, player: PlayerId, cardId: string): number {
+  const def = cardDef(cardId);
+  const me = state.players[player];
+  const foe = state.players[(1 - player) as PlayerId];
+  let delta = 0;
+  const count = (p: typeof me, id: string) => p.board.filter((m) => m.cardId === id && !m.silenced).length;
+  if (def.type === 'MINION') {
+    delta += count(me, 'VAN_EX1_616') + count(foe, 'VAN_EX1_616');
+    delta += 3 * count(me, 'VAN_CS2_227');
+    delta -= 2 * count(me, 'VAN_EX1_315');
+    if (me.minionsPlayedThisTurn === 0) delta -= count(me, 'VAN_EX1_076');
+    if (cardId === 'VAN_NEW1_022' && me.weapon) delta -= me.weapon.attack;
+    if (cardId === 'VAN_EX1_620') delta -= me.maxHp - me.hp;
+    if (cardId === 'VAN_EX1_105') delta -= me.hand.length - 1;
+    if (cardId === 'VAN_EX1_586') delta -= me.board.length + foe.board.length;
+  } else if (def.type === 'SPELL') {
+    delta -= count(me, 'VAN_EX1_608');
+  }
+  return delta;
+}

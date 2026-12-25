@@ -1,0 +1,238 @@
+import { cardDef } from '../data';
+import { emit, log, runHeroDamageHooks } from '../events';
+import { applyPrintedKeywords } from '../keywords';
+import { pick, randInt } from '../rng';
+import {
+  allMinions, createMinion, findMinion, health, other, refreshAll,
+} from '../state';
+import type { GameState, Minion, PlayerId, Target } from '../types';
+
+export interface Source { player: PlayerId; iid?: number; }
+
+export function targetMinion(state: GameState, t?: Target): Minion | undefined {
+  return t?.kind === 'minion' ? findMinion(state, t.iid) : undefined;
+}
+
+export function damageMinion(state: GameState, m: Minion, amount: number, src?: Source, raw = false): number {
+  if (!raw) amount *= state.spellMult;
+  if (amount <= 0 || m.immune) return 0;
+  if (m.divineShield) { m.divineShield = false; log(state, 'shield', { iid: m.iid }); return 0; }
+  let effective = amount;
+  if (state.players[m.owner].shoutActive) effective = Math.min(amount, Math.max(0, health(m) - 1));
+  m.damage += effective;
+  emit(state, { type: 'damage', kind: 'minion', iid: m.iid, player: m.owner, amount, sourcePlayer: src?.player, sourceIid: src?.iid });
+  if (health(m) <= 0) m.pendingDestroy = true;
+  return amount;
+}
+
+export function damageHero(state: GameState, p: PlayerId, amount: number, src?: Source, raw = false): number {
+  if (!raw) amount *= state.spellMult;
+  const pl = state.players[p];
+  if (amount <= 0 || pl.heroImmune) return 0;
+  amount = runHeroDamageHooks(state, p, amount);
+  if (amount <= 0 || pl.heroImmune) return 0;
+  const absorbed = Math.min(pl.armor, amount);
+  pl.armor -= absorbed;
+  const rest = amount - absorbed;
+  pl.hp -= rest;
+  emit(state, { type: 'damage', kind: 'hero', player: p, amount, sourcePlayer: src?.player, sourceIid: src?.iid });
+  return amount;
+}
+
+export function dealDamage(state: GameState, t: Target, amount: number, src?: Source): number {
+  if (t.kind === 'hero') return damageHero(state, t.player, amount, src);
+  const m = targetMinion(state, t);
+  return m ? damageMinion(state, m, amount, src) : 0;
+}
+
+export function healMinion(state: GameState, m: Minion, amount: number, src?: Source): void {
+  amount *= state.spellMult;
+  if (state.players[state.active].board.some((x) => x.cardId === 'VAN_EX1_591' && !x.silenced)) {
+    damageMinion(state, m, amount, src, true);
+    return;
+  }
+  const healed = Math.min(m.damage, amount);
+  if (healed > 0) {
+    m.damage -= healed;
+    emit(state, { type: 'heal', kind: 'minion', iid: m.iid, player: m.owner, amount: healed, sourcePlayer: src?.player });
+  }
+}
+
+export function healHero(state: GameState, p: PlayerId, amount: number, src?: Source): void {
+  amount *= state.spellMult;
+  const pl = state.players[p];
+  if (state.players[state.active].board.some((x) => x.cardId === 'VAN_EX1_591' && !x.silenced)) {
+    damageHero(state, p, amount, src, true);
+    return;
+  }
+  const healed = Math.min(pl.maxHp - pl.hp, amount);
+  if (healed > 0) {
+    pl.hp += healed;
+    emit(state, { type: 'heal', kind: 'hero', player: p, amount: healed, sourcePlayer: src?.player });
+  }
+}
+
+export function heal(state: GameState, t: Target, amount: number, src?: Source): void {
+  if (t.kind === 'hero') healHero(state, t.player, amount, src);
+  else { const m = targetMinion(state, t); if (m) healMinion(state, m, amount, src); }
+}
+
+export function drawCards(state: GameState, p: PlayerId, n: number, costMod = 0): void {
+  const pl = state.players[p];
+  for (let i = 0; i < n; i++) {
+    if (pl.deck.length === 0) {
+      pl.fatigue += 1;
+      damageHero(state, p, pl.fatigue, { player: p }, true);
+      log(state, 'fatigue', { player: p, amount: pl.fatigue });
+      continue;
+    }
+    const card = pl.deck.shift()!;
+    if (pl.hand.length >= 10) { log(state, 'burn', { player: p, cardId: card.cardId }); continue; }
+    card.costMod += costMod;
+    pl.hand.push(card);
+    emit(state, { type: 'draw', player: p, cardId: card.cardId });
+  }
+}
+
+export function summon(state: GameState, p: PlayerId, cardId: string, position?: number): Minion | null {
+  const pl = state.players[p];
+  if (pl.board.length >= 7) return null;
+  const m = createMinion(state, cardId, p, position);
+  refreshAll(state);
+  emit(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId });
+  return m;
+}
+
+export function buff(m: Minion, atk: number, hp: number): void {
+  m.buffAttack += atk;
+  m.buffHealth += hp;
+}
+
+export function tempBuff(m: Minion, atk: number): void {
+  m.tempAttack += atk;
+}
+
+export function destroy(m: Minion): void {
+  m.pendingDestroy = true;
+}
+
+export function silence(state: GameState, m: Minion): void {
+  m.silenced = true;
+  m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0;
+  m.taunt = false; m.charge = false; m.divineShield = false; m.stealth = false;
+  m.windfury = false; m.frozen = false; m.cannotAttack = false; m.spellDamage = 0;
+  m.soulOfForest = false; m.ancestralSpirit = false; m.corruption = false;
+  m.dieAtTurnEnd = false; m.tempStealth = false;
+  refreshAll(state);
+}
+
+export function returnToHand(state: GameState, m: Minion, costMod = 0): void {
+  const pl = state.players[m.owner];
+  if (pl.hand.length >= 10) { destroy(m); return; }
+  const i = pl.board.indexOf(m);
+  if (i >= 0) pl.board.splice(i, 1);
+  pl.hand.push({ iid: state.nextIid++, cardId: m.cardId, costMod });
+  refreshAll(state);
+  log(state, 'return', { iid: m.iid, player: m.owner });
+}
+
+export function discardRandom(state: GameState, p: PlayerId, n: number): void {
+  const pl = state.players[p];
+  for (let i = 0; i < n && pl.hand.length > 0; i++) {
+    const idx = randInt(state, pl.hand.length);
+    const [c] = pl.hand.splice(idx, 1);
+    log(state, 'discard', { player: p, cardId: c.cardId });
+  }
+}
+
+export function gainArmor(state: GameState, p: PlayerId, n: number): void {
+  state.players[p].armor += n;
+  log(state, 'armor', { player: p, amount: n });
+}
+
+export function equipWeapon(state: GameState, p: PlayerId, cardId: string): void {
+  const def = cardDef(cardId);
+  state.players[p].weapon = { cardId, attack: def.attack ?? 0, durability: def.durability ?? 0 };
+  log(state, 'weapon', { player: p, cardId });
+}
+
+export function freeze(state: GameState, t: Target): void {
+  if (t.kind === 'hero') state.players[t.player].heroFrozen = true;
+  else { const m = targetMinion(state, t); if (m) m.frozen = true; }
+}
+
+export function tempMana(state: GameState, p: PlayerId, n: number): void {
+  const pl = state.players[p];
+  const gained = Math.min(n, Math.max(0, 10 - pl.mana));
+  pl.tempMana += gained;
+  pl.mana += gained;
+}
+
+export function gainManaCrystal(state: GameState, p: PlayerId, n: number): void {
+  const pl = state.players[p];
+  for (let i = 0; i < n; i++) {
+    if (pl.maxMana < 10) { pl.maxMana += 1; pl.mana = Math.min(10, pl.mana + 1); }
+  }
+}
+
+export function transform(state: GameState, m: Minion, newCardId: string): void {
+  const def = cardDef(newCardId);
+  m.cardId = newCardId;
+  m.baseAttack = def.attack ?? 0;
+  m.baseHealth = def.health ?? 1;
+  m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0; m.damage = 0;
+  m.silenced = false; m.pendingDestroy = false;
+  applyPrintedKeywords(m, def);
+  refreshAll(state);
+  log(state, 'transform', { iid: m.iid, into: newCardId });
+}
+
+export function setAttack(state: GameState, m: Minion, value: number): void {
+  m.baseAttack = value; m.buffAttack = 0; m.tempAttack = 0;
+  refreshAll(state);
+}
+
+export function setHealth(state: GameState, m: Minion, value: number): void {
+  m.baseHealth = value; m.buffHealth = 0; m.damage = 0;
+  refreshAll(state);
+}
+
+export function steal(state: GameState, m: Minion, newOwner: PlayerId): void {
+  if (state.players[newOwner].board.length >= 7) { destroy(m); return; }
+  const old = state.players[m.owner];
+  old.board.splice(old.board.indexOf(m), 1);
+  m.owner = newOwner;
+  m.attacksThisTurn = 0;
+  m.summonedTurn = state.turn;
+  state.players[newOwner].board.push(m);
+  refreshAll(state);
+  log(state, 'steal', { iid: m.iid, to: newOwner });
+}
+
+export function addCardToHand(state: GameState, p: PlayerId, cardId: string): void {
+  const pl = state.players[p];
+  if (pl.hand.length < 10) pl.hand.push({ iid: state.nextIid++, cardId, costMod: 0 });
+}
+
+export function randomEnemyMinion(state: GameState, p: PlayerId, filter?: (m: Minion) => boolean): Minion | undefined {
+  const foes = state.players[other(p)].board.filter((m) => !m.immune && !m.pendingDestroy && (!filter || filter(m)));
+  return foes.length ? pick(state, foes) : undefined;
+}
+
+export function randomFriendlyMinion(state: GameState, p: PlayerId, filter?: (m: Minion) => boolean): Minion | undefined {
+  const mine = state.players[p].board.filter((m) => !filter || filter(m));
+  return mine.length ? pick(state, mine) : undefined;
+}
+
+export function enemyCharacters(state: GameState, p: PlayerId): Target[] {
+  const foe = other(p);
+  const ts: Target[] = state.players[foe].board.filter((m) => !m.immune && !m.pendingDestroy).map((m) => ({ kind: 'minion', iid: m.iid }));
+  if (!state.players[foe].heroImmune) ts.push({ kind: 'hero', player: foe });
+  return ts;
+}
+
+export function allCharacters(state: GameState): Target[] {
+  const ts: Target[] = allMinions(state).map((m) => ({ kind: 'minion', iid: m.iid }));
+  ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
+  return ts;
+}

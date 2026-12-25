@@ -1,0 +1,86 @@
+import { refreshAuras } from './aura';
+import { cardDef } from './data';
+import { applyPrintedKeywords, enrageActive } from './keywords';
+import type { CardClass, GameState, Minion, PlayerId, PlayerState } from './types';
+
+export const other = (p: PlayerId): PlayerId => (1 - p) as PlayerId;
+
+export function createPlayer(heroClass: CardClass, heroPowerId: string): PlayerState {
+  return {
+    heroClass, heroPowerId, heroPowerUsed: false,
+    hp: 30, maxHp: 30, armor: 0, weapon: null,
+    heroAttack: 0, heroImmune: false, heroAttacksThisTurn: 0, heroFrozen: false,
+    deck: [], hand: [], board: [], secrets: [],
+    mana: 0, maxMana: 0, tempMana: 0, overloadLocked: 0, overloadPending: 0, fatigue: 0,
+    cardsPlayedThisTurn: 0, minionsPlayedThisTurn: 0, spellsCastThisTurn: 0,
+    preparationActive: false, nextSpellCostMod: 0, enemySpellsCostZero: false, spellDamageTotal: 0,
+    nextSecretCostZero: false,
+    mulliganDone: false, headcrackReturn: false, shoutActive: false,
+  };
+}
+
+export function createMinion(state: GameState, cardId: string, owner: PlayerId, position?: number): Minion {
+  const def = cardDef(cardId);
+  const m: Minion = {
+    iid: state.nextIid++, cardId, owner,
+    baseAttack: def.attack ?? 0, baseHealth: def.health ?? 1,
+    buffAttack: 0, buffHealth: 0, auraAttack: 0, auraHealth: 0, tempAttack: 0,
+    damage: 0, attack: 0, maxHealth: 0,
+    taunt: false, charge: false, divineShield: false, stealth: false, windfury: false,
+    frozen: false, silenced: false, pendingDestroy: false, cannotAttack: false, immune: false,
+    attacksThisTurn: 0, summonedTurn: state.turn, spellDamage: 0, rushOnly: false,
+    soulOfForest: false, dieAtTurnEnd: false, ancestralSpirit: false, corruption: false,
+    corruptionBy: -1, tempStealth: false, immuneTurn: false, borrowedFrom: -1,
+  };
+  applyPrintedKeywords(m, def);
+  const board = state.players[owner].board;
+  const pos = position === undefined ? board.length : Math.max(0, Math.min(position, board.length));
+  board.splice(pos, 0, m);
+  return m;
+}
+
+export function refreshStats(state: GameState, m: Minion): void {
+  const enr = enrageActive(m);
+  let atk = m.baseAttack + m.buffAttack + m.auraAttack + m.tempAttack + (enr?.attack ?? 0);
+  m.maxHealth = m.baseHealth + m.buffHealth + m.auraHealth;
+  if (m.cardId === 'VAN_EX1_335' && !m.silenced) atk = m.maxHealth - m.damage;
+  if (m.cardId === 'VAN_EX1_062' && !m.silenced) {
+    for (const p of state.players) for (const x of p.board) {
+      if (x !== m && cardDef(x.cardId).race === 'MURLOC') atk += 1;
+    }
+  }
+  m.attack = Math.max(0, atk);
+  if (enr?.windfury) m.windfury = true;
+}
+
+export function refreshAll(state: GameState): void {
+  refreshAuras(state);
+  for (const p of state.players) {
+    for (const m of p.board) refreshStats(state, m);
+    p.spellDamageTotal = p.board.reduce((s, m) => s + (m.silenced ? 0 : m.spellDamage), 0);
+  }
+}
+
+export function allMinions(state: GameState): Minion[] {
+  return [...state.players[0].board, ...state.players[1].board];
+}
+
+export function findMinion(state: GameState, iid: number): Minion | undefined {
+  return allMinions(state).find((m) => m.iid === iid);
+}
+
+export function health(m: Minion): number {
+  return m.maxHealth - m.damage;
+}
+
+export function weaponAttack(state: GameState, p: PlayerId): number {
+  const pl = state.players[p];
+  if (!pl.weapon) return 0;
+  let atk = pl.weapon.attack;
+  if (pl.board.some((m) => m.cardId === 'VAN_CS2_221' && !m.silenced && m.damage > 0)) atk += 2;
+  return atk;
+}
+
+export function cloneState(state: GameState): GameState {
+  return structuredClone(state);
+}

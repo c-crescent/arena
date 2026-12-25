@@ -1,0 +1,135 @@
+import { cardDef } from './data';
+import { createMinion, findMinion, health, other, refreshAll } from './state';
+import type { GameEvent, GameState, Minion, PlayerId } from './types';
+
+export type TriggerFn = (state: GameState, ev: GameEvent, src: Minion) => void;
+export type DeathrattleFn = (state: GameState, src: Minion) => void;
+export type SecretFn = (state: GameState, owner: PlayerId, ev: GameEvent) => boolean;
+export type HeroDamageHook = (state: GameState, p: PlayerId, amount: number) => number;
+
+let lookup: (cardId: string, event: string) => TriggerFn | null = () => null;
+let deathrattleLookup: (cardId: string) => DeathrattleFn | null = () => null;
+let secretLookup: (secretId: string, event: string) => SecretFn | null = () => null;
+const heroDamageHooks: HeroDamageHook[] = [];
+let emitDepth = 0;
+
+export function registerTriggerLookup(fn: (cardId: string, event: string) => TriggerFn | null): void {
+  lookup = fn;
+}
+
+export function registerDeathrattleLookup(fn: (cardId: string) => DeathrattleFn | null): void {
+  deathrattleLookup = fn;
+}
+
+export function registerSecretLookup(fn: (secretId: string, event: string) => SecretFn | null): void {
+  secretLookup = fn;
+}
+
+export function registerHeroDamageHook(fn: HeroDamageHook): void {
+  heroDamageHooks.push(fn);
+}
+
+export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number): number {
+  for (const hook of heroDamageHooks) amount = hook(state, p, amount);
+  return amount;
+}
+
+export function emit(state: GameState, ev: GameEvent): void {
+  state.log.push(ev);
+  if (emitDepth >= 12) return;
+  emitDepth++;
+  try {
+    const order = [...state.players[state.active].board, ...state.players[other(state.active)].board];
+    for (const m of order) {
+      if (m.silenced || m.pendingDestroy) continue;
+      if (!state.players[m.owner].board.includes(m)) continue;
+      const fn = lookup(m.cardId, ev.type);
+      if (fn) fn(state, ev, m);
+    }
+    dispatchSecrets(state, ev);
+  } finally {
+    emitDepth--;
+  }
+}
+
+function dispatchSecrets(state: GameState, ev: GameEvent): void {
+  if (state.phase === 'ENDED') return;
+  const order: PlayerId[] = [state.active, other(state.active)];
+  for (const p of order) {
+    for (const id of [...state.players[p].secrets]) {
+      const fn = secretLookup(id, ev.type);
+      if (!fn) continue;
+      if (fn(state, p, ev)) {
+        const s = state.players[p].secrets;
+        const i = s.indexOf(id);
+        if (i >= 0) s.splice(i, 1);
+        log(state, 'secretRevealed', { player: p, cardId: id });
+        emit(state, { type: 'secretRevealed', player: p, cardId: id });
+      }
+    }
+  }
+}
+
+export function revealSecret(state: GameState, p: PlayerId, id: string): void {
+  const s = state.players[p].secrets;
+  const i = s.indexOf(id);
+  if (i >= 0) s.splice(i, 1);
+  log(state, 'secretRevealed', { player: p, cardId: id });
+  emit(state, { type: 'secretRevealed', player: p, cardId: id });
+}
+
+export function log(state: GameState, type: string, data: Record<string, unknown> = {}): void {
+  state.log.push({ type, ...data });
+}
+
+function summonAt(state: GameState, p: PlayerId, cardId: string, position: number): Minion | null {
+  const pl = state.players[p];
+  if (pl.board.length >= 7) return null;
+  const m = createMinion(state, cardId, p, position);
+  refreshAll(state);
+  emit(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId });
+  return m;
+}
+
+export function processDeaths(state: GameState): void {
+  for (let iter = 0; iter < 30; iter++) {
+    refreshAll(state);
+    const dying = [...state.players[0].board, ...state.players[1].board]
+      .filter((m) => m.pendingDestroy || health(m) <= 0)
+      .sort((a, b) => a.iid - b.iid);
+    if (dying.length === 0) break;
+    const positions = new Map<number, number>();
+    for (const m of dying) {
+      const b = state.players[m.owner].board;
+      const i = b.indexOf(m);
+      positions.set(m.iid, i);
+      if (i >= 0) b.splice(i, 1);
+      m.pendingDestroy = true;
+    }
+    refreshAll(state);
+    for (const m of dying) {
+      const pos = positions.get(m.iid) ?? 0;
+      emit(state, { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos });
+      if (m.silenced) continue;
+      const dr = deathrattleLookup(m.cardId);
+      if (dr) dr(state, m);
+      if (m.soulOfForest) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
+      if (m.ancestralSpirit && cardDef(m.cardId).type === 'MINION') summonAt(state, m.owner, m.cardId, pos);
+    }
+  }
+  checkGameOver(state);
+}
+
+export function checkGameOver(state: GameState): void {
+  if (state.phase !== 'PLAY') return;
+  const dead0 = state.players[0].hp <= 0;
+  const dead1 = state.players[1].hp <= 0;
+  if (!dead0 && !dead1) return;
+  state.phase = 'ENDED';
+  state.winner = dead0 && dead1 ? null : dead0 ? 1 : 0;
+  log(state, 'gameOver', { winner: state.winner });
+}
+
+export function minionAlive(state: GameState, iid: number): boolean {
+  return findMinion(state, iid) !== undefined;
+}

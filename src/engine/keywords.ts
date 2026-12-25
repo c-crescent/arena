@@ -1,0 +1,32 @@
+import type { CardDef, Minion } from './types';
+
+export interface EnrageSpec { attack: number; windfury?: boolean; charge?: boolean; }
+
+export const ENRAGE: Record<string, EnrageSpec> = {
+  VAN_EX1_393: { attack: 3 },
+  VAN_EX1_412: { attack: 1, windfury: true },
+  VAN_EX1_390: { attack: 3 },
+  VAN_EX1_009: { attack: 5 },
+  VAN_EX1_414: { attack: 6 },
+};
+
+export const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298']);
+
+export function hasMechanic(def: CardDef, m: string): boolean {
+  return (def.mechanics ?? []).includes(m);
+}
+
+export function applyPrintedKeywords(m: Minion, def: CardDef): void {
+  m.taunt = hasMechanic(def, 'TAUNT');
+  m.charge = hasMechanic(def, 'CHARGE');
+  m.divineShield = hasMechanic(def, 'DIVINE_SHIELD');
+  m.stealth = hasMechanic(def, 'STEALTH');
+  m.windfury = hasMechanic(def, 'WINDFURY');
+  m.cannotAttack = CANNOT_ATTACK.has(def.id);
+  m.spellDamage = def.spellDamage ?? 0;
+}
+
+export function enrageActive(m: Minion): EnrageSpec | null {
+  if (m.silenced || m.damage <= 0) return null;
+  return ENRAGE[m.cardId] ?? null;
+}

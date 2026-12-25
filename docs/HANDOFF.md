@@ -1,0 +1,131 @@
+# Handoff — Classic Arena (June 2014 PVE recreation)
+
+Pick up here. Read `docs/DESIGN.md` first — it is the authoritative spec (fidelity rules,
+architecture, milestones). This file records the current state, decisions, and gotchas.
+
+## Where the project stands
+
+**M1 (engine core) is complete and verified.** The deterministic engine plays full games
+headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
+secrets, cost auras). M2 (draft + run loop) is next; M3 (web GUI), M4 (AI switches + tune
+harness) untouched.
+
+Verification at handoff:
+- `npx tsc --noEmit` — clean.
+- `npm test` — 52/52 pass: rules, combat, keywords, effects/secrets, same-seed determinism
+  (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
+- 300-game stress run (random decks from the full pool, random legal-action policy): zero
+  crashes, invariants held every step, avg ~30 turns, range 12–59.
+
+**Git state: all engine work is UNCOMMITTED.** Only scaffold + docs are committed
+(`34096be`, `d417a5b`). Uncommitted: modified `README.md`, `data/build-cards.mjs`; untracked
+`src/`, `test/`, `classic-card-art.html`. The user has not asked for a commit — do not commit
+unless asked. If asked, end the message with
+`Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
+
+## Architecture map (`src/engine/`)
+
+| File | Role |
+|---|---|
+| `types.ts` | All state/action/event types. `GameState.spellMult` is transient (Velen). |
+| `rng.ts` | Seedable mulberry32-style; all randomness flows through `state.rngState`. |
+| `data.ts` | Card lookup from `data/cards.json`. Normalizes weapon durability; adds `hexfrog` pseudo-def. Hero-power-per-class map. |
+| `state.ts` | Factories, `refreshAll` (auras + enrage + special stats), `weaponAttack` (Spiteful Smith), `cloneState`. |
+| `keywords.ts` | Printed keywords, ENRAGE table, CANNOT_ATTACK set. |
+| `aura.ts` | Stat auras, `hasChargeAura` (Deckhand/Rhino), `costAuraDelta` (Apprentice/Portal/Wraith/Venture Co./giants). |
+| `events.ts` | `emit` (minion triggers + secret dispatch, depth-capped 12), `processDeaths` (summon-iid order, deathrattles, Soul of Forest, Ancestral Spirit, Redemption via secret), `checkGameOver`, injectable lookups + hero-damage hooks. |
+| `effects/primitives.ts` | damage/heal/draw/summon/buff/silence/transform/steal/freeze/weapons/mana. `spellMult` applied here; Commanding Shout floor; Auchenai checks `state.active`'s board. |
+| `effects/cards.ts` | `Ctx`/`CardScript` types, `reg`, shared helpers (`tm`, `foe`, `dmg`, …), neutral + Druid scripts. Exports `SCRIPTS`. |
+| `effects/cards2.ts` | Hunter/Mage/Paladin/Priest scripts. |
+| `effects/cards3.ts` | Rogue/Shaman/Warlock/Warrior/rest of Priest, remaining neutrals, hero powers (incl. `SHADOWFORM_1/2` pseudo-ids), tokens, Coin, Dream cards, `HERO_POWER_TARGETS`. |
+| `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
+| `secrets.ts` | All 15 secrets: `beforeAttack` (one secret per attack, play order), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
+| `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
+| `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
+| `combat.ts` | `canMinionAttack`/`canHeroAttack`/`attackTargets` (taunt+stealth), `resolveAttack` (secrets → attack event → onAttack → simultaneous damage → weapon durability; Gorehowl, Longbow immune). |
+| `resolve.ts` | `effectiveCost`, `canPlayCard`, `playCard` (battlecry/spell/weapon/secret pipelines, combo, overload, Velen `spellMult`), `usePower`, `powerTargets`. |
+| `game.ts` | Public API: `newGame`, `legalActions`, `apply` (clones state, returns `{state, events}`). Hero attacker sentinel `HERO_ATTACKER = -1`. Re-exports helpers. |
+
+`test/helpers.ts` builds games with mulligan skipped and lets tests mutate state directly
+(`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` exports `playRandomGame` /
+`checkInvariants` used by determinism + completion tests.
+
+## Key design decisions (keep these)
+
+- **Determinism:** every random choice uses `state.rngState`; `apply` is clone-then-mutate.
+  Same seed ⇒ identical `state.log`. Never use `Math.random` in the engine.
+- **Injection, not imports, for registries:** `events.ts` knows nothing about cards/secrets;
+  `effects/index.ts` and `secrets.ts` register lookups at import time. Avoids circular imports.
+- **Play order:** minion = summon → battlecry → counters++ → `cardPlayed`/`minionPlayed` →
+  after-play secrets → deaths. Spell = pay → Counterspell → counters++ → `cardPlayed` →
+  `spellCast` → effect (with `spellMult`) → `afterSpellCast` (Wild Pyro) → deaths.
+  Edwin counts cards *before* itself; Questing does not buff itself.
+- **Deaths:** simultaneous batches, processed in summon (iid) order, looped (cap 30) for
+  chains; `minionDies` emitted before deathrattles; hero death checked after.
+- **Secrets:** at most one fires per event/attack, in play order; never on the owner's turn
+  (except Ice Block, which works on your own turn).
+- **Freeze thaw:** at end of owner's turn if the character did not attack.
+- **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
+
+## Data gotchas (`data/cards.json`)
+
+- Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
+  at load. `build-cards.mjs` was fixed (`hexfrog` id case, dead `Ds1_whelptoken` removed) but
+  cards.json was NOT regenerated — do not regenerate without re-checking weapon handling.
+- `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
+- Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
+  `Mekka1`…). Always copy exact ids from cards.json; `cardDef` throws on unknown ids.
+- `playRequirements` is empty everywhere — targeting lives in `targets.ts`, hand-maintained.
+- Shadowform hero powers use pseudo-ids `SHADOWFORM_1/2` (no card defs; cost hardcoded 2).
+
+## Known approximations (flagged, acceptable for now)
+
+- Trigger ordering is simplified vs real HS (e.g. `spellCast` before spell text; battlecry
+  damage not spell-boosted; secrets one-per-event). Edge cases may differ from 2014 HS.
+- Velen doubles via transient `spellMult` around spell/power execution — affects all
+  damage/heal primitives in that window, including fatigue from Life Tap (rare edge).
+- Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
+- `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
+- Blood Imp is the 2014 aura version (VAN text describes the later end-of-turn version).
+- Some targeting domains are best-guess friendly/enemy (e.g. Mark of the Wild, Hand of
+  Protection, Starfire). Verify against 2014 sources if fidelity work is requested.
+- Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
+- Per-card tests exist only for a subset; most coverage is via random-game stress.
+
+## Project taste (requirements, not suggestions)
+
+- AI/strategy behavior changes ship as **default-off experiment switches**, compared in tune
+  runs; promote winners to defaults and **delete losers with all their plumbing**.
+- No comments in code unless logic is non-obvious or an approximation needs flagging.
+- Don't run regression suites before giving analysis/suggestions when asked for analysis.
+- Follow existing one-line dense script style in `effects/cards*.ts`.
+
+## How to verify changes
+
+```
+npx tsc --noEmit        # strict, noUnusedLocals/Parameters
+npm test                # vitest: 52 tests incl. determinism + headless completion
+```
+
+For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
+`src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
+eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
+
+## Next work: M2 — Arena draft + run loop
+
+Per DESIGN.md:
+- `src/draft/cardPool.ts` — neutral + chosen-class pool, exclusions.
+- `src/draft/arena.ts` — 1-of-3 random class offer (9 classes); 30 picks of 1-of-3; picks
+  **1, 10, 20, 30** guaranteed Rare/Epic/Legendary tier; weights: class cards +50%,
+  spell/weapon +50% (multiplicative); rarity mix ~79/15/5/1% (tunable constants, labeled
+  approximations — exact 2014 values unpublished). No copy limits.
+- Run loop: 12 wins / 3 losses, opponents scaled to record, approximate reward table.
+- `src/sim/run.ts` + `tune.ts` — **package.json `sim`/`tune` scripts already point at these
+  nonexistent files**; create them (headless full-run sim; tune harness is M4).
+- M2 exit: simulated runs produce win distributions; draft rarity mix matches targets.
+- The random policy in `test/sim.test.ts` is a placeholder, not the M4 AI — real AI lives in
+  `src/ai/` (evaluate/policy/switches) per DESIGN.md.
+
+After M2: M3 web GUI (`src/web/`, `index.html`, art helpers lifted from
+`classic-card-art.html` into `src/web/art.ts`; `npm run build` currently fails at vite build
+because there is no index.html — expected until M3). Then M4 switches + tune.

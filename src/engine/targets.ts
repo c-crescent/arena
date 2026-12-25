@@ -1,0 +1,196 @@
+import { cardDef } from './data';
+import { other } from './state';
+import type { GameState, Minion, PlayerId, Target } from './types';
+
+export type Domain =
+  | 'anyMinion' | 'enemyMinion' | 'friendlyMinion'
+  | 'anyCharacter' | 'enemyCharacter' | 'friendlyCharacter';
+
+export interface TargetSpec {
+  domain: Domain;
+  filter?: (m: Minion) => boolean;
+  choices?: Record<number, TargetSpec | null>;
+  comboOnly?: boolean;
+}
+
+const S = (domain: Domain, filter?: (m: Minion) => boolean): TargetSpec => ({ domain, filter });
+const undamaged = (m: Minion) => m.damage === 0;
+const damaged = (m: Minion) => m.damage > 0;
+const atkAtMost = (n: number) => (m: Minion) => m.attack <= n;
+const atkAtLeast = (n: number) => (m: Minion) => m.attack >= n;
+const race = (r: string) => (m: Minion) => cardDef(m.cardId).race === r;
+const hasTaunt = (m: Minion) => m.taunt;
+
+export const TARGET_SPECS: Record<string, TargetSpec> = {
+  VAN_CS2_189: S('anyCharacter'),
+  VAN_CS2_141: S('anyCharacter'),
+  VAN_CS2_150: S('anyCharacter'),
+  VAN_EX1_019: S('friendlyMinion'),
+  VAN_CS2_188: S('anyMinion'),
+  VAN_EX1_046: S('anyMinion'),
+  VAN_EX1_059: S('anyMinion'),
+  VAN_NEW1_017: S('anyMinion', race('MURLOC')),
+  VAN_EX1_564: S('anyMinion'),
+  VAN_EX1_091: S('enemyMinion', atkAtMost(2)),
+  VAN_EX1_057: S('friendlyMinion'),
+  VAN_EX1_049: S('friendlyMinion'),
+  VAN_EX1_005: S('anyMinion', atkAtLeast(7)),
+  VAN_EX1_002: S('enemyMinion', hasTaunt),
+  VAN_EX1_623: S('friendlyMinion'),
+  VAN_CS2_117: S('anyCharacter'),
+  VAN_EX1_011: S('anyCharacter'),
+  VAN_CS2_203: S('anyMinion'),
+  VAN_EX1_048: S('anyMinion'),
+  VAN_DS1_070: S('friendlyMinion', race('BEAST')),
+  VAN_EX1_283: S('anyCharacter'),
+  VAN_EX1_166: { domain: 'anyCharacter', choices: { 0: S('anyCharacter'), 1: S('anyMinion') } },
+  VAN_EX1_603: S('anyMinion'),
+  VAN_EX1_382: S('enemyMinion'),
+  VAN_EX1_362: S('friendlyMinion'),
+  VAN_NEW1_014: S('friendlyMinion'),
+  VAN_EX1_587: S('friendlyMinion'),
+  VAN_CS2_042: S('anyCharacter'),
+  VAN_EX1_133: S('anyCharacter'),
+  VAN_EX1_134: { ...S('anyCharacter'), comboOnly: true },
+  VAN_NEW1_005: { ...S('anyMinion'), comboOnly: true },
+
+  VAN_CS2_008: S('anyCharacter'),
+  VAN_CS2_009: S('friendlyMinion'),
+  VAN_CS2_007: S('anyCharacter'),
+  VAN_CS2_012: S('enemyCharacter'),
+  VAN_EX1_173: S('enemyCharacter'),
+  VAN_EX1_161: S('anyMinion'),
+  VAN_EX1_154: S('anyMinion'),
+  VAN_EX1_155: S('friendlyMinion'),
+  VAN_NEW1_007: { domain: 'enemyMinion', choices: { 0: S('enemyMinion'), 1: null } },
+  VAN_EX1_578: S('enemyMinion'),
+
+  VAN_CS2_084: S('anyMinion'),
+  VAN_DS1_185: S('anyCharacter'),
+  VAN_EX1_539: S('anyCharacter'),
+  VAN_EX1_537: S('enemyMinion'),
+  VAN_EX1_549: S('friendlyMinion', race('BEAST')),
+
+  VAN_CS2_024: S('anyCharacter'),
+  VAN_CS2_029: S('anyCharacter'),
+  VAN_CS2_022: S('anyMinion'),
+  VAN_CS2_031: S('anyCharacter'),
+  VAN_EX1_275: S('enemyMinion'),
+  VAN_EX1_279: S('anyCharacter'),
+
+  VAN_CS2_087: S('friendlyMinion'),
+  VAN_EX1_371: S('friendlyMinion'),
+  VAN_EX1_360: S('enemyMinion'),
+  VAN_CS2_089: S('anyCharacter'),
+  VAN_CS2_092: S('friendlyMinion'),
+  VAN_CS2_094: S('anyCharacter'),
+  VAN_EX1_355: S('friendlyMinion'),
+  VAN_EX1_354: S('anyCharacter'),
+
+  VAN_CS1_130: S('anyCharacter'),
+  VAN_CS2_004: S('friendlyMinion'),
+  VAN_CS2_234: S('anyMinion', atkAtMost(3)),
+  VAN_EX1_622: S('anyMinion', atkAtLeast(5)),
+  VAN_CS1_113: S('enemyMinion'),
+  VAN_EX1_332: S('anyMinion'),
+  VAN_CS1_129: S('anyMinion'),
+  VAN_CS2_236: S('anyMinion'),
+  VAN_EX1_334: S('enemyMinion', atkAtMost(3)),
+  VAN_EX1_624: S('anyCharacter'),
+
+  VAN_CS2_072: S('anyMinion', undamaged),
+  VAN_CS2_073: S('friendlyMinion'),
+  VAN_CS2_076: S('enemyMinion'),
+  VAN_EX1_124: S('anyCharacter'),
+  VAN_EX1_126: S('enemyMinion'),
+  VAN_EX1_144: S('friendlyMinion'),
+  VAN_EX1_278: S('anyCharacter'),
+  VAN_EX1_581: S('enemyMinion'),
+
+  VAN_CS2_037: S('enemyCharacter'),
+  VAN_CS2_038: S('friendlyMinion'),
+  VAN_CS2_039: S('friendlyMinion'),
+  VAN_CS2_041: S('friendlyMinion'),
+  VAN_CS2_045: S('friendlyCharacter'),
+  VAN_EX1_238: S('anyCharacter'),
+  VAN_EX1_241: S('anyCharacter'),
+  VAN_EX1_245: S('anyMinion'),
+  VAN_EX1_246: S('anyMinion'),
+
+  VAN_CS2_057: S('enemyMinion'),
+  VAN_CS2_061: S('enemyCharacter'),
+  VAN_CS2_063: S('enemyMinion'),
+  VAN_EX1_302: S('anyMinion'),
+  VAN_EX1_303: S('friendlyMinion'),
+  VAN_EX1_308: S('anyCharacter'),
+  VAN_EX1_309: S('anyMinion'),
+  VAN_EX1_316: S('friendlyMinion'),
+  VAN_EX1_320: S('anyCharacter'),
+  VAN_EX1_596: S('anyMinion'),
+  VAN_NEW1_003: S('anyMinion', race('DEMON')),
+
+  VAN_CS2_103: S('friendlyMinion'),
+  VAN_CS2_104: S('friendlyMinion', damaged),
+  VAN_CS2_108: S('enemyMinion', damaged),
+  VAN_EX1_391: S('anyMinion'),
+  VAN_EX1_408: S('anyCharacter'),
+  VAN_EX1_410: S('anyMinion'),
+  VAN_EX1_607: S('anyMinion'),
+
+  EX1_014t: S('anyMinion'),
+  VAN_DREAM_04: S('anyMinion'),
+  VAN_DREAM_05: S('anyMinion'),
+  PRO_001b: S('anyCharacter'),
+};
+
+export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) => boolean> = {
+  VAN_CS2_074: (s, p) => s.players[p].weapon !== null,
+  VAN_CS2_233: (s, p) => s.players[p].weapon !== null,
+  VAN_CS2_114: (s, p) => s.players[other(p)].board.length >= 2,
+  VAN_DS1_183: (s, p) => s.players[other(p)].board.length >= 2,
+  VAN_EX1_251: (s, p) => s.players[other(p)].board.length >= 2,
+  VAN_EX1_407: (s) => s.players[0].board.length + s.players[1].board.length >= 2,
+  VAN_EX1_538: (s, p) => s.players[other(p)].board.length >= 1,
+  VAN_EX1_617: (s, p) => s.players[other(p)].board.length >= 1,
+  VAN_DS1_184: (s, p) => s.players[p].deck.length >= 1,
+};
+
+function isElusive(m: Minion): boolean {
+  return (cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE');
+}
+
+export function specForChoice(cardId: string, choice?: number): TargetSpec | null {
+  const spec = TARGET_SPECS[cardId];
+  if (!spec) return null;
+  if (spec.choices) return spec.choices[choice ?? 0] ?? null;
+  return spec;
+}
+
+export function validTargets(
+  state: GameState, player: PlayerId, cardId: string,
+  opts: { choice?: number; combo?: boolean; spell?: boolean } = {},
+): Target[] {
+  const spec = specForChoice(cardId, opts.choice);
+  if (!spec) return [];
+  if (spec.comboOnly && !opts.combo) return [];
+  const boards: Minion[][] =
+    spec.domain === 'anyMinion' || spec.domain === 'anyCharacter'
+      ? [state.players[0].board, state.players[1].board]
+      : spec.domain === 'enemyMinion' || spec.domain === 'enemyCharacter'
+        ? [state.players[other(player)].board]
+        : [state.players[player].board];
+  const ts: Target[] = [];
+  for (const b of boards) {
+    for (const m of b) {
+      if (m.pendingDestroy) continue;
+      if (opts.spell && isElusive(m)) continue;
+      if (spec.filter && !spec.filter(m)) continue;
+      ts.push({ kind: 'minion', iid: m.iid });
+    }
+  }
+  if (spec.domain.endsWith('Character')) {
+    if (spec.domain === 'anyCharacter' || spec.domain === 'enemyCharacter') ts.push({ kind: 'hero', player: other(player) });
+    if (spec.domain === 'anyCharacter' || spec.domain === 'friendlyCharacter') ts.push({ kind: 'hero', player });
+  }
+  return ts;
+}

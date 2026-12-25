@@ -10,9 +10,9 @@ const API = 'https://api.hearthstonejson.com/v1/latest/enUS/cards.json';
 const EXTRA_TOKENS = [
   'EX1_538t', 'EX1_534t', 'CS2_boar', 'EX1_025t', 'EX1_116t', 'NEW1_040t',
   'EX1_131t', 'EX1_383t', 'EX1_398t', 'EX1_409t', 'EX1_317t', 'EX1_014t',
-  'EX1_573t', 'EX1_160t', 'CS2_013t', 'Hexfrog', 'Mekka1', 'Mekka2', 'Mekka3',
+  'EX1_573t', 'EX1_160t', 'CS2_013t', 'hexfrog', 'Mekka1', 'Mekka2', 'Mekka3',
   'Mekka4', 'Mekka4t', 'PRO_001a', 'PRO_001b', 'PRO_001at', 'EX1_323w',
-  'EX1_323h', 'Ds1_whelptoken', 'TU4e_002t', 'CS2_101t', 'CS2_tk1',
+  'EX1_323h', 'TU4e_002t', 'CS2_101t', 'CS2_tk1',
 ];
 
 const FIELDS = [

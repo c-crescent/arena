@@ -1,0 +1,148 @@
+export type PlayerId = 0 | 1;
+export type CardClass =
+  | 'DRUID' | 'HUNTER' | 'MAGE' | 'PALADIN' | 'PRIEST'
+  | 'ROGUE' | 'SHAMAN' | 'WARLOCK' | 'WARRIOR' | 'NEUTRAL';
+export type CardType = 'MINION' | 'SPELL' | 'WEAPON' | 'HERO_POWER' | 'HERO';
+export type Rarity = 'FREE' | 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+
+export interface CardDef {
+  id: string;
+  dbfId?: number;
+  name: string;
+  cardClass: CardClass;
+  type: CardType;
+  rarity?: Rarity;
+  cost: number;
+  attack?: number;
+  health?: number;
+  durability?: number;
+  armor?: number;
+  text?: string;
+  mechanics?: string[];
+  referencedTags?: string[];
+  playRequirements?: Record<string, number>;
+  overload?: number;
+  spellDamage?: number;
+  race?: string;
+  collectible?: boolean;
+  elite?: boolean;
+  set?: string;
+}
+
+export interface CardInstance {
+  iid: number;
+  cardId: string;
+  costMod: number;
+}
+
+export interface Weapon {
+  cardId: string;
+  attack: number;
+  durability: number;
+}
+
+export interface Minion {
+  iid: number;
+  cardId: string;
+  owner: PlayerId;
+  baseAttack: number;
+  baseHealth: number;
+  buffAttack: number;
+  buffHealth: number;
+  auraAttack: number;
+  auraHealth: number;
+  tempAttack: number;
+  damage: number;
+  attack: number;
+  maxHealth: number;
+  taunt: boolean;
+  charge: boolean;
+  divineShield: boolean;
+  stealth: boolean;
+  windfury: boolean;
+  frozen: boolean;
+  silenced: boolean;
+  pendingDestroy: boolean;
+  cannotAttack: boolean;
+  immune: boolean;
+  attacksThisTurn: number;
+  summonedTurn: number;
+  spellDamage: number;
+  rushOnly: boolean;
+  soulOfForest: boolean;
+  dieAtTurnEnd: boolean;
+  ancestralSpirit: boolean;
+  corruption: boolean;
+  corruptionBy: number;
+  tempStealth: boolean;
+  immuneTurn: boolean;
+  borrowedFrom: number;
+}
+
+export interface PlayerState {
+  heroClass: CardClass;
+  heroPowerId: string;
+  heroPowerUsed: boolean;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  weapon: Weapon | null;
+  heroAttack: number;
+  heroImmune: boolean;
+  heroAttacksThisTurn: number;
+  heroFrozen: boolean;
+  deck: CardInstance[];
+  hand: CardInstance[];
+  board: Minion[];
+  secrets: string[];
+  mana: number;
+  maxMana: number;
+  tempMana: number;
+  overloadLocked: number;
+  overloadPending: number;
+  fatigue: number;
+  cardsPlayedThisTurn: number;
+  minionsPlayedThisTurn: number;
+  spellsCastThisTurn: number;
+  preparationActive: boolean;
+  nextSpellCostMod: number;
+  enemySpellsCostZero: boolean;
+  spellDamageTotal: number;
+  nextSecretCostZero: boolean;
+  mulliganDone: boolean;
+  headcrackReturn: boolean;
+  shoutActive: boolean;
+}
+
+export type Target =
+  | { kind: 'minion'; iid: number }
+  | { kind: 'hero'; player: PlayerId };
+
+export type Action =
+  | { type: 'MULLIGAN'; player: PlayerId; replace: number[] }
+  | { type: 'PLAY'; player: PlayerId; iid: number; target?: Target; choice?: number; position?: number }
+  | { type: 'ATTACK'; player: PlayerId; attacker: number; target: Target }
+  | { type: 'POWER'; player: PlayerId; target?: Target }
+  | { type: 'END_TURN'; player: PlayerId };
+
+export interface GameEvent {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface GameState {
+  rngState: number;
+  turn: number;
+  active: PlayerId;
+  players: [PlayerState, PlayerState];
+  nextIid: number;
+  phase: 'MULLIGAN' | 'PLAY' | 'ENDED';
+  winner: PlayerId | null;
+  log: GameEvent[];
+  spellMult: number;
+}
+
+export interface ApplyResult {
+  state: GameState;
+  events: GameEvent[];
+}

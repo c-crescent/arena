@@ -1,0 +1,163 @@
+import { costAuraDelta } from './aura';
+import { cardDef } from './data';
+import type { Ctx } from './effects/cards';
+import { getScript, HERO_POWER_TARGETS } from './effects/index';
+import { emit, log, processDeaths } from './events';
+import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
+import { findMinion, refreshAll } from './state';
+import { PLAY_REQUIREMENTS, validTargets } from './targets';
+import type { CardInstance, GameState, PlayerId, Target } from './types';
+import { sameTarget } from './combat';
+import * as P from './effects/primitives';
+
+export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance): number {
+  const def = cardDef(hand.cardId);
+  const pl = state.players[p];
+  let cost = def.cost + hand.costMod + costAuraDelta(state, p, hand.cardId);
+  if (def.type === 'MINION') {
+    const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced).length;
+    if (portals > 0 && def.cost > 0) cost = Math.max(1, cost);
+  } else if (def.type === 'SPELL') {
+    if (pl.enemySpellsCostZero) cost = 0;
+    if ((def.mechanics ?? []).includes('SECRET') && pl.nextSecretCostZero) cost = 0;
+    if (pl.preparationActive) cost = Math.max(0, cost - 3);
+  }
+  return Math.max(0, cost);
+}
+
+export function canPlayCard(state: GameState, p: PlayerId, hand: CardInstance): boolean {
+  if (state.phase !== 'PLAY' || state.active !== p) return false;
+  const pl = state.players[p];
+  if (effectiveCost(state, p, hand) > pl.mana) return false;
+  const def = cardDef(hand.cardId);
+  if (def.type === 'MINION' && pl.board.length >= 7) return false;
+  const req = PLAY_REQUIREMENTS[hand.cardId];
+  if (req && !req(state, p)) return false;
+  return true;
+}
+
+function velenMult(state: GameState, p: PlayerId): number {
+  const n = state.players[p].board.filter((m) => m.cardId === 'VAN_EX1_350' && !m.silenced).length;
+  return 2 ** n;
+}
+
+export function playCard(
+  state: GameState, p: PlayerId, iid: number,
+  target?: Target, choice?: number, position?: number,
+): void {
+  const pl = state.players[p];
+  const hi = pl.hand.findIndex((h) => h.iid === iid);
+  if (hi < 0) throw new Error('card not in hand');
+  const hand = pl.hand[hi];
+  if (!canPlayCard(state, p, hand)) throw new Error('card not playable');
+  const def = cardDef(hand.cardId);
+  const script = getScript(hand.cardId);
+  const combo = pl.cardsPlayedThisTurn > 0;
+  if (target) {
+    const legal = validTargets(state, p, hand.cardId, { choice, combo, spell: def.type === 'SPELL' });
+    if (!legal.some((t) => sameTarget(t, target))) throw new Error('illegal target');
+  }
+  pl.mana -= effectiveCost(state, p, hand);
+  pl.hand.splice(hi, 1);
+
+  if (def.type === 'MINION') {
+    const m = P.summon(state, p, hand.cardId, position);
+    if (!m) throw new Error('board full');
+    script?.battlecry?.({ state, player: p, target, choice, source: m, combo, sd: 0 });
+    pl.cardsPlayedThisTurn += 1;
+    pl.minionsPlayedThisTurn += 1;
+    if (def.overload) pl.overloadPending += def.overload;
+    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
+    emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
+    afterMinionPlayed(state, p, m);
+  } else if (def.type === 'SPELL') {
+    const countered = counterSpell(state, p);
+    if (pl.preparationActive) pl.preparationActive = false;
+    if ((def.mechanics ?? []).includes('SECRET')) pl.nextSecretCostZero = false;
+    pl.cardsPlayedThisTurn += 1;
+    pl.spellsCastThisTurn += 1;
+    if (def.overload) pl.overloadPending += def.overload;
+    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
+    if (countered) {
+      log(state, 'countered', { player: p, cardId: hand.cardId });
+    } else if ((def.mechanics ?? []).includes('SECRET')) {
+      secretPlayed(state, p, hand.cardId);
+    } else {
+      const t = redirectSpellTarget(state, p, target);
+      emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target: t });
+      state.spellMult = velenMult(state, p);
+      try {
+        script?.spell?.({ state, player: p, target: t, choice, combo, sd: pl.spellDamageTotal });
+      } finally {
+        state.spellMult = 1;
+      }
+      emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
+    }
+  } else if (def.type === 'WEAPON') {
+    P.equipWeapon(state, p, hand.cardId);
+    script?.battlecry?.({ state, player: p, target, choice, combo, sd: 0 });
+    pl.cardsPlayedThisTurn += 1;
+    if (def.overload) pl.overloadPending += def.overload;
+    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
+  }
+  refreshAll(state);
+  processDeaths(state);
+}
+
+export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
+  const domain = HERO_POWER_TARGETS[state.players[p].heroPowerId];
+  if (!domain) return null;
+  const ts: Target[] = [];
+  for (const pl of state.players) {
+    for (const m of pl.board) {
+      if (m.pendingDestroy) continue;
+      if ((cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE')) continue;
+      ts.push({ kind: 'minion', iid: m.iid });
+    }
+  }
+  ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
+  return ts;
+}
+
+export function canUsePower(state: GameState, p: PlayerId): boolean {
+  if (state.phase !== 'PLAY' || state.active !== p) return false;
+  const pl = state.players[p];
+  if (pl.heroPowerUsed || pl.mana < 2) return false;
+  const id = pl.heroPowerId;
+  if (id === 'VAN_HERO_02bp') {
+    if (pl.board.length >= 7) return false;
+    const totems = ['VAN_CS2_050', 'VAN_CS2_051', 'VAN_CS2_052', 'VAN_NEW1_009'];
+    if (totems.every((t) => pl.board.some((m) => m.cardId === t))) return false;
+  }
+  if ((id === 'VAN_HERO_04bp' || id === 'VAN_EX1_tk33') && pl.board.length >= 7) return false;
+  return true;
+}
+
+export function usePower(state: GameState, p: PlayerId, target?: Target): void {
+  if (!canUsePower(state, p)) throw new Error('hero power unusable');
+  const pl = state.players[p];
+  const pts = powerTargets(state, p);
+  if (pts) {
+    if (!target || !pts.some((t) => sameTarget(t, target))) throw new Error('illegal power target');
+  }
+  pl.mana -= 2;
+  pl.heroPowerUsed = true;
+  const ctx: Ctx = { state, player: p, target, sd: pl.spellDamageTotal };
+  state.spellMult = velenMult(state, p);
+  try {
+    getScript(pl.heroPowerId)?.heroPower?.(ctx);
+  } finally {
+    state.spellMult = 1;
+  }
+  log(state, 'heroPower', { player: p, cardId: pl.heroPowerId });
+  refreshAll(state);
+  processDeaths(state);
+}
+
+export function handCard(state: GameState, p: PlayerId, iid: number): CardInstance | undefined {
+  return state.players[p].hand.find((h) => h.iid === iid);
+}
+
+export function targetExists(state: GameState, t: Target): boolean {
+  return t.kind === 'hero' || findMinion(state, t.iid) !== undefined;
+}

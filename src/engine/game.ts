@@ -1,0 +1,108 @@
+import { attackTargets, canHeroAttack, canMinionAttack, resolveAttack } from './combat';
+import { cardDef } from './data';
+import { getScript } from './effects/index';
+import { applyMulligan, createGame, endTurn, type NewGameOptions } from './rules';
+import { canPlayCard, canUsePower, playCard, powerTargets, usePower } from './resolve';
+import { cloneState } from './state';
+import { specForChoice, validTargets } from './targets';
+import type { Action, ApplyResult, GameState, PlayerId } from './types';
+
+export { type NewGameOptions } from './rules';
+export { effectiveCost, canPlayCard, canUsePower } from './resolve';
+export { canMinionAttack, canHeroAttack, attackTargets, heroAttackValue } from './combat';
+export { getScript } from './effects/index';
+export { cardDef, allCards, PLAYABLE_CLASSES, HERO_POWER_BY_CLASS } from './data';
+export { health, findMinion, other, weaponAttack } from './state';
+export type * from './types';
+
+export const HERO_ATTACKER = -1;
+
+export function newGame(opts: NewGameOptions): GameState {
+  return createGame(opts);
+}
+
+export function legalActions(state: GameState, player: PlayerId): Action[] {
+  if (state.phase === 'ENDED') return [];
+  if (state.phase === 'MULLIGAN') {
+    if (state.players[player].mulliganDone) return [];
+    const n = state.players[player].hand.length;
+    const out: Action[] = [];
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const replace: number[] = [];
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) replace.push(i);
+      out.push({ type: 'MULLIGAN', player, replace });
+    }
+    return out;
+  }
+  if (state.active !== player) return [];
+  const pl = state.players[player];
+  const out: Action[] = [];
+  const combo = pl.cardsPlayedThisTurn > 0;
+
+  for (const hand of pl.hand) {
+    if (!canPlayCard(state, player, hand)) continue;
+    const def = cardDef(hand.cardId);
+    const script = getScript(hand.cardId);
+    const isSpell = def.type === 'SPELL';
+    const choices: (number | undefined)[] = script?.chooseOne
+      ? [0, 1]
+      : hand.cardId === 'VAN_DS1_184'
+        ? Array.from({ length: Math.min(3, pl.deck.length) }, (_, i) => i)
+        : [undefined];
+    for (const choice of choices) {
+      const spec = specForChoice(hand.cardId, choice);
+      const targets = spec ? validTargets(state, player, hand.cardId, { choice, combo, spell: isSpell }) : [];
+      if (spec && targets.length > 0) {
+        for (const t of targets) out.push({ type: 'PLAY', player, iid: hand.iid, target: t, choice });
+      } else if (spec && isSpell) {
+        continue;
+      } else {
+        out.push({ type: 'PLAY', player, iid: hand.iid, choice });
+      }
+    }
+  }
+
+  const targets = attackTargets(state, player);
+  for (const m of pl.board) {
+    if (!canMinionAttack(state, m)) continue;
+    for (const t of targets) out.push({ type: 'ATTACK', player, attacker: m.iid, target: t });
+  }
+  if (canHeroAttack(state, player)) {
+    for (const t of targets) out.push({ type: 'ATTACK', player, attacker: HERO_ATTACKER, target: t });
+  }
+
+  if (canUsePower(state, player)) {
+    const pts = powerTargets(state, player);
+    if (pts) {
+      for (const t of pts) out.push({ type: 'POWER', player, target: t });
+    } else {
+      out.push({ type: 'POWER', player });
+    }
+  }
+  out.push({ type: 'END_TURN', player });
+  return out;
+}
+
+export function apply(state: GameState, action: Action): ApplyResult {
+  const next = cloneState(state);
+  const before = next.log.length;
+  switch (action.type) {
+    case 'MULLIGAN':
+      applyMulligan(next, action.player, action.replace);
+      break;
+    case 'PLAY':
+      playCard(next, action.player, action.iid, action.target, action.choice, action.position);
+      break;
+    case 'ATTACK':
+      resolveAttack(next, action.player, action.attacker === HERO_ATTACKER ? 'hero' : action.attacker, action.target);
+      break;
+    case 'POWER':
+      usePower(next, action.player, action.target);
+      break;
+    case 'END_TURN':
+      if (next.phase !== 'PLAY' || next.active !== action.player) throw new Error('not your turn');
+      endTurn(next, action.player);
+      break;
+  }
+  return { state: next, events: next.log.slice(before) };
+}
