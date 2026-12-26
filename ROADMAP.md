@@ -8,7 +8,7 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 *Done when early matches feel winnable, later ones feel earned, and the game can be heard. The sounds are in.*
 
 - Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
-  Today only its draft improves with your wins; it plays at full strength from the first match.
+  Today only its draft improves with your wins minus losses; it plays at full strength from the first match.
 - Tune how the AI rates cards in the draft.
 
 ## 0.5 to 0.7: card pools

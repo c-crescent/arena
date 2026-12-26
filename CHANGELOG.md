@@ -11,6 +11,8 @@ Notable changes to Classic Arena, newest first. The format follows
   the more it costs, and a poisonous kill sounds like a dropped flask. The volume is in the settings.
 
 ### Changed
+- Opponents draft by a rating for every card and keep to a mana curve. Their strength follows your wins minus losses, so
+  a loss makes the next one weaker.
 - A gear in the bottom right corner of every screen opens the settings as a small popup. Conceding moved there from the log,
   and the help has its own page behind How to play.
 - The opponent thinks differently. It looks for lethal before anything else, mulligans by its curve and your class,

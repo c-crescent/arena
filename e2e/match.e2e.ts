@@ -500,6 +500,10 @@ test('Lord Jaraxxus becomes the hero without standing on the board', async ({ pa
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
+// Stops the page's clock, so that what is moving stays put however slowly the test acts. Needs `page.clock.install()`
+// before the page loads.
+const freeze = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+
 const foeHp = '.hero-row.foe .hero .hp';
 const saved = (page: Page) => page.evaluate((key) => { const g = JSON.parse(localStorage.getItem(key)!).game; return { active: g.active, board: g.players[0].board.length, hand: g.players[0].hand.length, mana: g.players[0].mana, foe: g.players[1].hp }; }, SAVE_KEY);
 
@@ -523,16 +527,19 @@ test('attacks made while others are still moving all happen, in order', async ({
 });
 
 test('cards played while another is still landing wait where they were dropped', async ({ page }) => {
+  await page.clock.install();
   await quickMatch(page);
   await setUp(page, [YETI, FIREBALL, YETI], 1, 9, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
   const cards = await Promise.all([0, 1, 2].map((i) => center(page, '.hand-card', i)));
   const [board, foe] = [await center(page, '.board.mine'), await center(page, '.hero-row.foe .hero')];
+  await freeze(page);
   await drag(page, cards[0], { x: board.x + 30, y: board.y });
   await drag(page, await cardSpot(page, 9001), foe);
   await expect(page.locator('#fx .ghost, .hand-card.queued').first()).toBeAttached();
   expect(await saved(page)).toMatchObject({ foe: 24, mana: 1, board: 2 }); // both settled already
   await expect(page.locator('.hand-card.playable')).toHaveCount(0); // one mana is left
   await drag(page, await cardSpot(page, 9002), board);
+  await page.clock.resume();
   await expect(page.locator(foeHp)).toHaveText('24');
   await expect(page.locator('#fx > *')).toHaveCount(0);
   await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
@@ -541,12 +548,16 @@ test('cards played while another is still landing wait where they were dropped',
 });
 
 test('a minion played during an animation keeps its place on the board', async ({ page }) => {
+  await page.clock.install();
   await quickMatch(page);
   await setUp(page, [YETI, RAPTOR], 2, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
   const [left, right] = [await center(page, '.board.mine button.minion'), await center(page, '.board.mine button.minion', 1)];
-  await drag(page, left, await center(page, '.hero-row.foe .hero'));
+  const foe = await center(page, '.hero-row.foe .hero');
+  await freeze(page);
+  await drag(page, left, foe);
   await drag(page, await cardSpot(page, 9000), { x: right.x + 20, y: right.y });
   await drag(page, await cardSpot(page, 9001), { x: left.x - 20, y: left.y });
+  await page.clock.resume();
   await expect(page.locator('.board.mine button.minion')).toHaveCount(4);
   await settled(page);
   const ids = await page.locator('.board.mine button.minion').evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.card));
@@ -746,8 +757,8 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
     if (['hero choice', 'draft', 'run'].includes(screen)) {
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('.hero-pick, .pick, [data-act="fight"]').first()).toBeVisible();
-      await settled(page);
     }
+    await settled(page); // text that is still fading in fails the contrast rule
     if (art) await expect(page.locator('.face.art:not(.art-ok)')).toHaveCount(0);
     await audit(page, screen, art && !['match', 'choice'].includes(screen));
   };
