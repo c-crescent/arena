@@ -35,6 +35,7 @@ export function preloadArt(id: string): void {
   const url = fullArtUrl(id);
   if (cardDef(id).type === 'SPELL' || requested.has(url) || loaded.has(url) || failed.has(url)) return;
   requested.add(url);
+  if (id === 'VAN_EX1_323') new Image().src = cardUrl('EX1_323h'); // the hero he becomes
   const img = new Image();
   img.referrerPolicy = 'no-referrer';
   img.onload = () => loaded.add(url);
@@ -71,3 +72,7 @@ export function watchArt(root: HTMLElement): void {
     e.target.src = backup;
   }, true);
 }
+
+// Laid over a frozen minion, and around one with Divine Shield.
+export const ICE = '<span class="ice" aria-hidden="true"><svg viewBox="0 0 100 118" preserveAspectRatio="none"><path d="M50 2 58 12 70 5 74 17 88 17 87 32 98 42 91 55 99 70 89 80 90 96 76 97 70 112 58 107 48 117 38 107 25 111 22 98 9 95 11 80 1 70 9 57 2 43 12 33 11 18 25 17 31 6 42 12z" fill="#9adcff" fill-opacity=".3" stroke="#eafaff" stroke-width="2"/><path d="M50 2 44 30 58 12M98 42 72 48 91 55M48 117 54 88 38 107M2 43 28 52 9 57M88 17 68 32M22 98 34 80M90 96 70 78M25 17 34 34" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" fill="none"/><path d="M50 2 44 30 34 34 25 17zM98 42 72 48 68 32 88 17zM48 117 54 88 70 78 90 96 76 97z" fill="#fff" fill-opacity=".2"/></svg></span>';
+export const BUBBLE = '<span class="bubble" aria-hidden="true"></span>';

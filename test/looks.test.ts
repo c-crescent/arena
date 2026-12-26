@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { apply } from '../src/engine/game';
+import type { Action, GameState } from '../src/engine/types';
+import { dealsDamage, destroys, hitsAll, lookOf, splits } from '../src/web/looks';
+import { changes, toBeats, type Beat } from '../src/web/playback';
+import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+
+const [YETI, FIREBALL, ARCHER, JUGGLER, SPIDER] = ['VAN_CS2_182', 'VAN_CS2_029', 'VAN_CS2_189', 'VAN_NEW1_019', 'VAN_EX1_097'];
+const mine = () => { const s = startGame('looks', ['MAGE', 'MAGE']); clearHand(s, 0); setMana(s, 0, 10); s.log = []; return s; };
+const play = (s: GameState, action: Action) => { const { state, events } = apply(s, action); return { state, beats: toBeats(events, action, 0) }; };
+const cast = (s: GameState, cardId: string, target?: number) => play(s, { type: 'PLAY', player: 0, iid: giveCard(s, 0, cardId), ...(target !== undefined && { target: { kind: 'minion', iid: target } }) } as Action);
+const hits = (beats: Beat[]) => beats.filter((b) => b.kind === 'hits');
+
+describe('how damage looks', () => {
+  it('follows the official spell school', () => {
+    expect([FIREBALL, 'VAN_CS2_024', 'VAN_EX1_277', 'VAN_CS2_057', 'VAN_CS2_093', 'VAN_EX1_596', 'VAN_EX1_154'].map(lookOf)).toEqual(['fire', 'frost', 'arcane', 'shadow', 'holy', 'fel', 'nature']);
+  });
+  it('gives cards without a school a physical or fitting look', () => {
+    expect(['VAN_EX1_238', 'VAN_EX1_617', 'VAN_EX1_129', 'VAN_CS2_108', 'VAN_HERO_08bp', 'VAN_HERO_05bp', 'SHADOWFORM_1'].map(lookOf)).toEqual(['lightning', 'arrow', 'knife', 'slash', 'fire', 'arrow', 'shadow']);
+  });
+  it('reads from the text what a card does', () => {
+    expect(['VAN_HERO_07bp', 'VAN_CS2_092', FIREBALL].map(dealsDamage)).toEqual([false, false, true]);
+    expect(['VAN_CS2_032', 'VAN_CS2_093', FIREBALL].map(hitsAll)).toEqual([true, true, false]);
+    expect([splits('VAN_EX1_277'), splits(FIREBALL), destroys('VAN_CS2_076')]).toEqual([true, false, true]);
+  });
+});
+
+describe('what caused a hit', () => {
+  it('is the spell, or the minion whose Battlecry it was', () => {
+    const s = mine();
+    const m = putMinion(s, 1, YETI);
+    expect(hits(cast(s, FIREBALL, m.iid).beats)[0]).toMatchObject({ cause: { who: 0, cardId: FIREBALL, from: 'h:0' } });
+    const t = mine();
+    const target = putMinion(t, 1, YETI);
+    const { beats } = cast(t, ARCHER, target.iid);
+    const from = hits(beats)[0].cause!.from;
+    expect(from).toMatch(/^m:/);
+    expect(beats.find((b) => b.kind === 'aim')).toMatchObject({ from, strikes: true });
+  });
+  it('is the minion that acts on its own', () => {
+    const s = mine();
+    const juggler = putMinion(s, 0, JUGGLER);
+    expect(hits(cast(s, YETI).beats)[0].cause).toEqual({ who: 0, cardId: null, from: `m:${juggler.iid}` });
+  });
+  it('is nothing in an attack, but the Deathrattle that follows has its own', () => {
+    const s = mine();
+    const [a, d] = [putMinion(s, 0, YETI), putMinion(s, 1, SPIDER)];
+    a.summonedTurn = -1;
+    const [fight, rattle] = hits(play(s, { type: 'ATTACK', player: 0, attacker: a.iid, target: { kind: 'minion', iid: d.iid } }).beats);
+    expect(fight.cause).toBeUndefined();
+    expect(rattle.cause?.from).toBe(`m:${d.iid}`);
+  });
+  it('destroys before it draws', () => {
+    const s = mine();
+    expect(cast(s, 'VAN_EX1_161', putMinion(s, 1, YETI).iid).beats.map((b) => b.kind)).toEqual(['card', 'deaths', 'draw', 'draw']);
+  });
+  it('shows every missile on its own', () => {
+    expect(hits(cast(mine(), 'VAN_EX1_277').beats).map((b) => [b.hits.length, !!b.more])).toEqual([[1, true], [1, true], [1, false]]);
+  });
+});
+
+describe('what the engine does not report', () => {
+  it('is found by comparing the minions', () => {
+    const s = mine();
+    const [m, other] = [putMinion(s, 1, 'VAN_EX1_008'), putMinion(s, 1, YETI)];
+    const silenced = cast(s, 'VAN_EX1_332', m.iid).state;
+    expect(changes(s, silenced)).toEqual([expect.objectContaining({ key: `m:${m.iid}`, silenced: true, bared: true, frozen: false })]);
+    expect(changes(s, cast(s, 'VAN_CS2_026').state).filter((c) => c.frozen).map((c) => c.key)).toEqual([`m:${m.iid}`, `m:${other.iid}`]);
+    expect(changes(s, s)).toEqual([]);
+  });
+  it('Lord Jaraxxus replaces the hero', () => {
+    expect(cast(mine(), 'VAN_EX1_323').beats.map((b) => b.kind)).toEqual(['card', 'hero', 'weapon']);
+  });
+});

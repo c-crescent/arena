@@ -3,20 +3,25 @@ import { effectiveCost, HERO_ATTACKER } from '../engine/game';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
 import type { Action, GameEvent, GameState, PlayerId, Target } from '../engine/types';
 import { targetKey } from './interaction';
+import { dealsDamage, destroys, splits } from './looks';
 
+// What made something happen. A null cardId is the minion at `from`, which the engine names only by its number.
+export interface Cause { who: PlayerId; cardId: string | null; from: string; }
 export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; }
 
 // One visible moment of an action. A null cardId is a card the human may not see.
 export type Beat =
   | { kind: 'card'; who: PlayerId; iid: number; cardId: string | null; target?: string }
   | { kind: 'power'; who: PlayerId; target?: string }
-  | { kind: 'aim'; who: PlayerId; from: string; to: string; battlecry?: true }
+  | { kind: 'aim'; who: PlayerId; from: string; to: string; battlecry?: true; strikes?: boolean }
   | { kind: 'attack'; who: PlayerId; from: string; to: string; damage: number }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
   | { kind: 'secret'; who: PlayerId; cardId: string }
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' }
-  | { kind: 'hits'; hits: Hit[] }
-  | { kind: 'deaths'; iids: number[] }
+  | { kind: 'hits'; hits: Hit[]; cause?: Cause; more?: boolean }
+  | { kind: 'deaths'; iids: number[]; cause?: Cause }
+  | { kind: 'changes' }
+  | { kind: 'hero'; who: PlayerId; cardId: string }
   | { kind: 'leave' | 'steal' | 'transform'; iid: number }
   | { kind: 'summon'; who: PlayerId; iid: number; cardId: string }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
@@ -28,6 +33,7 @@ export function heft(cardId: string): number {
   return Math.min(1, Math.max(0, ((cardDef(cardId).cost ?? 0) - 1) / 8));
 }
 
+export const JARAXXUS = 'VAN_EX1_323';
 export const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
 
 // The engine reports a battlecry or hero power's effects before the card or power itself, and an attack
@@ -47,10 +53,21 @@ export function arrange(events: GameEvent[], action: Action): GameEvent[] {
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
   const beats: Beat[] = [];
   let battlecry: { iid: number; to: string } | null = null;
-  const hit = (h: Hit) => {
+  // The card, hero power or secret being carried out, and the two sides of an attack.
+  let acting: Cause | null = null;
+  let fighting: string[] = [];
+  const hit = (h: Hit, e: GameEvent) => {
+    const source = e.sourceIid === undefined ? null : `m:${String(e.sourceIid)}`;
+    let cause: Cause | undefined;
+    if (fighting.includes(h.key) && (source === null ? acting?.who !== e.sourcePlayer : fighting.includes(source))) cause = undefined;
+    else if (source) cause = acting?.from === source ? acting : { who: e.sourcePlayer as PlayerId, cardId: null, from: source };
+    else if (acting && (h.type === 'heal' || dealsDamage(acting.cardId!)) && (h.type === 'shield' || acting.who === e.sourcePlayer)) cause = acting;
     const last = beats.at(-1);
-    if (last?.kind === 'hits' && !last.hits.some((x) => x.key === h.key)) last.hits.push(h);
-    else beats.push({ kind: 'hits', hits: [h] });
+    const same = last?.kind === 'hits' && last.cause?.from === cause?.from && last.cause?.cardId === cause?.cardId;
+    const apart = cause?.cardId ? splits(cause.cardId) : false;
+    if (same && !apart && !last.hits.some((x) => x.key === h.key)) { last.hits.push(h); return; }
+    if (same && apart) last.more = true;
+    beats.push({ kind: 'hits', hits: [h], ...(cause && { cause }) });
   };
   for (const e of arrange(events, action)) {
     const who = e.player as PlayerId;
@@ -61,33 +78,44 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     switch (e.type) {
       case 'cardPlayed':
         if (action.type !== 'PLAY') break;
+        acting = { who, cardId, from: cardDef(cardId).type === 'MINION' ? `m:${iid}` : `h:${who}` };
         // A battlecry is aimed by the minion, so its arrow waits until the minion is on the board.
         if (target && cardDef(cardId).type === 'MINION') battlecry = { iid, to: target };
         beats.push({ kind: 'card', who, iid: action.iid, cardId: isSecretCard(cardId) ? hidden(cardId) : cardId, target: battlecry ? undefined : target });
         break;
-      case 'heroPower': beats.push({ kind: 'power', who, target }); break;
+      case 'heroPower': acting = { who, cardId, from: `p:${who}` }; beats.push({ kind: 'power', who, target }); break;
       case 'attackDeclared': case 'attack': {
         const line = { who, from: e.attacker === 'hero' ? `h:${who}` : `m:${String(e.attacker)}`, to: target! };
+        if (e.type === 'attack') fighting = [line.from, line.to];
         beats.push(e.type === 'attack' ? { kind: 'attack', ...line, damage: 0 } : { kind: 'aim', ...line });
         break;
       }
       case 'secretPlayed': beats.push({ kind: 'secretSet', who, cardId: hidden(cardId) }); break;
-      case 'secretRevealed': beats.push({ kind: 'secret', who, cardId }); break;
+      case 'secretRevealed': acting = { who, cardId, from: `h:${who}` }; beats.push({ kind: 'secret', who, cardId }); break;
       case 'burn': beats.push({ kind: 'lost', who, cardId, how: 'burned' }); break;
       case 'discard': beats.push({ kind: 'lost', who, cardId, how: 'discarded' }); break;
-      case 'damage': case 'heal': hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }); break;
-      case 'armor': hit({ key: `h:${who}`, amount: e.amount as number, type: 'armor' }); break;
-      case 'shield': hit({ key: `m:${iid}`, amount: 0, type: 'shield' }); break;
+      case 'damage': case 'heal': hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e); break;
+      case 'armor': {
+        const h: Hit = { key: `h:${who}`, amount: e.amount as number, type: 'armor' };
+        const last = beats.at(-1);
+        if (last?.kind === 'hits' && !last.hits.some((x) => x.key === h.key)) last.hits.push(h);
+        else beats.push({ kind: 'hits', hits: [h] });
+        break;
+      }
+      case 'shield': hit({ key: `m:${iid}`, amount: 0, type: 'shield' }, e); break;
       case 'minionDies': {
         const last = beats.at(-1);
         if (last?.kind === 'deaths') last.iids.push(iid);
-        else beats.push({ kind: 'deaths', iids: [iid] });
+        else beats.push({ kind: 'deaths', iids: [iid], ...(acting && destroys(acting.cardId!) && { cause: acting }) });
+        // The damage of a Deathrattle comes without its minion.
+        if (dealsDamage(cardId)) { acting = { who, cardId, from: `m:${iid}` }; fighting = []; }
         break;
       }
       case 'return': beats.push({ kind: 'leave', iid }); break;
       case 'steal': case 'transform': beats.push({ kind: e.type, iid }); break;
       case 'minionSummoned':
-        beats.push({ kind: 'summon', who, iid, cardId });
+        // Lord Jaraxxus never stands on the board: he becomes the hero.
+        beats.push(cardId === JARAXXUS && action.type === 'PLAY' && acting?.from === `m:${iid}` ? { kind: 'hero', who, cardId } : { kind: 'summon', who, iid, cardId });
         if (battlecry?.iid === iid) beats.push({ kind: 'aim', who, from: `m:${iid}`, to: battlecry.to, battlecry: true });
         break;
       case 'weapon': beats.push({ kind: 'weapon', who, cardId }); break;
@@ -95,7 +123,28 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
   }
+  for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield'));
+  // A spell that destroys strikes first, then draws or heals.
+  const kill = beats.findIndex((b) => b.kind === 'deaths' && b.cause);
+  if (kill > 1 && beats[0].kind === 'card' && beats.slice(1, kill).every((b) => b.kind === 'draw' || (b.kind === 'hits' && b.hits.every((h) => h.type === 'heal')))) beats.splice(1, 0, ...beats.splice(kill, 1));
+  // A spell that changes minions and draws cards does so in that order.
+  if (beats[0]?.kind === 'card' && beats.length > 1 && beats.slice(1).every((b) => b.kind === 'draw')) beats.splice(1, 0, { kind: 'changes' });
   return strikeLast(beats);
+}
+
+// What became of a minion without the engine saying so: buffs, silence, freezing and shields.
+export interface Change { key: string; silenced: boolean; raised: boolean; shielded: boolean; bared: boolean; frozen: boolean; thawed: boolean; atk: boolean; hp: boolean; }
+export function changes(shown: GameState, after: GameState): Change[] {
+  return shown.players.flatMap((pl) => pl.board).flatMap((a) => {
+    const b = findMinion(after, a.iid);
+    if (!b || b.cardId !== a.cardId) return [];
+    const c = {
+      key: `m:${a.iid}`, silenced: b.silenced && !a.silenced, raised: b.attack > a.attack || b.maxHealth > a.maxHealth || (b.taunt && !a.taunt),
+      shielded: b.divineShield && !a.divineShield, bared: a.divineShield && !b.divineShield, frozen: b.frozen && !a.frozen, thawed: a.frozen && !b.frozen,
+      atk: a.attack !== b.attack, hp: a.maxHealth - a.damage !== b.maxHealth - b.damage,
+    };
+    return Object.values(c).includes(true) ? [c] : [];
+  });
 }
 
 // Cards drawn or health gained by attacking come before the blow, so the attacker moves only once it can land.
@@ -166,6 +215,7 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
             const absorbed = Math.min(pl.armor, h.amount);
             pl.armor -= absorbed;
             pl.hp -= h.amount - absorbed;
+            pl.heroFrozen ||= after.players[Number(h.key.slice(2))].heroFrozen;
           }
           continue;
         }
@@ -173,6 +223,7 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
         if (!m) continue;
         if (h.type === 'shield') m.divineShield = false;
         else m.damage += h.type === 'heal' ? -h.amount : h.amount;
+        if (h.type === 'damage') m.frozen ||= findMinion(after, m.iid)?.frozen ?? false;
       }
       return;
     case 'deaths': beat.iids.forEach((iid) => removeMinion(shown, iid)); return;
@@ -182,6 +233,14 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       const hand = m && shown.players[m.owner].hand;
       const card = m && after.players[m.owner].hand.find((h) => h.cardId === m.cardId && !hand!.some((x) => x.iid === h.iid));
       if (card) hand!.push(structuredClone(card));
+      return;
+    }
+    case 'changes':
+      for (const pl of shown.players) pl.board = pl.board.map((m) => structuredClone(findMinion(after, m.iid) ?? m));
+      return;
+    case 'hero': {
+      const { heroPowerId } = after.players[beat.who];
+      Object.assign(shown.players[beat.who], { hp: 15, maxHp: 15, armor: 0, heroPowerId, heroPowerUsed: false, heroFrozen: false });
       return;
     }
     case 'steal': case 'transform': placeMinion(shown, after, beat.iid); return;

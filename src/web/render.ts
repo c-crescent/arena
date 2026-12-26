@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, artImg, BACK_URL, boardArt, cardUrl, heroUrl } from './art';
+import { artClass, BUBBLE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroUrl } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -73,7 +73,7 @@ function deckList(deck: string[]): string {
     <ul tabindex="0" aria-label="Cards in your deck">${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
 }
 
-function portrait(cls: CardClass, heroPowerId?: string): string {
+export function portrait(cls: CardClass, heroPowerId?: string): string {
   const url = heroUrl(cls, heroPowerId);
   return `<span class="portrait art cls-${cls} ${artClass(url)}"><span class="plain">${HERO_NAMES[cls][0]}</span>${artImg(url)}</span>`;
 }
@@ -160,7 +160,7 @@ export function minionTile(m: Minion, cls: string, act: string): string {
   const color = (now: number, base: number) => (now > base ? 'up' : '');
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
     aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
-    <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>
+    <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>${m.frozen ? ICE : ''}${m.divineShield ? BUBBLE : ''}
     ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
     <b class="atk ${color(m.attack, def.attack ?? 0)}">${m.attack}</b>
     <b class="hp ${m.damage > 0 ? 'hurt' : color(m.maxHealth, def.health ?? 0)}">${hp}</b></button>`;
@@ -180,7 +180,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
       <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
-  const secrets = pl.secrets.map((id) => (mine ? `<i class="secret" data-card="${id}" title="${cardName(id)}">?</i>` : '<i class="secret" title="Secret">?</i>')).join('');
+  const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
   const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
   return `<div class="hero-row ${mine ? 'mine' : 'foe'}">

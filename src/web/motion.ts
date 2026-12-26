@@ -5,23 +5,23 @@ export interface Spot { x: number; y: number; w: number; turn?: number; }
 // Looked up on every frame, because a destination can shift while a card is on its way. Null ends the movement.
 export type Place = () => Spot | null;
 
-const CARD = 324 / 235;
-const MINION = 1.18;
+export const CARD = 324 / 235;
+export const MINION = 1.18;
 // Where a card's portrait sits: its share of the card's width, and how far above the middle in card heights.
 const PORTRAIT = 0.66;
 const RAISED = 0.21 * CARD;
 
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
 export const tempo = { pace: 1, rushing: false, get calm() { return calmQuery.matches; } };
-const layer = document.getElementById('fx')!;
+export const layer = document.getElementById('fx')!;
 const running = new Set<() => void>();
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const soft = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10));
-const part = (t: number, from: number, to: number) => soft((t - from) / (to - from));
-const inOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
-const slowing = (t: number) => 1 - (1 - t) ** 3;
-const random = (a: number, b: number) => a + Math.random() * (b - a);
+export const part = (t: number, from: number, to: number) => soft((t - from) / (to - from));
+export const inOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+export const slowing = (t: number) => 1 - (1 - t) ** 3;
+export const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 export function spotOf(el: Element | null | undefined): Spot | null {
   if (!(el instanceof HTMLElement) || !el.isConnected) return null;
@@ -30,12 +30,30 @@ export function spotOf(el: Element | null | undefined): Spot | null {
   return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: el.offsetWidth, turn: Math.atan2(skew, a) * 180 / Math.PI };
 }
 
+// Animations of the match's own elements that must outlast a redraw. draw() calls resume to carry them over.
+interface Lasting { find: () => HTMLElement | null | undefined; frames: Keyframe[]; ms: number; start: number; }
+let lasting: Lasting[] = [];
+function begin({ find, frames, ms, start }: Lasting): void {
+  const motion = find()?.animate(frames, { duration: ms, easing: 'ease-out' });
+  if (motion) motion.currentTime = performance.now() - start;
+}
+export function sustain(find: Lasting['find'], frames: Keyframe[], ms: number): void {
+  if (tempo.calm || tempo.rushing) return;
+  const item = { find, frames, ms: ms * Math.min(1, tempo.pace), start: performance.now() };
+  lasting.push(item);
+  begin(item);
+}
+export function resume(): void {
+  lasting = tempo.rushing ? [] : lasting.filter((l) => performance.now() - l.start < l.ms);
+  lasting.forEach(begin);
+}
+
 export function finishMotions(): void {
   for (const end of [...running]) end();
 }
 
 // Calls frame(0..1) until the time is up or the player skips. The timer covers tabs in the background, which get no frames.
-function run(ms: number, frame: (t: number) => boolean | void): Promise<void> {
+export function run(ms: number, frame: (t: number) => boolean | void): Promise<void> {
   return new Promise((resolve) => {
     const length = ms * tempo.pace;
     const start = performance.now();
@@ -60,7 +78,7 @@ function run(ms: number, frame: (t: number) => boolean | void): Promise<void> {
   });
 }
 
-function spawn(html: string, cls = ''): HTMLElement {
+export function spawn(html: string, cls = ''): HTMLElement {
   const el = document.createElement('div');
   el.className = `mover ${cls}`;
   el.innerHTML = html;
@@ -69,7 +87,7 @@ function spawn(html: string, cls = ''): HTMLElement {
 }
 
 // Sizes a double once, at its largest, and then only scales it.
-function actor(html: string, w: number, ratio: number): { el: HTMLElement; put(s: Spot, opacity?: number): void } {
+export function actor(html: string, w: number, ratio: number): { el: HTMLElement; put(s: Spot, opacity?: number): void } {
   const el = spawn(html);
   el.style.cssText = `width:${w}px;height:${w * ratio}px;--w:${w}px;--m:${w}px`;
   return {
@@ -154,7 +172,7 @@ interface Speck { x: number; y: number; vx: number; vy: number; r: number; life:
 let specks: Speck[] = [];
 let canvas: HTMLCanvasElement | null = null;
 
-function scatter(count: number, make: (i: number) => Speck): void {
+export function scatter(count: number, make: (i: number) => Speck): void {
   if (tempo.calm || tempo.rushing) return;
   for (let i = 0; i < count; i++) specks.push(make(i));
   if (canvas?.isConnected) return;
@@ -221,41 +239,8 @@ async function shockwave(at: Spot, size: number): Promise<void> {
   ring.remove();
 }
 
-// A cast card flares and collapses into a point of light, which bursts. Resolves when the light is ready to fire.
-export async function flare(face: string, at: Spot): Promise<void> {
-  const card = actor(face, at.w, CARD);
-  if (tempo.calm) {
-    await run(250, (t) => card.put(at, 1 - t));
-    card.el.remove();
-    return;
-  }
-  const size = at.w * 1.5;
-  const orb = spawn('', 'orb');
-  orb.style.width = orb.style.height = `${size}px`;
-  const glow = (scale: number, opacity: number) => { orb.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px) scale(${scale})`; orb.style.opacity = String(opacity); };
-  await run(220, (t) => {
-    const shrink = part(t, 0.4, 0.95);
-    card.put({ ...at, w: at.w * mix(1 + 0.08 * part(t, 0, 0.4), 0.1, shrink) }, 1 - shrink);
-    card.el.style.filter = `brightness(${mix(1, 5, t)})`;
-    glow(t < 0.7 ? mix(0.2, 1.1, part(t, 0, 0.7)) : mix(1.1, 0.55, part(t, 0.7, 1)), part(t, 0, 0.6));
-  });
-  card.el.remove();
-  scatter(34, (i) => {
-    const angle = random(0, Math.PI * 2);
-    const speed = random(60, 300);
-    return { x: at.x, y: at.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: random(1.5, 4), life: random(0.3, 0.65), color: i % 2 ? '#ffd873' : '#ff8d3a' };
-  });
-  const ring = spawn('', 'ring');
-  ring.style.width = ring.style.height = `${at.w * 2.6}px`;
-  void run(400, (t) => {
-    glow(mix(0.55, 1.2, t), 1 - part(t, 0, 0.6));
-    ring.style.transform = `translate(${at.x - at.w * 1.3}px, ${at.y - at.w * 1.3}px) scale(${mix(0.1, 1, slowing(t))})`;
-    ring.style.opacity = String(0.9 * (1 - t));
-  }).then(() => { orb.remove(); ring.remove(); });
-}
-
 function caption(text: string, at: Spot): HTMLElement {
-  const el = spawn(text, 'caption');
+  const el = spawn(`<span>${text}</span>`, 'caption');
   const width = Math.min(innerWidth - 16, 300);
   el.style.width = `${width}px`;
   el.style.transform = `translate(${Math.max(8, at.x - width / 2)}px, ${at.y + at.w * 0.72}px)`;
@@ -263,7 +248,7 @@ function caption(text: string, at: Spot): HTMLElement {
 }
 
 // Shows a card in the middle for a moment before it is destroyed.
-async function present(face: string, back: string | null, from: Spot, at: Spot, text: string, flight: number, hold: number): Promise<{ el: HTMLElement; done(): void }> {
+export async function present(face: string, back: string | null, from: Spot, at: Spot, text: string, flight: number, hold: number): Promise<{ el: HTMLElement; done(): void }> {
   await fly(face, back, from, () => at, flight, { land: true });
   const card = actor(face, at.w, CARD);
   card.put(at);
@@ -360,7 +345,7 @@ const chips = (at: Spot, angle: number, f: number, colors: string[]) => scatter(
   return { x: at.x, y: at.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, pull: 320, r: random(1.5, mix(3, 5.5, f)), life: random(0.25, mix(0.4, 0.75, f)), color: colors[Math.floor(Math.random() * colors.length)] };
 });
 
-async function ripple(at: Spot, size: number, ms: number): Promise<void> {
+export async function ripple(at: Spot, size: number, ms: number): Promise<void> {
   const ring = spawn('', 'ring');
   ring.style.width = ring.style.height = `${size}px`;
   await run(ms, (t) => {
@@ -455,7 +440,7 @@ const STONE = ['#8d7b5e', '#5f5140', '#c9b48a'];
 export const STEEL = ['#dfe6ec', '#8d99a3', '#ffb14a'];
 
 // A minion or weapon stays whole for `delay`, cracks into uneven shards, and they are thrown along the blow and fall.
-export async function shatter(html: string, at: Spot, ratio: number, { angle = -Math.PI / 2, f = 0.3, count = 11, delay = 0, colors = STONE } = {}): Promise<void> {
+export async function shatter(html: string, at: Spot, ratio: number, { angle = -Math.PI / 2, f = 0.3, count = 11, delay = 0, colors = STONE, gray = 1 } = {}): Promise<void> {
   const [w, h] = [at.w, at.w * ratio];
   const whole = actor(html, w, ratio);
   whole.put(at);
@@ -488,7 +473,7 @@ export async function shatter(html: string, at: Spot, ratio: number, { angle = -
     if (t >= 0.18 && t < 1 && !open) { open = true; chips(at, angle, mix(0.2, 0.7, f), colors); }
     for (const s of shards) {
       s.el.style.transform = `translate(${at.x - w / 2 + s.x * far}px, ${at.y - h / 2 + s.y * far + w * 0.75 * fall}px) rotate(${s.turn * far}deg)`;
-      s.el.style.filter = `grayscale(${Math.min(1, t * 2)}) brightness(${t < 0.28 ? mix(1.8, 1, t / 0.28) : mix(1, 0.5, (t - 0.28) / 0.72)})`;
+      s.el.style.filter = `grayscale(${gray * Math.min(1, t * 2)}) brightness(${t < 0.28 ? mix(1.8, 1, t / 0.28) : mix(1, 0.5, (t - 0.28) / 0.72)})`;
       s.el.style.opacity = String(1 - part(t, 0.55, 1));
     }
   });

@@ -14,6 +14,13 @@ Notable changes to Classic Arena, newest first. The format follows
   flashes the edges of the screen red.
 - Dying minions crack and fall apart, thrown by the blow that killed them. Weapons spin into their slot, slash, and
   break on their last charge.
+- Spells and effects look like their magic: fire, frost, arcane, holy, shadow, nature, lightning and fel, after the
+  official spell schools. Cards without a school shoot arrows, throw knives or slash. Area damage sweeps over the
+  board, and minions destroyed outright are struck before they break.
+- Healing, buffs, armor, freezing, Divine Shield, silence, transformations and taking control each have their own
+  motion. Frozen minions are held in ice.
+- A secret folds into its question mark, and turns over in the middle when it triggers.
+- Lord Jaraxxus leaps from his card onto your hero and takes their place.
 - The arrow of a hero power starts at the hero power instead of the portrait, for you and the opponent.
 - A played minion shows its full art almost at once.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.

@@ -10,6 +10,9 @@ const RAPTOR = 'VAN_CS2_172';
 const ARCHER = 'VAN_CS2_189';
 const BREWMASTER = 'VAN_EX1_057';
 const WRATH = 'VAN_EX1_154';
+const FROSTBOLT = 'VAN_CS2_024';
+const NOVA = 'VAN_CS2_026';
+const KINGS = 'VAN_CS2_092';
 // The opponent holds only a Fireball, and it wins.
 const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } };
 const errors: string[] = [];
@@ -338,8 +341,16 @@ test('a hero power is aimed from the hero power', async ({ page }) => {
   await finger.move(await center(page, '.prompt'));
   expect(await fromPower()).toBeLessThan(12);
   await finger.move(await center(page, '.hero-row.foe .hero'));
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      const orb = document.querySelector('#fx > [style*="radial-gradient"]')?.getBoundingClientRect();
+      if (orb) { document.body.dataset.bolt = `${orb.x + orb.width / 2} ${orb.y + orb.height / 2}`; watch.disconnect(); }
+    }).observe(document.getElementById('fx')!, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  });
   await finger.up();
-  expect(await fromPower()).toBeLessThan(12); // and again while it is played out
+  await expect(page.locator('body')).toHaveAttribute('data-bolt', /./); // its fire starts there too
+  const [x, y] = (await page.locator('body').getAttribute('data-bolt'))!.split(' ').map(Number);
+  expect(Math.hypot(x - power.x, y - power.y)).toBeLessThan(40);
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
 });
 
@@ -420,11 +431,40 @@ test('a triggered secret is shown and explains the stopped attack', async ({ pag
   await setUp(page, [YETI], 1, 0, { foe: { board: [], secrets: ['VAN_EX1_611'] } });
   await page.locator('.board.mine button.minion').click();
   await page.locator('.hero-row.foe .hero').click();
-  await expect(page.locator('.reveal')).toContainText('Enemy secret triggers');
-  await expect(page.locator('.reveal')).toContainText('Freezing Trap');
+  await expect(page.locator('#fx')).toContainText('Enemy secret triggers');
+  await expect(page.locator('#fx')).toContainText('Freezing Trap');
   await expect(page.locator('.board.mine button.minion')).toHaveCount(0);
   await page.locator('.log-toggle').click();
   await expect(page.locator('.log')).toContainText('Chillwind Yeti attacks the enemy hero');
+});
+
+test('spells show what they did and leave nothing behind', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [FROSTBOLT, NOVA, KINGS], 1, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
+  const foe = page.locator('.board.foe button.minion').first();
+  const clean = () => expect(page.locator('#fx > *')).toHaveCount(0);
+  await drag(page, await center(page, '.hand-card', 1), await center(page, '.prompt')); // Frost Nova
+  await expect(foe.locator('.ice')).toBeVisible();
+  await clean();
+  await drag(page, await center(page, '.hand-card', 1), await center(page, '.board.mine button.minion')); // Blessing of Kings
+  await expect(page.locator('.board.mine button.minion .atk')).toHaveText('8');
+  await expect(page.locator('.board.mine button.minion b.hp')).toHaveText('9');
+  await clean();
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hero-row.foe .hero'));
+  await page.locator('.log-toggle').click(); // skips the rest
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('27');
+  await clean();
+  expect(await layoutProblems(page)).toEqual([]);
+});
+
+test('Lord Jaraxxus becomes the hero without standing on the board', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_323'], 1, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', hp: 7 }, foe: { secrets: [] } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.hero-row.mine .hero .hp')).toHaveText('15');
+  await expect(page.locator('.hero-row.mine .weapon')).toBeVisible();
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
 test('clicking ahead skips my own animations without losing the click', async ({ page }) => {
@@ -703,7 +743,7 @@ test('reduced motion plays the same match without anything flying', async ({ pag
   await page.evaluate(() => {
     const w = window as unknown as { flew: number };
     w.flew = 0;
-    new MutationObserver(() => { w.flew = Math.max(w.flew, document.querySelectorAll('#fx .turner, #fx .specks, #fx .orb, #fx .shard, #fx .hurt-flash').length); }).observe(document.getElementById('fx')!, { childList: true });
+    new MutationObserver(() => { w.flew = Math.max(w.flew, document.querySelectorAll('#fx .turner, #fx .specks, #fx .orb, #fx .shard, #fx .hurt-flash, #fx .beam, #fx .wave, #fx .pillar').length); }).observe(document.getElementById('fx')!, { childList: true });
   });
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect(page.locator('.board.mine button.minion')).toHaveCount(2);

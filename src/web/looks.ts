@@ -1,0 +1,31 @@
+import schools from '../../data/schools.json';
+import { cardDef, hasDef } from '../engine/data';
+
+// How a card's damage looks. Spells follow their official school, and those without one are physical.
+export type Look = 'fire' | 'frost' | 'arcane' | 'holy' | 'shadow' | 'nature' | 'lightning' | 'fel' | 'arrow' | 'knife' | 'slash';
+
+const LOOKS = new Map<string, Look>();
+for (const [school, ids] of Object.entries(schools)) for (const id of ids) LOOKS.set(id, school.toLowerCase() as Look);
+
+// Lightning is part of Nature. Minions, weapons and hero powers have no school, so theirs follow their theme.
+const OWN: Partial<Record<Look, string>> = {
+  lightning: 'EX1_238 EX1_251 EX1_259',
+  arrow: 'DS1_183 EX1_539 EX1_609 EX1_617 HERO_05bp HERO_05bp2 CS2_141 CS2_150 CS2_189 EX1_102 EX1_005',
+  knife: 'EX1_129 EX1_278 EX1_134 EX1_029 EX1_593 NEW1_019',
+  fire: 'HERO_08bp HERO_08bp2 CS2_042 EX1_082 EX1_133 EX1_249 EX1_298 NEW1_020 NEW1_030',
+  fel: 'CS2_064 EX1_313 EX1_319',
+  frost: 'EX1_283 CS2_033',
+  nature: 'EX1_166',
+  shadow: 'EX1_097 EX1_304 NEW1_021',
+};
+for (const [look, ids] of Object.entries(OWN)) for (const id of ids.split(' ')) LOOKS.set(`VAN_${id}`, look as Look);
+
+const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+const LIFE_TAP = 'VAN_HERO_07bp';
+
+export const lookOf = (id: string): Look => LOOKS.get(id) ?? (id.startsWith('SHADOWFORM') ? 'shadow' : 'slash');
+export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !== LIFE_TAP && /damage/i.test(text(id)));
+export const destroys = (id: string) => /destroy/i.test(text(id));
+export const hitsAll = (id: string) => /damage to all/i.test(text(id));
+// Arcane Missiles and the like: every missile is seen on its own.
+export const splits = (id: string) => /randomly split/i.test(text(id));
