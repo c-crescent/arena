@@ -207,5 +207,9 @@ First cycle (win rate against the default at the time):
 
 That search took at most 27 ms per decision in Node.
 
-It was then rebuilt in one step around the behaviour rules, without per-part switches: 55.5% ± 1.9 against it over
-2,000 games, at 20 ms per decision on average, 151 ms at the 99th percentile and 629 ms at worst.
+It was then rebuilt in one step around the behaviour rules, without per-part switches, and tuned by reading whole
+games turn by turn. The result wins 54.4% ± 2.7 against it over 1,000 games, at 21 ms per decision on average, 160 ms at
+the 99th percentile and 711 ms at worst. The tuning removed misplays (each has a test under "misplays seen in play")
+but did not change the win rate: 49.6% ± 2.2 against the version before it. Mana left
+unspent that another play could have used stayed at about 3%: usually one mana, because the stronger play cost less or a
+card was held for later.

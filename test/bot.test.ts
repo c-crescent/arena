@@ -492,12 +492,20 @@ describe('misplays seen in play', () => {
     expect(played(s, turn(s).actions)).toEqual([CROC]);
   });
 
-  it('keeps the Coin rather than cashing it in for a hero power', () => {
-    const s = table('SHAMAN', 'HUNTER', 5);
+  it('keeps the Coin early rather than cashing it in for a hero power', () => {
+    const s = table('SHAMAN', 'HUNTER', 3);
+    giveCard(s, 0, COIN);
+    giveCard(s, 0, CROC);
+    giveCard(s, 0, OGRE);
+    expect(played(s, turn(s).actions)).toEqual([CROC]);
+  });
+
+  it('spends the Coin later on when it fits a second play into the turn', () => {
+    const s = table('WARRIOR', 'PALADIN', 5);
     giveCard(s, 0, COIN);
     giveCard(s, 0, YETI);
-    giveCard(s, 0, 'VAN_CS2_186');
-    expect(played(s, turn(s).actions)).toEqual([YETI]);
+    giveCard(s, 0, CROC);
+    expect(played(s, turn(s).actions).sort()).toEqual([COIN, YETI, CROC].sort());
   });
 
   it('knows a corrupted minion is already dead', () => {

@@ -65,7 +65,7 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
   const me = state.players[p];
   const foe = state.players[1 - p];
   const id = card.cardId;
-  if (id === COIN) return 4.7;
+  if (id === COIN) return me.maxMana <= 4 ? 4.7 : 2.5;
   const cramped = me.hand.length >= 8 || me.hp + me.armor <= 10 ? 0.4 : 1;
   if (HARD_REMOVAL.has(id)) return CARD + 4.5 * cramped;
   if (TEAM_BUFFS.has(id)) return CARD + 3 * cramped;
