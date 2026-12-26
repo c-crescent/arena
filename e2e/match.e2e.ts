@@ -670,7 +670,9 @@ test('settings open from the bottom right everywhere, fit the screen and close',
     const gear = (await page.locator('.menu-button').boundingBox())!;
     const { width, height } = page.viewportSize()!;
     expect([width - gear.x - gear.width, height - gear.y - gear.height]).toEqual([8, 8]);
-    expect(b.y + b.height).toBeLessThanOrEqual(gear.y);
+    expect(b.y + b.height <= gear.y || b.x + b.width <= gear.x).toBe(true); // above the gear, or beside it on phones
+    const inner = await menu.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2);
+    for (const el of await menu.locator('select, :scope > .btn').all()) expect((await el.boundingBox())!.width).toBeCloseTo(inner, 0);
     await page.locator('.menu [data-arg="help"]').click();
     await expect(menu).toContainText('Playing cards');
     expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -754,6 +756,8 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   }, { act, times });
   await check('start');
   await page.locator('.menu-button').click();
+  await check('settings');
+  await page.locator('.menu [data-arg="help"]').click();
   await check('help');
   await page.locator('.menu [data-arg="close"]').click();
   await press('new-run');
