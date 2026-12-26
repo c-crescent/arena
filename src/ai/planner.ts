@@ -77,12 +77,12 @@ function afterReply(state: GameState, p: PlayerId): number {
   return evaluate(s, p);
 }
 
-export function createPolicy(sw: Switches = {}): Policy {
+export function createPolicy(_sw: Switches = {}): Policy {
   return (state, rng) => {
     const p = state.active;
     const known = imagine(state, rng);
     const stay: Plan = { first: { type: 'END_TURN', player: p }, state: known, value: evaluate(known, p) };
-    return [stay, ...searchTurn(known, p)].sort((a, b) => b.value - a.value).slice(0, sw.moreReplies ? 2 * REPLIES : REPLIES)
+    return [stay, ...searchTurn(known, p)].sort((a, b) => b.value - a.value).slice(0, REPLIES)
       .map((plan) => ({ first: plan.first, value: afterReply(plan.state, p) }))
       .reduce((best, plan) => (plan.value > best.value ? plan : best)).first;
   };

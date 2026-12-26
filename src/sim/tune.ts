@@ -71,6 +71,7 @@ async function main(): Promise<void> {
   const pairs = Number(count);
   const variants = named.length ? named : Object.keys(SWITCHES);
   if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b]');
+  if (!variants.length) throw new Error('no experiments to run: add one to src/ai/switches.ts');
   [base, ...variants].forEach(parseSwitches);
   const results: VariantResult[] = [];
   for (const variant of variants) {

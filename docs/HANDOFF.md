@@ -157,7 +157,7 @@ eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `
 
 | File | Role |
 |---|---|
-| `src/ai/switches.ts` | Registry of experiments, all off by default. `parseSwitches('a+b')`. |
+| `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b]`. No names = every switch. Uses all cores. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
@@ -181,6 +181,6 @@ First cycle (win rate against the default at the time):
 | Bonus for lasting effects | 49.4% ± 1.9 | deleted |
 | Attack above health | 47.5% ± 1.9 | deleted |
 | Hero power in the enemy reply | 49.3% ± 1.8 | deleted |
-| `moreReplies` | 51.2% ± 1.5 | inconclusive, still open |
+| Twice as many plans checked against the enemy reply | 51.2% ± 1.5 | deleted |
 
 The slowest decision in 60 games took 27 ms in Node.

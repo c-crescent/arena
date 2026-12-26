@@ -23,6 +23,9 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   Spell Damage, Overload, Secret, Choose One, Combo, Battlecry, Deathrattle. Exclude later
   keywords (Rush, Lifesteal, Reborn, etc.). Card stats frozen at `VAN_` values.
 
+This is the Classic pool, and it stays playable as it is. Versions 0.5 to 0.7 add Curse of Naxxramas, Goblins vs Gnomes
+and Blackrock Mountain as pools the player can choose (see [`ROADMAP.md`](../ROADMAP.md)).
+
 ## Principles
 - **One engine:** deterministic, seedable and free of DOM and browser code. The browser and the headless
   simulator share it, through `legalActions(state, player)` and `apply(state, action) -> {state, events}`.
