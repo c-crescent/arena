@@ -24,7 +24,9 @@ Everything planned is built. Left before release: a full run on a real phone, an
 
 *Done when cards, attacks and effects each have their own motion, and play never feels slower for it.*
 
-Everything planned is built. Left before release: a full run on a real phone.
+- Drafting: entering the Arena, choosing a hero, picking cards and finishing the deck.
+
+Everything else planned is built. Left before release: a full run on a real phone.
 
 ## 0.4: fair difficulty
 

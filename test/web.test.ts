@@ -137,6 +137,10 @@ describe('card art', () => {
     expect(heroUrl('WARLOCK', 'VAN_EX1_tk33')).toContain('/EX1_323h.png/');
   });
 
+  it('has art for the frog that Hex makes', () => {
+    expect(cardUrl('hexfrog')).toContain('/Hexfrog.png/');
+  });
+
   it('finds full art by card name', () => {
     expect(fullArtUrl(YETI)).toBe('https://hearthstone.wiki.gg/images/thumb/Chillwind_Yeti_full.jpg/235px-Chillwind_Yeti_full.jpg');
   });

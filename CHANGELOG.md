@@ -38,6 +38,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
 
 ### Fixed
+- The Frog that Hex makes has its art.
 - Clicking End turn just as the button changed did nothing.
 
 ## [0.2.0] - Unreleased
