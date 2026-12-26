@@ -35,11 +35,8 @@ function choice(title: string, setting: string, options: [string | number, strin
 }
 const PACES = Object.keys(SPEEDS).map((s): [string, string] => [s, s[0].toUpperCase() + s.slice(1)]);
 
-export const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><circle cx="12" cy="12" r="8.4" stroke-width="3.4" stroke-dasharray="3.5 3.097"/></svg>';
-
-const panel = (kind: string, title: string, body: string, note = '') => `<div class="backdrop" data-act="menu" data-arg="close"></div>
-  <div class="menu ${kind}" role="dialog" aria-modal="true" aria-label="${title}"><div class="menu-panel">
-    <header><h1>${kind === 'popup' ? `${GEAR}<span class="sr-only">${title}</span>` : title}</h1><span class="note">${note}</span><button class="btn small" data-act="menu" data-arg="close">Close</button></header>${body}</div></div>`;
+const panel = (kind: string, title: string, body: string) => `<div class="backdrop" data-act="menu" data-arg="close"></div>
+  <div class="menu ${kind}" role="dialog" aria-modal="true" aria-label="${title}"><div class="menu-panel">${body}</div></div>`;
 
 export function menuHtml(settings: Settings, inMatch: boolean): string {
   return panel('popup', 'Settings', `
@@ -47,11 +44,12 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     ${choice('Your animation speed', 'mySpeed', PACES, settings.mySpeed)}
     ${choice('Opponent speed', 'speed', PACES, settings.speed)}
     ${choice('Sound', 'volume', VOLUMES.map((n) => [n, String(n)]), settings.volume)}
-    <button class="btn" data-act="menu" data-arg="help">How to play</button>`, inMatch ? 'The match is paused' : '');
+    <button class="btn" data-act="menu" data-arg="help">How to play</button>`);
 }
 
 export function helpHtml(settings: Settings): string {
   return panel('help', 'How to play', `
+    <header><h1>How to play</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>

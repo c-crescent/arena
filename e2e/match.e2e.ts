@@ -705,10 +705,10 @@ test('the opponent waits while help is open', async ({ page }) => {
   await page.locator('.end-turn').click();
   await expect(page.locator('.reveal')).toBeVisible();
   await page.locator('.menu-button').click();
-  await expect(page.locator('.menu-panel')).toContainText('paused');
+  await expect(page.locator('.menu-panel')).toBeVisible();
   await page.waitForTimeout(2500);
   await expect(page.locator('.result')).toHaveCount(0);
-  await page.locator('.menu [data-arg="close"]').click();
+  await page.locator('.menu-button').click();
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
@@ -718,7 +718,7 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
     await setUp(page, [YETI], 0, 10, LETHAL);
     await page.locator('.menu-button').click();
     await page.getByLabel('Opponent speed').selectOption(speed);
-    await page.locator('.menu [data-arg="close"]').click();
+    await page.locator('.menu-button').click();
     const start = Date.now();
     await page.locator('.end-turn').click();
     await expect(page.locator('.result')).toBeVisible({ timeout: 10_000 });
@@ -1163,13 +1163,13 @@ test('your own animation speed starts at normal, is remembered and changes only 
   await expect(chosen).toHaveValue('normal');
   for (const name of ['Your animation speed', 'Opponent speed']) await expect(page.getByLabel(name).locator('option')).toHaveText(['Normal', 'Fast', 'Very fast']);
   await expect(page.getByLabel('Sound').locator('option')).toHaveText(['0', '25', '50', '75', '100']);
-  await page.locator('.menu [data-arg="close"]').click();
+  await page.locator('.menu-button').click();
   const time = async (speed: string) => {
     await setUp(page, [INTELLECT, YETI], 0);
     await page.locator('.menu-button').click();
     await chosen.selectOption(speed);
     await expect(page.getByLabel('Opponent speed')).toHaveValue('fast');
-    await page.locator('.menu [data-arg="close"]').click();
+    await page.locator('.menu-button').click();
     const card = await center(page, '.hand-card');
     const board = await center(page, '.board.mine');
     const start = Date.now();
@@ -1277,7 +1277,7 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   await page.reload();
   await page.locator('.menu-button').click(); // the first click allows sound
   await page.waitForTimeout(700);
-  await page.locator('.menu [data-arg="close"]').click();
+  await page.locator('.menu-button').click();
   await page.locator('.board.mine button.minion').click();
   await page.locator('.board.foe .targetable').click();
   await expect(page.locator('.board.foe > .minion')).toHaveCount(0);
@@ -1285,7 +1285,7 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   await page.locator('.menu-button').click();
   await page.getByLabel('Sound').selectOption('0');
   const before = (await heard()).length;
-  await page.locator('.menu [data-arg="close"]').click();
+  await page.locator('.menu-button').click();
   await page.locator('.end-turn').click();
   await page.waitForTimeout(1500);
   expect((await heard()).length).toBe(before);

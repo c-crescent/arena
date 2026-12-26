@@ -6,7 +6,7 @@ import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
-import { GEAR, helpHtml, menuHtml, tipHtml } from './help';
+import { helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
@@ -348,6 +348,8 @@ function matchScreen(v: View): string {
     ${step ? choiceModal(v, step) : ''}
     ${over ? resultModal(v) : ''}${opening ? openingHand(v) : ''}</main>`;
 }
+
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><circle cx="12" cy="12" r="8.4" stroke-width="3.4" stroke-dasharray="3.5 3.097"/></svg>';
 
 function screen(v: View): string {
   if (v.game) return matchScreen(v);
