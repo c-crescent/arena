@@ -35,7 +35,8 @@ Work happens on `main`. Every push to `main` runs all tests and deploys the live
 |---|---|
 | `src/draft/cardPool.ts` | Neutral + class pool (380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
-| `src/draft/drafter.ts` | `rateCard` heuristic, `choosePick(rng, offer, skill)`, `draftDeck`. Skill = chance of taking the best-rated card. |
+| `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
+| `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and `randomPolicy`, used by tests and `npm run sim`. |
 | `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
@@ -45,9 +46,11 @@ Decisions:
   guaranteed picks; normal picks therefore roll rare-or-better only ~8.8% of the time.
 - Ties add neither a win nor a loss (wiki, Gameplay page) but do advance to a new opponent.
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
-- Opponent draft skill is `wins / 11`. Measured with a throwaway greedy pilot (800 games each),
-  skill 0.5 / 1 decks beat skill 0 decks 52% / 55% (se ~1.8). The effect is modest. Always measure changes to `rateCard`: a first version
-  using the vanilla `2*cost+1` curve made skilled drafters *lose* (34%), as did rating spells higher.
+- Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
+  it: change ratings there first, then copy them over.
+- Opponent draft skill is `wins / 11`. With the default AI on both sides (4000 games each, ±1.5 points), skill 1 decks
+  beat skill 0 decks 71%, and beat the skill 1 decks of the earlier stats-and-keywords heuristic 67%. That heuristic only
+  beat skill 0 decks 55%. Measure again after changing how picks are valued.
 
 ## Web and AI map
 
