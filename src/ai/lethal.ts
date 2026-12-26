@@ -5,6 +5,7 @@ import { BURN, POWER_DAMAGE } from './knowledge';
 
 const NODES = 5000;
 const GAMBLES = 4;
+const UNSURE = 100;
 
 // A generous ceiling on this turn's damage, so the search only runs when a kill is conceivable.
 export function damageCeiling(state: GameState, p: PlayerId): number {
@@ -50,16 +51,18 @@ export function findLethal(worlds: GameState[], p: PlayerId): Lethal {
   if (damageCeiling(start, p) < foe.hp + foe.armor) return out;
   const seen = new Set<string>();
   let nodes = 0;
+  let unsure = 0;
   const search = (s: GameState, path: Action[]): boolean => {
     for (const a of legalActions(s, p).sort((x, y) => atFace(x, p) - atFace(y, p))) {
       if (a.type === 'END_TURN') continue;
-      if (++nodes > NODES) return false;
+      if (++nodes > NODES || unsure > UNSURE) return false;
       const next = apply(s, a).state;
       next.log = [];
       const line = [...path, a];
       if (next.phase === 'ENDED') {
         if (next.winner !== p) continue;
         if (worlds.every((w) => run(w, line).winner === p)) { out.sure = line; return true; }
+        unsure++;
         if (out.gambles.length < GAMBLES && !out.gambles.some((g) => JSON.stringify(g[0]) === JSON.stringify(line[0]))) out.gambles.push(line);
         continue;
       }

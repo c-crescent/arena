@@ -2,9 +2,9 @@ import { apply, legalActions } from '../engine/game';
 import { cloneState } from '../engine/state';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, PlayerId } from '../engine/types';
-import { basic, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
+import { basic, danger, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, HARD_REMOVAL } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal } from './lethal';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
@@ -105,9 +105,14 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
         s.log = [];
       } catch { continue; }
     }
-    let turn = tempo(s, p) - 5 * burned;
-    if (s.phase === 'PLAY') s = reply(apply(s, { type: 'END_TURN', player: p }).state);
-    if (s.phase === 'ENDED') turn = 0;
+    let turn = tempo(s, p) - 5 * burned + (s.phase === 'PLAY' ? danger(s, p) : 0);
+    let before = s.phase === 'PLAY' || s.winner === p ? 0 : -1000;
+    if (s.phase === 'PLAY') {
+      s = apply(s, { type: 'END_TURN', player: p }).state;
+      if (s.phase === 'PLAY') { before = evaluate(s, p, stance); s = reply(s); }
+    }
+    // When every line loses, the better position still decides, in case the enemy misses the kill.
+    if (s.phase === 'ENDED') turn = 0.02 * before;
     total += Math.max(-DECIDED, Math.min(DECIDED, evaluate(s, p, stance))) + turn;
   }
   return total / worlds.length;
@@ -125,6 +130,12 @@ function probing(state: GameState, p: PlayerId, actions: Action[]): Action[] {
     return 200;
   };
   return [...actions].sort((a, b) => price(a) - price(b));
+}
+
+// The same moves with minions that react to later cards played first.
+function triggersFirst(state: GameState, p: PlayerId, actions: Action[]): Action[] {
+  const early = actions.filter((a) => a.type === 'PLAY' && PLAY_TRIGGERS.has(state.players[p].hand.find((h) => h.iid === a.iid)?.cardId ?? ''));
+  return early.length ? [...early, ...actions.filter((a) => !early.includes(a))] : actions;
 }
 
 function candidates(found: Plan[]): Action[][] {
@@ -155,6 +166,7 @@ export function createPolicy(_sw: Switches = {}): Policy {
       plans.push(...candidates(searchTurn({ ...start, state: open }, p, stance)));
       plans = [...plans.map((actions) => probing(worlds[0], p, actions)), ...plans];
     }
+    plans = [...plans.map((actions) => triggersFirst(worlds[0], p, actions)), ...plans];
     let chosen: Action[] = [];
     let top = -WIN;
     const scored = new Set<string>();

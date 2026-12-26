@@ -22,14 +22,20 @@ export const AREA_DAMAGE = new Set([
   'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114',
 ]);
 
-// Damage a card can put straight on a hero.
+// Buffs for one turn that only pay off with a board ready to attack.
+export const TEAM_BUFFS = new Set(['VAN_CS2_011', 'VAN_CS2_046']);
+
+// Damage a card can put on a hero, straight or through the bot's own hero attacking.
 export const BURN: Record<string, number> = {
   VAN_CS2_029: 6, VAN_EX1_279: 10, VAN_CS2_024: 3, VAN_EX1_277: 3, VAN_CS2_031: 4, VAN_DS1_185: 2, VAN_EX1_539: 3,
   VAN_EX1_124: 4, VAN_CS2_075: 3, VAN_EX1_137: 2, VAN_EX1_241: 5, VAN_EX1_238: 3, VAN_CS2_037: 1, VAN_CS2_008: 1,
   VAN_EX1_173: 5, VAN_CS2_012: 4, VAN_CS2_094: 3, VAN_EX1_384: 8, VAN_DS1_233: 5, VAN_CS1_130: 2, VAN_EX1_624: 5,
   VAN_EX1_308: 4, VAN_CS2_061: 2, VAN_EX1_320: 3, VAN_EX1_408: 4, VAN_EX1_278: 1, VAN_CS2_093: 2, VAN_CS1_112: 2,
-  VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
+  VAN_EX1_570: 4, VAN_CS2_105: 4, VAN_CS2_005: 2, VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
 };
+
+// Burn with no other target. Nothing is gained by holding it once the mana is there.
+export const FACE_ONLY = new Set(['VAN_CS2_075', 'VAN_EX1_137', 'VAN_DS1_233']);
 
 // What each class can plausibly do to a board: the mana it needs and the damage it deals to every minion.
 export const CLASS_SWEEPS: Record<string, [mana: number, damage: number][]> = {
@@ -60,6 +66,12 @@ export const ENGINES: Record<string, number> = {
   VAN_EX1_076: 1, VAN_EX1_055: 1, VAN_EX1_080: 1, VAN_EX1_341: 2, VAN_EX1_557: 3, VAN_NEW1_009: 1, VAN_CS2_051: 0,
   VAN_EX1_350: 5, VAN_EX1_563: 4, VAN_EX1_058: 0, VAN_CS2_059: 2, VAN_EX1_274: 2, VAN_NEW1_040: 4,
 };
+
+// Minions that react to what is played after them.
+export const PLAY_TRIGGERS = new Set([
+  'VAN_NEW1_019', 'VAN_EX1_044', 'VAN_NEW1_026', 'VAN_EX1_095', 'VAN_NEW1_012', 'VAN_EX1_614', 'VAN_CS2_237', 'VAN_EX1_084',
+  'VAN_EX1_080', 'VAN_EX1_258', 'VAN_EX1_055', 'VAN_EX1_608', 'VAN_EX1_559', 'VAN_EX1_509',
+]);
 
 // Minions whose place in the line changes what they or their neighbours do.
 export const ADJACENCY_AURAS = new Set(['VAN_EX1_162', 'VAN_EX1_565']);

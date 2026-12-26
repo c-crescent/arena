@@ -1,21 +1,28 @@
+import { canHeroAttack, heroAttackValue } from '../engine/combat';
 import { cardDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
+import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
-import type { CardInstance, GameState, Minion, PlayerId, PlayerState } from '../engine/types';
+import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, ENGINES, HARD_REMOVAL, isSecretCard, POWER_DAMAGE, WEAPON_CLASSES,
+  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, ENGINES, FACE_ONLY, HARD_REMOVAL, isSecretCard, POWER_DAMAGE, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
 
 export const WIN = 1e6;
 const CARD = 1.5;
 
 export function minionValue(m: Minion): number {
+  if (m.corruption || m.dieAtTurnEnd) return 0;
   const engine = m.silenced ? 0 : ENGINES[m.cardId] ?? 0;
   return (m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
 
 const boardValue = (pl: PlayerState) => pl.board.reduce((sum, m) => sum + minionValue(m), 0);
+// A charge is worth less than the hit it makes, or weapons would be saved forever. A Wicked Knife is free to replace.
+const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' ? 0.2 : 0.45);
+// Mana crystals pay off every turn that is left, so early ones are worth the most.
+const crystals = (n: number) => 4 * n - 0.17 * n * n;
 const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (hasWindfury(m) ? 2 : 1));
 
 // What the attacker's board and weapon can put on the defending hero next turn, past any Taunts.
@@ -47,7 +54,7 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
 export function basic(state: GameState, p: PlayerId): number {
   if (state.phase === 'ENDED') return state.winner === null ? 0 : state.winner === p ? WIN : -WIN;
   const side = (pl: PlayerState, foe: PlayerState) =>
-    boardValue(pl) + (pl.weapon ? pl.weapon.attack * pl.weapon.durability * 0.6 : 0) + CARD * (pl.hand.length + pl.secrets.length)
+    boardValue(pl) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
     + lifeValue(pl.hp + pl.armor) - (reach(foe, pl) >= pl.hp + pl.armor ? 8 : 0);
   const [me, foe] = [state.players[p], state.players[1 - p]];
   return side(me, foe) - side(foe, me);
@@ -58,17 +65,20 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
   const me = state.players[p];
   const foe = state.players[1 - p];
   const id = card.cardId;
-  if (id === COIN) return 2.8;
+  if (id === COIN) return 4.7;
   const cramped = me.hand.length >= 8 || me.hp + me.armor <= 10 ? 0.4 : 1;
   if (HARD_REMOVAL.has(id)) return CARD + 4.5 * cramped;
-  if (AREA_DAMAGE.has(id)) return CARD + 3.5 * cramped;
+  if (TEAM_BUFFS.has(id)) return CARD + 3 * cramped;
+  if (AREA_DAMAGE.has(id)) return CARD + 4.5 * cramped;
+  if (FACE_ONLY.has(id)) return CARD + (me.heroClass === 'ROGUE' && me.maxMana <= 4 ? 0.6 : 0);
   if (BURN[id] && cardDef(id).type === 'SPELL') {
     const burn = me.hand.reduce((sum, h) => sum + (cardDef(h.cardId).type === 'SPELL' ? BURN[h.cardId] ?? 0 : 0), 0);
     const inReach = foe.hp + foe.armor <= 2 * burn + me.board.reduce((sum, m) => sum + attackOf(m), 0);
-    return CARD + (inReach ? 0.7 * BURN[id] : 2 * cramped);
+    // Priced by the damage it carries, so a big spell is not spent on a small minion.
+    return CARD + (inReach ? 0.7 : 0.5 * cramped) * BURN[id];
   }
-  if (isSecretCard(id)) return 3;
-  if ((id === 'VAN_EX1_066' || id === 'VAN_EX1_558') && WEAPON_CLASSES.has(foe.heroClass) && !foe.weapon) return CARD + 1.5 * cramped;
+  if (isSecretCard(id)) return 2.7;
+  if ((id === 'VAN_EX1_066' || id === 'VAN_EX1_558') && WEAPON_CLASSES.has(foe.heroClass) && !foe.weapon) return CARD + 0.5 * cramped;
   if (id === 'VAN_NEW1_003' && foe.heroClass !== 'WARLOCK' && !me.board.some((m) => cardDef(m.cardId).race === 'DEMON')) return 0.3;
   if (id === 'VAN_EX1_244' && me.heroClass !== 'SHAMAN') return 0.3;
   return CARD;
@@ -82,13 +92,15 @@ export function secretWorth(state: GameState, p: PlayerId, id: string): number {
   const big = foe.board.some((m) => m.attack >= 4);
   switch (id) {
     case 'VAN_EX1_594': case 'VAN_EX1_611': return probes ? 0.3 : big ? 4.5 : 2;
-    case 'VAN_EX1_294': case 'VAN_EX1_609': case 'VAN_EX1_379': return foe.maxMana >= 4 && foe.hand.length ? 3 : 1.5;
+    case 'VAN_EX1_294': case 'VAN_EX1_609': case 'VAN_EX1_379': return foe.maxMana >= 2 && foe.hand.length ? 3 : 1.5;
     case 'VAN_EX1_554': return me.board.length >= 2 ? 3 : 1.5;
     default: return 2;
   }
 }
 
-function danger(state: GameState, p: PlayerId): number {
+// What the enemy could kill with on its next turn. With that turn already played out, the bot moves first and can still
+// answer, so the threat counts for much less.
+export function danger(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const life = me.hp + me.armor;
@@ -97,8 +109,9 @@ function danger(state: GameState, p: PlayerId): number {
   const mana = Math.min(10, foe.maxMana + 1);
   const hand = foe.hand.length ? best(CLASS_BURST[foe.heroClass], mana) : 0;
   const power = mana >= 2 ? POWER_DAMAGE[foe.heroPowerId] ?? 0 : 0;
+  if (state.active !== p) return -8 * Math.max(0, Math.min(1, (board + power) / life * 1.6 - 0.6));
   if (board + power >= life) return -60;
-  return board + power + hand >= life ? -14 : 0;
+  return board + power + hand >= life ? -9 : 0;
 }
 
 // Extra minions on an already winning board only feed the enemy's area damage.
@@ -106,10 +119,10 @@ export function exposure(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const sweep = best(CLASS_SWEEPS[foe.heroClass], Math.min(10, foe.maxMana + 1));
-  if (!sweep || foe.hand.length < 2 || me.board.length < 4 || boardValue(me) < 1.5 * boardValue(foe) + 6) return 0;
-  return [...me.board].sort((a, b) => minionValue(b) - minionValue(a)).slice(3)
+  if (!sweep || foe.hand.length < 2 || me.board.length < 5 || boardValue(me) < 1.5 * boardValue(foe) + 6) return 0;
+  return [...me.board].sort((a, b) => minionValue(b) - minionValue(a)).slice(4)
     .filter((m) => health(m) <= sweep && !m.divineShield)
-    .reduce((sum, m) => sum + minionValue(m) - 1 + 0.8 * cardDef(m.cardId).cost, 0);
+    .reduce((sum, m) => sum + minionValue(m) - 1 + 1.3 * cardDef(m.cardId).cost, 0);
 }
 
 // The position as the bot judges it: the plain value plus what it knows about its own side and the matchup.
@@ -139,12 +152,18 @@ function bestSpend(costs: number[], mana: number): number {
   return 31 - Math.clz32(sums);
 }
 
-// How well this turn used its mana and sets up the next one. Judged as the turn ends, before the enemy moves.
+// How well this turn used its mana and attacks and sets up the next one. Judged as the turn ends, before the enemy moves.
 export function tempo(state: GameState, p: PlayerId): number {
   if (state.phase !== 'PLAY') return 0;
   const me = state.players[p];
   const unused = Math.max(0, me.mana - me.tempMana);
   const next = Math.max(0, Math.min(10, me.maxMana + 1) - me.overloadPending);
-  const costs = [...me.hand.filter((h) => h.cardId !== COIN).map((h) => Math.max(0, cardDef(h.cardId).cost + h.costMod)), 2].filter((c) => c > 0 && c <= next);
-  return -(me.maxMana <= 6 ? 0.8 : 0.4) * unused - 0.8 * me.overloadPending - 0.25 * (next - bestSpend(costs, next));
+  const hand = me.hand.filter((h) => h.cardId !== COIN).map((h) => ({ cost: effectiveCost(state, p, h), printed: Math.max(0, cardDef(h.cardId).cost + h.costMod) }));
+  const costs = [...hand.map((h) => h.cost), 2].filter((c) => c > 0 && c <= next);
+  const taxed = hand.reduce((sum, h) => sum + Math.max(-3, Math.min(3, h.cost - h.printed)), 0);
+  // Early on a minion that stays beats a hero power.
+  const early = me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
+    && me.hand.some((h) => cardDef(h.cardId).type === 'MINION' && effectiveCost(state, p, h) <= me.mana + 2);
+  const idleSwing = canHeroAttack(state, p) ? heroAttackValue(state, p) : 0;
+  return -(me.maxMana <= 6 ? 1 : 0.6) * unused - 0.8 * me.overloadPending - 0.35 * (next - bestSpend(costs, next)) - 0.2 * taxed - 0.25 * idleSwing - (early ? 1.5 : 0);
 }

@@ -443,3 +443,104 @@ describe('rule 12: fair play', () => {
     expect(imagine(other, { rngState: 9 })).toEqual(imagine(game(), { rngState: 9 }));
   });
 });
+
+// Each of these was seen in a full game watched turn by turn.
+describe('misplays seen in play', () => {
+  it('plays Wild Growth on turn 2 when there is nothing else to play', () => {
+    const s = table('DRUID', 'ROGUE', 2);
+    giveCard(s, 0, 'VAN_CS2_013');
+    giveCard(s, 0, OGRE);
+    expect(played(s, turn(s).actions)).toEqual(['VAN_CS2_013']);
+  });
+
+  it('swings a weapon it could otherwise leave idle', () => {
+    for (const [cardId, attack] of [['VAN_CS2_082', 1], ['VAN_CS2_106', 3]] as const) {
+      const s = table('ROGUE', 'PRIEST');
+      s.players[0].weapon = { cardId, attack, durability: 2 };
+      expect(turn(s).actions.some(faceAttack)).toBe(true);
+    }
+  });
+
+  it('plays a secret on curve instead of the hero power', () => {
+    const s = table('MAGE', 'WARRIOR', 3);
+    giveCard(s, 0, 'VAN_EX1_294');
+    giveCard(s, 0, OGRE);
+    s.players[1].maxMana = 2;
+    expect(played(s, turn(s).actions)).toEqual(['VAN_EX1_294']);
+  });
+
+  it('spends spare mana on burn that can only go face', () => {
+    const s = table('ROGUE', 'WARRIOR', 7);
+    s.players[0].maxMana = 7;
+    giveCard(s, 0, 'VAN_CS2_075');
+    giveCard(s, 0, OGRE);
+    expect(played(s, turn(s).actions).sort()).toEqual([OGRE, 'VAN_CS2_075'].sort());
+  });
+
+  it('does not spend a big burn spell on a small minion', () => {
+    const s = table('MAGE', 'WARRIOR', 4);
+    giveCard(s, 0, FIREBALL);
+    giveCard(s, 0, YETI);
+    putMinion(s, 1, RAIDER);
+    expect(played(s, turn(s).actions)).toEqual([YETI]);
+  });
+
+  it('plays a two drop rather than pinging', () => {
+    const s = table('MAGE', 'SHAMAN', 2);
+    giveCard(s, 0, CROC);
+    putMinion(s, 1, 'VAN_EX1_082');
+    expect(played(s, turn(s).actions)).toEqual([CROC]);
+  });
+
+  it('keeps the Coin rather than cashing it in for a hero power', () => {
+    const s = table('SHAMAN', 'HUNTER', 5);
+    giveCard(s, 0, COIN);
+    giveCard(s, 0, YETI);
+    giveCard(s, 0, 'VAN_CS2_186');
+    expect(played(s, turn(s).actions)).toEqual([YETI]);
+  });
+
+  it('knows a corrupted minion is already dead', () => {
+    const s = table('WARLOCK', 'ROGUE', 1);
+    giveCard(s, 0, 'VAN_CS2_063');
+    putMinion(s, 1, 'VAN_CS2_201');
+    expect(played(s, turn(s).actions)).toEqual(['VAN_CS2_063']);
+  });
+
+  it('does not throw away its own minion when it is losing anyway', () => {
+    const s = table('WARLOCK', 'PRIEST', 5);
+    s.players[0].hp = 6;
+    giveCard(s, 0, 'VAN_CS2_197');
+    giveCard(s, 0, 'VAN_EX1_316');
+    for (let i = 0; i < 4; i++) putMinion(s, 1, OGRE);
+    expect(played(s, turn(s).actions)).not.toContain('VAN_EX1_316');
+  });
+
+  it('develops with all its mana when under pressure', () => {
+    const s = table('SHAMAN', 'ROGUE', 9);
+    giveCard(s, 0, 'VAN_EX1_396');
+    giveCard(s, 0, 'VAN_DS1_055');
+    putMinion(s, 1, 'VAN_CS1_069');
+    putMinion(s, 1, 'VAN_CS2_186');
+    putMinion(s, 1, 'VAN_CS2_186');
+    expect(turn(s).after.players[0].mana).toBe(0);
+  });
+
+  it('does not use an area spell on a single minion it cannot kill', () => {
+    const s = table('MAGE', 'WARRIOR', 6);
+    giveCard(s, 0, 'VAN_CS2_028');
+    giveCard(s, 0, YETI);
+    putMinion(s, 1, 'VAN_EX1_028');
+    expect(played(s, turn(s).actions)).toEqual([YETI]);
+  });
+
+  it('plays the minion that reacts before the one it reacts to', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = table('ROGUE', 'DRUID', 7, `order${seed}`);
+      giveCard(s, 0, 'VAN_CS2_221');
+      giveCard(s, 0, 'VAN_NEW1_019');
+      putMinion(s, 1, OGRE);
+      expect(played(s, turn(s, seed).actions)).toEqual(['VAN_NEW1_019', 'VAN_CS2_221']);
+    }
+  });
+});
