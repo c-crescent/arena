@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
+import { arrowPath, arrowSvg } from '../src/web/arrow';
 import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { choiceTexts, narrate } from '../src/web/text';
@@ -137,5 +138,23 @@ describe('card art', () => {
 
   it('finds full art by card name', () => {
     expect(fullArtUrl(YETI)).toBe('https://hearthstone.wiki.gg/images/thumb/Chillwind_Yeti_full.jpg/235px-Chillwind_Yeti_full.jpg');
+  });
+});
+
+describe('targeting arrow', () => {
+  const points = (d: string) => d.slice(1, -1).split('L').map((p) => p.split(' ').map(Number));
+
+  it('widens from its start to its head and ends on the point', () => {
+    const p = points(arrowPath(100, 500, 300, 60));
+    const width = (i: number) => Math.hypot(p[i][0] - p.at(-1 - i)![0], p[i][1] - p.at(-1 - i)![1]);
+    const widths = Array.from({ length: 26 }, (_, i) => width(i));
+    for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThan(widths[i - 1]);
+    expect(p[26]).toEqual([300, 60]);
+  });
+
+  it('copes with no distance and with starting inside the ring', () => {
+    expect(arrowPath(5, 5, 5, 5)).toBe('');
+    expect(arrowSvg(50, 50, 50, 50, 40)).not.toContain('NaN');
+    expect(arrowSvg(50, 50, 60, 50, 40)).not.toContain('NaN');
   });
 });

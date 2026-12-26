@@ -5,6 +5,7 @@ import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } f
 import { cloneState } from '../engine/state';
 import type { Action, CardClass, GameState } from '../engine/types';
 import { watchArt } from './art';
+import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import { applyBeat, toBeats, type Beat, type Hit } from './playback';
@@ -82,16 +83,13 @@ function floats(hits: Hit[]): void {
   }
 }
 
-const aimSvg = (x1: number, y1: number, x2: number, y2: number, r: number) =>
-  `<svg width="100%" height="100%"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="${r}"/></svg>`;
-
 async function aim(from: string, to: string, ms: number): Promise<void> {
   const [a, b] = [keyEl(from)?.getBoundingClientRect(), keyEl(to)?.getBoundingClientRect()];
   if (!a || !b || ms <= 0) return;
   const [x1, y1, x2, y2] = [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2];
   const line = document.createElement('div');
   line.className = 'aim';
-  line.innerHTML = aimSvg(x1, y1, x2, y2, Math.max(b.width, b.height) / 2 + 4);
+  line.innerHTML = arrowSvg(x1, y1, x2, y2, Math.max(b.width, b.height) / 2 + 4);
   fx.append(line);
   await pause(ms);
   line.remove();
@@ -379,8 +377,8 @@ const cancelDrag = watchDrag(app, {
       const box = over ? keyEl(over)!.getBoundingClientRect() : null;
       carried.className = 'aim';
       carried.removeAttribute('style');
-      carried.innerHTML = aimSvg(from.left + from.width / 2, from.top + from.height / 2,
-        box ? box.left + box.width / 2 : x, box ? box.top + box.height / 2 : y, box ? Math.max(box.width, box.height) / 2 + 4 : 12);
+      carried.innerHTML = arrowSvg(from.left + from.width / 2, from.top + from.height / 2,
+        box ? box.left + box.width / 2 : x, box ? box.top + box.height / 2 : y, box ? Math.max(box.width, box.height) / 2 + 4 : 0);
       return;
     }
     if (!carried.classList.contains('carried') && sel.src === 'card') {
@@ -391,8 +389,6 @@ const cancelDrag = watchDrag(app, {
     carried.classList.toggle('landing', minion && overBoard(y));
     carried.style.left = `${x}px`;
     carried.style.top = `${touch ? y - 50 : y}px`;
-    const at = minion && overBoard(y) ? dropPosition(myCenters(), x) : -1;
-    app.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('over', i === at));
   },
   end(at) {
     const sel = v.sel;

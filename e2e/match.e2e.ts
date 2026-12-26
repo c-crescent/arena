@@ -214,8 +214,8 @@ test('a minion is dragged to its place on the board', async ({ page }) => {
   const third = await center(page, '.board.mine button.minion', 2);
   const finger = await press(page, card);
   await finger.move({ x: card.x, y: card.y - 40 });
-  await expect(page.locator('.slot')).toHaveCount(7);
   await expect(page.locator('.carried')).toBeVisible();
+  await expect(page.locator('.slot')).toHaveCount(0);
   expect(await layoutProblems(page)).toEqual([]);
   await finger.up();
   await expect(page.locator('.hand-card')).toHaveCount(2);
@@ -239,7 +239,7 @@ test('a spell is dragged onto its target, and letting go elsewhere keeps it', as
 
   const finger = await press(page, card);
   await finger.move(hero);
-  await expect(page.locator('.aim circle')).toBeVisible();
+  await expect(page.locator('.aim path')).toBeVisible();
   await finger.up();
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('24');
   await expect(page.locator('.hand-card')).toHaveCount(0);
@@ -274,6 +274,14 @@ test('a card can be played from the keyboard', async ({ page }) => {
   await expect(page.locator('.hand-card')).toHaveClass(/selected/);
   await page.keyboard.press('Enter');
   await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+
+  await setUp(page, [YETI], 6);
+  await page.locator('.hand-card').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.slot')).toHaveCount(7);
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.locator('.slot').first().press('Enter');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(7);
 });
 
 test('a card you cannot afford can still be read by tapping it', async ({ page, isMobile }) => {
@@ -308,7 +316,7 @@ test('the opponent\'s spell is shown, aimed and logged', async ({ page }) => {
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-  await expect(page.locator('.aim circle')).toBeVisible();
+  await expect(page.locator('.aim path')).toBeVisible();
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 

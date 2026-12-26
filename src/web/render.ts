@@ -233,7 +233,7 @@ function matchScreen(v: View): string {
   const g = v.game!;
   const legal = legalActions(g, ME);
   const next = v.sel ? nextStep(g, ME, legal, v.sel) : null;
-  const later = v.dragging && next && (next.need === 'choice' || (next.need === 'target' && !dragAims(g, ME, v.sel!, next)));
+  const later = v.dragging && next && (next.need === 'choice' || next.need === 'slot' || (next.need === 'target' && !dragAims(g, ME, v.sel!, next)));
   const step = later ? null : next;
   const over = g.phase === 'ENDED';
   const myTurn = g.active === ME && !over;

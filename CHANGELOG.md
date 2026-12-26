@@ -8,10 +8,11 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ### Added
 - Drag cards from your hand to play them: minions to their place on the board, spells onto their target.
-  Minions, your hero and targeted hero powers can be dragged onto a target too.
+  Minions, your hero and targeted hero powers can be dragged onto a target too. A ribbon arrow that widens
+  towards its point shows what you and the opponent are aiming at.
 - On touch screens, tapping a card in your hand shows it large. This works for cards you can't play and
   during the opponent's turn.
-- Actions play out step by step: the card, a line to its target, any secret, damage, deaths and draws.
+- Actions play out step by step: the card, an arrow to its target, any secret, damage, deaths and draws.
   The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
 - The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret
   stopped or redirected, stolen, transformed and returned minions, and discards.
