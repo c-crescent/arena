@@ -240,6 +240,13 @@ test('a spell is dragged onto its target, and letting go elsewhere keeps it', as
   const finger = await press(page, card);
   await finger.move(hero);
   await expect(page.locator('.aim path')).toBeVisible();
+  await expect(page.locator('.hero-row.foe .hero')).toHaveClass(/hovered/);
+  await expect(page.locator('.hovered')).toHaveCount(1);
+  // The arrow follows the pointer rather than jumping to the middle of the target.
+  const end = () => page.locator('.aim path').getAttribute('d');
+  const middle = await end();
+  await finger.move({ x: hero.x + 12, y: hero.y + 8 });
+  expect(await end()).not.toBe(middle);
   await finger.up();
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('24');
   await expect(page.locator('.hand-card')).toHaveCount(0);

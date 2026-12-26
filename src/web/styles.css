@@ -96,6 +96,7 @@ b.up { color: #a5ff8d !important; } b.hurt { color: #ffb0a3 !important; }
 .selected .oval, .selected .portrait, .power.selected { box-shadow: 0 0 0 4px #fff; }
 .targetable .oval, .targetable .portrait { box-shadow: 0 0 0 3px var(--aim), 0 0 16px var(--aim); }
 .targeting .targetable { cursor: crosshair; }
+.targetable.hovered .oval, .targetable.hovered .portrait { box-shadow: 0 0 0 5px #fff, 0 0 26px 8px var(--aim); filter: brightness(1.25); }
 .slot { width: clamp(18px, 3vw, 34px); height: var(--m); border: 2px dashed var(--go); border-radius: 10px; flex: none; }
 .slot:hover { background: #6fdc5a40; }
 

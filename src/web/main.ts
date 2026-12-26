@@ -322,15 +322,11 @@ app.addEventListener('click', (e) => {
 // The card that follows the pointer, or the line from the attacker or hero to it.
 const carried = document.createElement('div');
 
-function targetAt(x: number, y: number, reach: number): string | null {
-  let best: string | null = null;
-  let nearest = reach;
-  for (const el of app.querySelectorAll<HTMLElement>('.targetable')) {
+function targetAt(x: number, y: number): HTMLElement | undefined {
+  return [...app.querySelectorAll<HTMLElement>('.targetable')].find((el) => {
     const b = el.getBoundingClientRect();
-    const away = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
-    if (away < nearest) { nearest = away; best = el.dataset.key!; }
-  }
-  return best;
+    return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  });
 }
 
 function dragStep(): { aims: boolean; minion: boolean } {
@@ -341,8 +337,6 @@ function dragStep(): { aims: boolean; minion: boolean } {
 
 const overBoard = (y: number) => y < app.querySelector('.hand')!.getBoundingClientRect().top;
 const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].map((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
-const reachFor = (touch: boolean) => (touch ? 12 : 8);
-let lastTouch = false;
 
 const cancelDrag = watchDrag(app, {
   press() {
@@ -367,18 +361,16 @@ const cancelDrag = watchDrag(app, {
     return 'yes';
   },
   move(x, y, touch) {
-    lastTouch = touch;
     const sel = v.sel!;
     const { aims, minion } = dragStep();
     fx.append(carried);
+    const over = aims ? targetAt(x, y) : undefined;
+    app.querySelectorAll('.targetable').forEach((el) => el.classList.toggle('hovered', el === over));
     if (aims && (sel.src !== 'card' || overBoard(y))) {
       const from = keyEl(sel.src === 'attack' && sel.attacker !== HERO_ATTACKER ? `m:${sel.attacker}` : `h:${ME}`)!.getBoundingClientRect();
-      const over = targetAt(x, y, reachFor(touch));
-      const box = over ? keyEl(over)!.getBoundingClientRect() : null;
       carried.className = 'aim';
       carried.removeAttribute('style');
-      carried.innerHTML = arrowSvg(from.left + from.width / 2, from.top + from.height / 2,
-        box ? box.left + box.width / 2 : x, box ? box.top + box.height / 2 : y, box ? Math.max(box.width, box.height) / 2 + 4 : 0);
+      carried.innerHTML = arrowSvg(from.left + from.width / 2, from.top + from.height / 2, x, y);
       return;
     }
     if (!carried.classList.contains('carried') && sel.src === 'card') {
@@ -393,7 +385,7 @@ const cancelDrag = watchDrag(app, {
   end(at) {
     const sel = v.sel;
     const { aims, minion } = sel ? dragStep() : { aims: false, minion: false };
-    const target = at && aims ? targetAt(at.x, at.y, reachFor(lastTouch)) : null;
+    const target = at && aims ? targetAt(at.x, at.y)?.dataset.key : undefined;
     const onBoard = at !== null && overBoard(at.y);
     const position = at && minion ? dropPosition(myCenters(), at.x) : undefined;
     carried.remove();
