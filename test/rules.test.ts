@@ -113,4 +113,51 @@ describe('freeze', () => {
     s = apply(s, { type: 'END_TURN', player: 1 }).state;
     expect(s.players[1].board.find((x) => x.iid === m.iid)!.frozen).toBe(false);
   });
+
+  // The enemy attacks a Water Elemental with this much damage already on it.
+  const hitElemental = (damage: number) => {
+    let s = apply(startGame(), { type: 'END_TURN', player: 0 }).state;
+    const elemental = putMinion(s, 0, 'VAN_CS2_033');
+    elemental.damage = damage;
+    const { iid } = putMinion(s, 1, 'VAN_CS2_182');
+    s = apply(s, { type: 'ATTACK', player: 1, attacker: iid, target: { kind: 'minion', iid: elemental.iid } }).state;
+    const frozen = () => s.players[1].board.find((m) => m.iid === iid)!.frozen;
+    return { frozen, end: (player: 0 | 1) => { s = apply(s, { type: 'END_TURN', player }).state; }, alive: s.players[0].board.length === 1 };
+  };
+
+  it('a minion that hits Water Elemental misses its next attack', () => {
+    const { frozen, end, alive } = hitElemental(0);
+    expect([alive, frozen()]).toEqual([true, true]);
+    end(1);
+    end(0);
+    expect(frozen()).toBe(true);
+    end(1);
+    expect(frozen()).toBe(false);
+  });
+
+  it('a minion that kills Water Elemental is frozen too', () => {
+    const { frozen, alive } = hitElemental(5);
+    expect([alive, frozen()]).toEqual([false, true]);
+  });
+});
+
+describe('dying minions still react to damage', () => {
+  it.each(['VAN_EX1_170', 'VAN_EX1_522'])('%s takes its killer with it', (cardId) => {
+    let s = startGame();
+    const killer = putMinion(s, 0, 'VAN_CS2_182');
+    const target = putMinion(s, 1, cardId);
+    target.stealth = false;
+    s = apply(s, { type: 'ATTACK', player: 0, attacker: killer.iid, target: { kind: 'minion', iid: target.iid } }).state;
+    expect(s.players.map((p) => p.board.length)).toEqual([0, 0]);
+  });
+
+  it('Armorsmith gives armor for every minion hit along with it', () => {
+    let s = startGame();
+    putMinion(s, 1, 'VAN_EX1_402').damage = 3;
+    putMinion(s, 1, 'VAN_CS2_182');
+    setMana(s, 0, 7);
+    const strike = giveCard(s, 0, 'VAN_CS2_032');
+    s = apply(s, { type: 'PLAY', player: 0, iid: strike }).state;
+    expect(s.players[1].armor).toBe(2);
+  });
 });

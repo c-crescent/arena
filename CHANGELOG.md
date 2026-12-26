@@ -51,6 +51,8 @@ Notable changes to Classic Arena, newest first. The format follows
 - In a match the ? button is at the top left.
 
 ### Fixed
+- A dying minion still reacts to the damage of that moment: Water Elemental freezes whatever kills it, Emperor Cobra and
+  Patient Assassin take their attacker with them, and Armorsmith counts every minion hit along with it.
 - The Frog that Hex makes has its art.
 - Clicking End turn just as the button changed did nothing.
 

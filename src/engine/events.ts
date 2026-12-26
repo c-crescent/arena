@@ -40,7 +40,7 @@ export function emit(state: GameState, ev: GameEvent): void {
   try {
     const order = [...state.players[state.active].board, ...state.players[other(state.active)].board];
     for (const m of order) {
-      if (m.silenced || m.pendingDestroy) continue;
+      if (m.silenced || (m.pendingDestroy && ev.type !== 'damage')) continue; // both sides of a fight are hit at once, so the dying still react
       if (!state.players[m.owner].board.includes(m)) continue;
       const fn = lookup(m.cardId, ev.type);
       if (fn) fn(state, ev, m.owner, m);
