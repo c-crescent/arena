@@ -12,13 +12,14 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 - Tune how the AI mulligans and rates cards in the draft.
 - Try holding removal for bigger targets.
 - Add sound for cards, attacks, spells, turns and results, with volume and mute in the menu.
-- Choose where the sounds come from. Like the card art, Blizzard's own files stay out of this repository.
+  Effects only, no music. They are free-licensed recordings, credited where the license asks for it.
 
 ## 0.5 to 0.7: card pools
 
 *Each is done when its expansion can be drafted and played, by you and by the opponent.*
 
-You choose the card pool before a run. One expansion joins per version:
+You choose the card pool before a run, and the opponent drafts from the same one. Each pool builds on the last:
+Classic, then Classic and Naxxramas, and so on. One expansion joins per version:
 
 - **0.5: Curse of Naxxramas** (2014), together with the choice of pool itself.
 - **0.6: Goblins vs Gnomes** (2014), with Mechs and Spare Parts.
