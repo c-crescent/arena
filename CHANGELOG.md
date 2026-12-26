@@ -19,6 +19,10 @@ Notable changes to Classic Arena, newest first. The format follows
   saves removal and area damage, places minions where adjacency counts, plays around your secrets and likely cards,
   and no longer knows which cards are in your hand or deck.
 
+### Fixed
+- Desktop browsers no longer show a one-pixel scrollbar on every screen. A hidden screen-reader line sat just below
+  the window and made the page one pixel too tall.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
