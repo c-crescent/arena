@@ -231,7 +231,7 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
 function promptBar(v: View, step: Step | null): string {
   const cancel = button('cancel', 'Cancel', 'small');
   if (v.hint) return `<span>${v.hint}</span>`;
-  if (waiting(v)) return '<span>Opponent is thinking…</span>';
+  if (waiting(v)) return '<span class="thinking">Opponent is thinking…</span>';
   if (v.dragging) return `<span>${step?.need === 'target' ? 'Release on a target' : 'Release on the board to play it'}</span>`;
   if (!v.sel || !step) return '';
   if (step.need === 'target') return `<span>Choose a target</span>${cancel}`;

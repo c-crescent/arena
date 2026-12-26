@@ -599,9 +599,10 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
   }
 }
 
-// The middle of the board, or the enemy's half on a narrow screen, where the middle is needed for the buttons.
+// The middle of the board, or the enemy's half on an upright phone, where a gap in the middle holds the buttons.
 function bannerSpot(): Spot {
-  const b = app.querySelector(innerWidth > 860 ? '.middle' : '.board.foe')!.getBoundingClientRect();
+  const gap = getComputedStyle(one('.middle')!).position === 'relative';
+  const b = one(gap ? '.board.foe' : '.field')!.getBoundingClientRect();
   return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: (keyEl(`h:${ME}`)?.offsetWidth ?? 80) };
 }
 

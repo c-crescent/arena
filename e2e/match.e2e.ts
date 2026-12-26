@@ -147,6 +147,9 @@ async function layoutProblems(page: Page): Promise<string[]> {
       const parts = [...row.querySelectorAll<HTMLElement>('.hero, .power, .weapon, .supply, .pile')];
       parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (hit(a.getBoundingClientRect(), b.getBoundingClientRect())) problems.push(`${a.className} touches ${b.className}`); }));
     }
+    for (const p of all('.prompt > *')) for (const other of all('.hero, .power, .weapon, .minion, .supply, .pile, .end-turn, .log-toggle, .hand-card .face')) {
+      if (hit(p.getBoundingClientRect(), other.getBoundingClientRect())) problems.push(`"${p.textContent}" covers ${other.className}`);
+    }
     if (document.documentElement.scrollWidth > innerWidth) problems.push('page scrolls sideways');
     return problems;
   });
@@ -178,6 +181,10 @@ test('nothing is cut off or covered, from an empty board to a full one', async (
     await setUp(page, Array<string>(cards).fill(YETI), minions, 10, { me: { weapon, overloadPending: 2 }, foe: { weapon, maxMana: 10, mana: 10 } });
     await expect(page.locator('.weapon .oval')).toHaveCount(2);
     expect(await layoutProblems(page), `${cards} cards, ${minions} minions`).toEqual([]);
+    await page.locator('.hand-card').first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.prompt')).not.toBeEmpty();
+    expect(await layoutProblems(page), `hint with ${cards} cards, ${minions} minions`).toEqual([]);
   }
 });
 
@@ -190,6 +197,7 @@ test('Log and End turn sit at the middle of the board, outside it', async ({ pag
   expect(Math.abs(end.y + end.height / 2 - (foe.y + mine.y + mine.height) / 2)).toBeLessThan(3);
   const log = (await page.locator('.log-toggle').boundingBox())!;
   if (page.viewportSize()!.width > page.viewportSize()!.height) {
+    expect(Math.abs(mine.y - foe.y - foe.height)).toBeLessThan(1); // the halves touch
     expect(end.x - foe.x - foe.width).toBeGreaterThan(0);
     expect(end.x - foe.x - foe.width).toBeLessThan(20);
     expect(foe.x - log.x - log.width).toBeGreaterThan(0);
@@ -289,7 +297,8 @@ test('a spell is dragged onto its target, and letting go elsewhere keeps it', as
   await setUp(page, [FIREBALL], 1, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
   const card = await center(page, '.hand-card');
   const hero = await center(page, '.hero-row.foe .hero');
-  await drag(page, card, { x: card.x, y: (await center(page, '.prompt')).y });
+  const field = (await page.locator('.field').boundingBox())!;
+  await drag(page, card, { x: field.x + 6, y: field.y + field.height / 2 });
   await expect(page.locator('.prompt')).toContainText('Release it on a target');
   await expect(page.locator('.hand-card')).toHaveCount(1);
 
@@ -341,7 +350,7 @@ test('a battlecry is aimed from the minion that was dropped', async ({ page, isM
 
   const source = await center(page, '.minion.placed');
   const target = await center(page, '.board.mine button.minion', 1);
-  const nowhere = await center(page, '.prompt');
+  const nowhere = await center(page, '.field');
   const finger = isMobile ? await press(page, source) : { move: (to: Point) => page.mouse.move(to.x, to.y, { steps: 5 }), up: () => page.mouse.click(target.x, target.y) };
   await finger.move(nowhere);
   const start = await arrowStart(page);
@@ -369,7 +378,7 @@ test('a hero power is aimed from the hero power', async ({ page }) => {
   const power = await center(page, '.hero-row.mine .power');
   const fromPower = async () => { const start = await arrowStart(page); return Math.hypot(start.x - power.x, start.y - power.y); };
   const finger = await press(page, power);
-  await finger.move(await center(page, '.prompt'));
+  await finger.move(await center(page, '.field'));
   expect(await fromPower()).toBeLessThan(12);
   await finger.move(await center(page, '.hero-row.foe .hero'));
   await page.evaluate(() => {
@@ -427,7 +436,7 @@ test('a card you cannot afford can still be read by tapping it', async ({ page, 
   await setUp(page, [YETI, FIREBALL], 1, 0);
   await page.locator('.hand-card').nth(1).tap();
   await expect(page.locator('.reader')).toContainText('Fireball');
-  await page.locator('.prompt').tap();
+  await page.locator('.field').tap();
   await expect(page.locator('.reader')).toHaveCount(0);
 });
 
@@ -474,7 +483,7 @@ test('spells show what they did and leave nothing behind', async ({ page }) => {
   await setUp(page, [FROSTBOLT, NOVA, KINGS], 1, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
   const foe = page.locator('.board.foe button.minion').first();
   const clean = () => expect(page.locator('#fx > *')).toHaveCount(0);
-  await drag(page, await center(page, '.hand-card', 1), await center(page, '.prompt')); // Frost Nova
+  await drag(page, await center(page, '.hand-card', 1), await center(page, '.field')); // Frost Nova
   await expect(foe.locator('.ice')).toBeVisible();
   await clean();
   await drag(page, await center(page, '.hand-card', 1), await center(page, '.board.mine button.minion')); // Blessing of Kings
@@ -539,7 +548,7 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
   const b = (await tip.boundingBox())!;
   expect(b.y).toBeGreaterThanOrEqual(0);
   expect(b.y + b.height).toBeLessThanOrEqual((await page.locator('.hand').boundingBox())!.y);
-  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
   await expect(tip).toHaveCount(0);
 });
@@ -917,7 +926,7 @@ test('decks sit at the far right and drawn cards land in the hand', async ({ pag
     expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(20);
   }
   const count = Number(await page.locator('.hero-row.mine .deck-pile b').textContent());
-  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(movers(page).first()).toBeAttached();
   await expect(page.locator('.hand-card')).toHaveCount(3);
   await settled(page);
@@ -966,7 +975,7 @@ test('reduced motion plays the same match without anything flying', async ({ pag
   });
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
-  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(page.locator('.hand-card')).toHaveCount(2);
   await drag(page, await center(page, '.board.mine button.minion.ready'), await center(page, '.board.foe button.minion'));
   await expect(page.locator('.board.foe button.minion .hp')).toHaveText('1');

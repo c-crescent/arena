@@ -25,6 +25,9 @@ Notable changes to Classic Arena, newest first. The format follows
 - A played minion shows its full art almost at once.
 - The board is only as wide as seven minions, and mana sits beside the deck, where reading a hero power no longer
   covers it. When something hits hard, only the board shakes.
+- The two halves of the board touch, and both heroes, their weapons and powers are bigger. The cards in your hand
+  sit closer together. Hints and Cancel moved beside the board. On a phone held
+  upright the gap stays, because Log and End turn need it.
 - Log and End turn sit beside the board instead of on it. On a phone held upright they sit between its two halves.
 - A match opens with both heroes clashing. The opening hand is dealt from the deck, replaced cards go back into it, and
   The Coin spins in if you go second.
