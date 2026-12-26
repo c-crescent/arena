@@ -1,26 +1,10 @@
 # Handoff — Classic Arena (June 2014 PVE recreation)
 
-Pick up here. Read `docs/DESIGN.md` first — it is the authoritative spec (fidelity rules,
-architecture, milestones). This file records the current state, decisions, and gotchas.
+Read [`DESIGN.md`](DESIGN.md) first: it says what the game must be. This file covers how the code is laid
+out, the decisions behind it, and the gotchas. [`ROADMAP.md`](../ROADMAP.md) has what comes next.
 
-## Where the project stands
-
-**M1 (engine core) is complete and verified.** The deterministic engine plays full games
-headlessly. All 382 collectible `VAN_` cards have behavior (per-card scripts, auras, enrage,
-secrets, cost auras). **M2 (draft + run loop)** and **M3 (web GUI + AI opponent)** are
-complete: a full run is playable in the browser. Every card script has been audited against its
-June 2014 text (`test/audit.test.ts`). **M4 (AI switches + tune harness)** is
-complete, with a first tuning cycle done.
-
-Verification at handoff:
-- `npx tsc --noEmit` — clean.
-- `npm test` — 181/181 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
-  (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
-- 300-game stress run (random decks from the full pool, random legal-action policy): zero
-  crashes, invariants held every step, avg ~30 turns, range 12–59.
-
-**Git state:** M1 to M4 are merged to `main`. Only commit when the user asks. If asked, end the message with
-`Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` (HEREDOC).
+Work happens on `main`. Every push to `main` runs all tests and deploys the live site
+(`.github/workflows/pages.yml`), so ask before pushing. Record user-visible changes in `CHANGELOG.md`.
 
 ## Architecture map (`src/engine/`)
 
@@ -45,7 +29,7 @@ Verification at handoff:
 | `resolve.ts` | `effectiveCost`, `canPlayCard`, `playCard` (battlecry/spell/weapon/secret pipelines, combo, overload, Velen `spellMult`), `usePower`, `powerTargets`. |
 | `game.ts` | Public API: `newGame`, `legalActions`, `apply` (clones state, returns `{state, events}`). Hero attacker sentinel `HERO_ATTACKER = -1`. Re-exports helpers. |
 
-## Draft, run and sim map (M2)
+## Draft, run and sim map
 
 | File | Role |
 |---|---|
@@ -54,20 +38,19 @@ Verification at handoff:
 | `src/draft/drafter.ts` | `rateCard` heuristic, `choosePick(rng, offer, skill)`, `draftDeck`. Skill = chance of taking the best-rated card. |
 | `src/draft/rewards.ts` | 0-12 win reward table and `rollRewards`. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
-| `src/ai/policy.ts` | `Policy` type and the placeholder `randomPolicy`. |
+| `src/ai/policy.ts` | `Policy` type and `randomPolicy`, used by tests and `npm run sim`. |
 | `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
 
-M2 decisions:
+Decisions:
 - The sourced 79/15/5/1 mix is an average over all cards shown, so it **includes** the four
   guaranteed picks; normal picks therefore roll rare-or-better only ~8.8% of the time.
 - Ties add neither a win nor a loss (wiki, Gameplay page) but do advance to a new opponent.
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Opponent draft skill is `wins / 11`. Measured with a throwaway greedy pilot (800 games each),
-  skill 0.5 / 1 decks beat skill 0 decks 52% / 55% (se ~1.8). The effect is modest; stronger
-  scaling needs better play or ratings (M4). Always measure changes to `rateCard`: a first version
+  skill 0.5 / 1 decks beat skill 0 decks 52% / 55% (se ~1.8). The effect is modest. Always measure changes to `rateCard`: a first version
   using the vanilla `2*cost+1` curve made skilled drafters *lose* (34%), as did rating spells higher.
 
-## Web and AI map (M3)
+## Web and AI map
 
 | File | Role |
 |---|---|
@@ -97,9 +80,6 @@ M2 decisions:
 - Phones held upright are not supported, by choice: `#turn` covers the page and `menuClosed` holds the match. The
   `max-width: 860px` styles remain as the base of sideways phones and for upright tablets, which no test covers.
 - wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.
-- `.github/workflows/pages.yml` deploys `main` once Pages is set to "GitHub Actions" in the repo settings.
-- Fixed in M3: enemy stealthed minions could be targeted by spells and hero powers; Ancient of Lore
-  drew 3 instead of 2.
 
 `test/helpers.ts` builds games with mulligan skipped and lets tests mutate state directly
 (`giveCard`, `putMinion`, `setMana`). `test/sim.test.ts` has `playRandomGame` /
@@ -133,15 +113,15 @@ M2 decisions:
 ## Data gotchas (`data/cards.json`)
 
 - Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
-  at load. `build-cards.mjs` was fixed (`hexfrog` id case, dead `Ds1_whelptoken` removed) but
-  cards.json was NOT regenerated — do not regenerate without re-checking weapon handling.
+  at load. `cards.json` predates the last fixes to
+  `build-cards.mjs`: do not regenerate it without re-checking weapon handling.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
 - Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
   `Mekka1`…). Always copy exact ids from cards.json; `cardDef` throws on unknown ids.
 - `playRequirements` is empty everywhere — targeting lives in `targets.ts`, hand-maintained.
 - Shadowform hero powers use pseudo-ids `SHADOWFORM_1/2` (no card defs; cost hardcoded 2).
 
-## Known approximations (flagged, acceptable for now)
+## Known approximations
 
 - Trigger ordering is simplified vs real HS (e.g. `spellCast` before spell text; battlecry
   damage not spell-boosted). Edge cases may differ from 2014 HS.
@@ -152,7 +132,6 @@ M2 decisions:
 - Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Per-card tests exist only for a subset; most coverage is via random-game stress.
-
 - 2014 rewards are unpublished; the table is from Dec 2018, with uniform odds where unknown.
 - The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 
@@ -168,7 +147,7 @@ M2 decisions:
 
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
-npm test                # vitest: 170 tests incl. determinism + headless completion
+npm test                # vitest: rules, cards, AI, draft, and whole random games
 npm run test:ui         # Playwright, 3 screen sizes; first run: npx playwright install chromium
 ```
 
@@ -176,7 +155,7 @@ For deeper stress, write a scratchpad script importing `playRandomGame`-style lo
 `src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
 eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
 
-## Tuning the AI (M4)
+## Tuning the AI
 
 | File | Role |
 |---|---|
@@ -207,8 +186,3 @@ First cycle (win rate against the default at the time):
 | `moreReplies` | 51.2% ± 1.5 | inconclusive, still open |
 
 The slowest decision in 60 games took 27 ms in Node.
-
-## Next work
-
-`ROADMAP.md` has the plan after 0.1-beta. It covers what is left of M5 in `docs/DESIGN.md`: per-card
-tests and rule accuracy. Record user-visible changes in `CHANGELOG.md`.

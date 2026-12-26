@@ -3,35 +3,17 @@
 Where Classic Arena goes after **0.1-beta**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## 0.1-beta: playable end to end
+## 0.2 and 0.3: UI/UX and animations
 
-The full loop works: draft 30 cards, play to 12 wins or 3 losses, collect rewards. This release is
-for finding out how the game feels to people, since the AI has only been measured against other AIs.
-
-What feedback should answer:
-- Is the opponent too hard, too easy, or uneven across a run?
-- Which cards behave differently from June 2014?
-- What is confusing or awkward, especially on a phone?
-
-## 0.2: UI/UX
-
-*Done when a new player can finish a run on desktop or phone without help, and can follow everything
-the opponent does.*
-
-Everything planned is built. Left before release: a full run on a real phone, and one by a new player without help.
-
-## 0.3: animations
-
-*Done when cards, attacks and effects each have their own motion, and play never feels slower for it.*
-
-Everything planned is built. Left before release: a full run on a real phone.
+Everything planned is built. Left before release: a full run on a real phone, and one by a new player
+without help.
 
 ## 0.4: fair difficulty
 
 *Done when early matches feel winnable and later ones feel earned.*
 
-- Adjust difficulty from beta feedback. Today only the opponent's draft improves with your wins; its
-  play is at full strength from the first match.
+- Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
+  Today only its draft improves with your wins; it plays at full strength from the first match.
 - Tune how the AI mulligans and rates cards in the draft.
 - Settle the open `moreReplies` experiment: make it the default or delete it.
 - Try holding removal for bigger targets.
@@ -40,7 +22,7 @@ Everything planned is built. Left before release: a full run on a real phone.
 
 *Done when every card with an effect has its own test.*
 
-- Finish the per-card tests. All 382 cards have been checked against their 2014 text, but 236 of the
+- Finish the per-card tests. All 382 cards have been checked against their 2014 text, but 217 of the
   368 with card text appear in no targeted test, only in random full games.
 - Bring trigger ordering closer to 2014, including battlecries and spell triggers.
 - Close the known rule gaps: Nozdormu's 15-second turns, Sacrificial Pact on Lord Jaraxxus, the

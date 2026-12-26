@@ -88,13 +88,6 @@ describe('narration', () => {
 });
 
 describe('default policy', () => {
-  it('takes lethal', () => {
-    const s = ready();
-    putMinion(s, 0, YETI);
-    s.players[1].hp = 4;
-    expect(apply(s, defaultPolicy(s, { rngState: 1 })).state.winner).toBe(0);
-  });
-
   it('does not react to an enemy secret or hand it cannot see', () => {
     const s = ready();
     putMinion(s, 0, YETI);

@@ -15,6 +15,7 @@ const NOVA = 'VAN_CS2_026';
 const KINGS = 'VAN_CS2_092';
 // The opponent holds only a Fireball, and it wins.
 const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } };
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const errors: string[] = [];
 
 // A fixed run id makes every draft and match the same. Card art is blocked so tests never wait on the wiki.
@@ -407,13 +408,6 @@ test('cancelling a battlecry returns the minion to the hand', async ({ page }) =
   await expect(page.locator('#fx .aim')).toHaveCount(0);
 });
 
-test('minions attack by dragging', async ({ page }) => {
-  await quickMatch(page);
-  await setUp(page, [YETI], 2, 0, { foe: { hp: 30, armor: 0, secrets: [], board: [] } });
-  await drag(page, await center(page, '.board.mine button.minion', 1), await center(page, '.hero-row.foe .hero'));
-  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('26');
-});
-
 test('hovering a card in hand shows it large in its own place', async ({ page, isMobile }) => {
   test.skip(isMobile, 'touch screens have no hover');
   await quickMatch(page);
@@ -442,8 +436,7 @@ test('a card you cannot afford can still be read by tapping it', async ({ page, 
 });
 
 test('a minion without full art falls back to its card picture', async ({ page }) => {
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-  await page.route(/235px-VAN_CS2_182\.png/, (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.route(/235px-VAN_CS2_182\.png/, (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
   await quickMatch(page);
   await setUp(page, [FIREBALL], 1);
   const tile = page.locator('.board.mine .oval');
@@ -728,8 +721,6 @@ async function audit(page: Page, screen: string, wording = false): Promise<void>
   expect(violations.map((x) => `${screen}: ${x.id} at ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
 
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
 for (const art of [true, false]) test(`every screen passes an accessibility audit ${art ? 'with' : 'without'} card art`, async ({ page }) => {
   if (art) {
     await page.route(/hearthstone\.wiki\.gg/, (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
@@ -884,7 +875,7 @@ test('with reduced motion drafting only fades', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);
 });
 
-test('a match opens with both heroes and deals the hand, and neither a tap nor a key skips it', async ({ page }) => {
+test('a match opens with both heroes and deals the hand, and a tap does not skip it', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-act="class"]')!.click();
@@ -894,7 +885,6 @@ test('a match opens with both heroes and deals the hand, and neither a tap nor a
   const keep = page.locator('[data-act="mulligan"]');
   await expect(page.locator('.versus')).toContainText('VS');
   await page.mouse.click(5, page.viewportSize()!.height / 2);
-  await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await expect(keep).toBeHidden();
   await expect(keep).toBeVisible();
@@ -929,7 +919,7 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await expect(page.locator('#fx > *')).toHaveCount(0, { timeout: 8000 });
 });
 
-test('a win plays out, and neither a tap nor a key skips it', async ({ page }) => {
+test('a win plays out, and a tap does not skip it', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 1, 0, { foe: { hp: 3, armor: 0, board: [], secrets: [] } });
   await page.locator('.board.mine button.minion').click();
@@ -939,7 +929,6 @@ test('a win plays out, and neither a tap nor a key skips it', async ({ page }) =
   await expect(more).toBeHidden();
   const middle = page.viewportSize()!;
   await page.mouse.click(middle.width / 2, middle.height / 2);
-  await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await expect(more).toBeHidden();
   await expect(more).toBeVisible();

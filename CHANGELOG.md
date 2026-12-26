@@ -51,7 +51,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
 - Your own animations have a speed setting too. Both speeds now offer normal, fast and very fast, which are the old slow,
   normal and fast. Yours starts at normal and the opponent's at fast, and a saved choice keeps its pace.
-- Clicks and taps no longer skip animations. A button pressed during your own action still counts once it is over.
+- Clicks and taps never skip animations.
 - Text and pictures can no longer be selected, so a drag never starts by marking text.
 - In a match the ? button is at the top left.
 
@@ -85,7 +85,7 @@ Notable changes to Classic Arena, newest first. The format follows
   help and settings, and pauses the opponent meanwhile.
 - Opponent speed: slow, normal or fast. It is remembered separately from your run.
 - Actions play out step by step: the card, an arrow to its target, any secret, damage, deaths and draws.
-  The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
+  The opponent's hidden secrets and drawn cards stay hidden.
 - The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret
   stopped or redirected, stolen, transformed and returned minions, and discards.
 - `npm run test:ui` checks the match screen in a real browser at three desktop and phone sizes.

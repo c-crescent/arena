@@ -69,20 +69,6 @@ describe('deathrattles', () => {
     s = apply(s, { type: 'END_TURN', player: 0 }).state;
     expect(s.players[0].hand.length).toBe(handBefore + 1);
   });
-
-  it('soul of the forest summons treants on death', () => {
-    let s = startGame();
-    const yeti = putMinion(s, 0, 'VAN_CS2_182');
-    setMana(s, 0, 4);
-    const sof = giveCard(s, 0, 'VAN_EX1_158');
-    s = apply(s, { type: 'PLAY', player: 0, iid: sof }).state;
-    const big = putMinion(s, 1, 'VAN_CS2_182');
-    big.baseAttack = 10;
-    refreshAll(s);
-    s.active = 1;
-    s = apply(s, { type: 'ATTACK', player: 1, attacker: big.iid, target: { kind: 'minion', iid: yeti.iid } }).state;
-    expect(s.players[0].board.some((m) => m.cardId === 'VAN_EX1_tk9')).toBe(true);
-  });
 });
 
 describe('choose one and combo', () => {
@@ -122,30 +108,6 @@ describe('choose one and combo', () => {
 });
 
 describe('secrets', () => {
-  it('counterspell stops a spell', () => {
-    let s = startGame();
-    setMana(s, 1, 3);
-    const cs = giveCard(s, 1, 'VAN_EX1_287');
-    s = apply(s, { type: 'END_TURN', player: 0 }).state;
-    s = apply(s, { type: 'PLAY', player: 1, iid: cs }).state;
-    s = apply(s, { type: 'END_TURN', player: 1 }).state;
-    setMana(s, 0, 4);
-    const fb = giveCard(s, 0, 'VAN_CS2_029');
-    s = apply(s, { type: 'PLAY', player: 0, iid: fb, target: { kind: 'hero', player: 1 } }).state;
-    expect(s.players[1].hp).toBe(30);
-    expect(s.players[1].secrets.length).toBe(0);
-  });
-
-  it('explosive trap hits the attacking side', () => {
-    let s = startGame();
-    s.players[1].secrets.push('VAN_EX1_610');
-    const boar = putMinion(s, 0, 'VAN_CS2_171');
-    s = apply(s, { type: 'ATTACK', player: 0, attacker: boar.iid, target: { kind: 'hero', player: 1 } }).state;
-    expect(s.players[0].hp).toBe(28);
-    expect(s.players[1].hp).toBe(30);
-    expect(s.players[0].board.length).toBe(0);
-  });
-
   it('ice block prevents lethal and grants immune', () => {
     let s = startGame();
     s.players[0].hp = 3;
@@ -157,24 +119,6 @@ describe('secrets', () => {
     expect(s.players[0].hp).toBe(3);
     expect(s.players[0].heroImmune).toBe(true);
     expect(s.phase).toBe('PLAY');
-  });
-
-  it('mirror entity copies a played minion', () => {
-    let s = startGame();
-    s.players[1].secrets.push('VAN_EX1_294');
-    setMana(s, 0, 4);
-    const yeti = giveCard(s, 0, 'VAN_CS2_182');
-    s = apply(s, { type: 'PLAY', player: 0, iid: yeti }).state;
-    expect(s.players[1].board.map((m) => m.cardId)).toEqual(['VAN_CS2_182']);
-  });
-
-  it('snipe kills a 4-health minion after play', () => {
-    let s = startGame();
-    s.players[1].secrets.push('VAN_EX1_609');
-    setMana(s, 0, 4);
-    const yeti = giveCard(s, 0, 'VAN_CS2_172');
-    s = apply(s, { type: 'PLAY', player: 0, iid: yeti }).state;
-    expect(s.players[0].board.length).toBe(0);
   });
 
   it('freezing trap returns the attacker with +2 cost', () => {

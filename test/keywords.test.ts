@@ -37,15 +37,6 @@ describe('keywords and auras', () => {
     expect(health(yeti)).toBe(6);
   });
 
-  it('spell damage boosts fireball', () => {
-    let s = startGame();
-    putMinion(s, 0, 'VAN_CS2_142');
-    setMana(s, 0, 4);
-    const fb = giveCard(s, 0, 'VAN_CS2_029');
-    s = apply(s, { type: 'PLAY', player: 0, iid: fb, target: { kind: 'hero', player: 1 } }).state;
-    expect(s.players[1].hp).toBe(23);
-  });
-
   it('sorcerer apprentice reduces spell cost, venture co raises minion cost', () => {
     const s = startGame();
     putMinion(s, 0, 'VAN_EX1_608');
