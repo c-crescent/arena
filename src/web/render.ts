@@ -9,7 +9,7 @@ import { artClass, artImg, boardArt, cardUrl, heroUrl } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
-import { cardName, cardTextHtml, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
+import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
 export interface View {
   run: RunState | null;
@@ -59,7 +59,7 @@ function deckList(deck: string[]): string {
   return `<aside class="deck"><h2>Your deck <span>${deck.length}/30</span></h2>
     <div class="curve" role="img" aria-label="Mana curve: ${curve.map((n, i) => `${n} at ${i}${i === 7 ? '+' : ''}`).join(', ')}">
       ${curve.map((n, i) => `<div><em>${n || ''}</em><i style="height:${(n / max) * 48}px"></i><span>${i}${i === 7 ? '+' : ''}</span></div>`).join('')}</div>
-    <ul>${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
+    <ul tabindex="0" aria-label="Cards in your deck">${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
 }
 
 function portrait(cls: CardClass, heroPowerId?: string): string {
@@ -68,37 +68,72 @@ function portrait(cls: CardClass, heroPowerId?: string): string {
 }
 
 function startScreen(): string {
-  return `<main class="screen start"><h1>Classic Arena</h1>
+  const fan = ['VAN_EX1_561', 'VAN_EX1_298', 'VAN_EX1_572'].map((id) => `<div>${cardFace(id)}</div>`).join('');
+  return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><h1>Classic Arena</h1>
     <p>Draft 30 cards from the June 2014 card pool, then fight until you reach 12 wins or 3 losses.</p>
     ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'open')}</main>`;
 }
 
 function classScreen(run: RunState, tip: string): string {
-  return `<main class="screen"><h1>Choose your hero</h1>${tip}<div class="offer">
+  return `<main class="screen"><h1>Choose your hero</h1>${tip}<div class="offer heroes">
     ${run.classOffer.map((c) => `<button class="hero-pick" data-act="class" data-arg="${c}">${portrait(c)}<strong>${HERO_NAMES[c]}</strong><span>${className(c)}</span></button>`).join('')}
     </div></main>`;
 }
 
+// Narrow screens show the rules beside each card, where the picture is too small to read.
+function cardKind(id: string): string {
+  const def = cardDef(id);
+  const kind = [(def.rarity ?? 'FREE') === 'FREE' ? 'COMMON' : def.rarity!, def.type].join(' ').toLowerCase();
+  return kind[0].toUpperCase() + kind.slice(1);
+}
+
+function pickText(id: string): string {
+  return `<span class="pick-text"><strong>${cardName(id)}</strong> <em>${cardKind(id)}</em> <span>${cardTextHtml(id)}</span></span>`;
+}
+
+// Starts with the words shown beside the card, so voice control matches what people see.
+function pickLabel(id: string): string {
+  const { cost, attack = 0, health = 0, durability = 0, type } = cardDef(id);
+  const stats = type === 'SPELL' ? '' : `, ${attack} attack, ${type === 'WEAPON' ? `${durability} durability` : `${health} health`}`;
+  return esc(`${cardName(id)} ${cardKind(id)} ${plainText(id)} ${cost} mana${stats}`);
+}
+
 function draftScreen(run: RunState, tip: string): string {
-  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards">
-    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" aria-label="${cardName(id)}">${cardFace(id)}</button>`).join('')}
+  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
+    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" aria-label="${pickLabel(id)}">${cardFace(id)}${pickText(id)}</button>`).join('')}
     </div></section>${deckList(run.deck)}</main>`;
 }
 
 function rewardHtml(r: Reward): string {
-  if (r.type === 'pack') return '<li><b>1</b> card pack</li>';
-  if (r.type === 'card') return `<li data-card="${r.cardId}">${r.golden ? 'Golden ' : ''}${cardName(r.cardId)}</li>`;
-  return `<li><b>${r.amount}</b> ${r.type === 'gold' ? 'gold' : 'arcane dust'}</li>`;
+  if (r.type === 'pack') return '<li><b>1</b><span>card pack</span></li>';
+  if (r.type === 'card') return `<li data-card="${r.cardId}"><b>${cardName(r.cardId)}</b><span>${r.golden ? 'golden ' : ''}card</span></li>`;
+  return `<li class="${r.type}"><b>${r.amount}</b><span>${r.type === 'gold' ? 'gold' : 'arcane dust'}</span></li>`;
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function recordHtml(wins: number, losses: number, ties: number): string {
+  const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''}"></i>`).join('');
+  return `<p class="score">${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}</p>
+    <div class="pips" aria-hidden="true">${pips(wins, MAX_WINS, 'win')}</div><div class="pips" aria-hidden="true">${pips(losses, MAX_LOSSES, 'loss')}</div>`;
+}
+
+function resultModal(v: View): string {
+  const { winner } = v.game!;
+  const { wins, losses, ties, heroClass } = v.run!;
+  const [title, cls] = winner === null ? ['Tie', 'tie'] : winner === ME ? ['Victory', 'won'] : ['Defeat', 'lost'];
+  const last = wins + Number(winner === ME) === MAX_WINS || losses + Number(winner === FOE) === MAX_LOSSES;
+  return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${portrait(heroClass!)}<h1>${title}</h1>
+    ${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null))}
+    ${button('finish', last ? 'See your rewards' : 'Continue', 'primary')}</div>`;
 }
 
 function runScreen(run: RunState, tip: string): string {
-  const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''}"></i>`).join('');
   const done = run.phase === 'DONE';
   return `<main class="screen with-deck"><section class="record">
     ${portrait(run.heroClass!)}
     <h1>${done ? `${REWARD_TIERS[run.wins].key} key` : HERO_NAMES[run.heroClass!]}</h1>
-    <p class="score">${run.wins} ${run.wins === 1 ? 'win' : 'wins'}, ${run.losses} ${run.losses === 1 ? 'loss' : 'losses'}${run.ties ? `, ${run.ties} tied` : ''}</p>
-    <div class="pips">${pips(run.wins, MAX_WINS, 'win')}</div><div class="pips">${pips(run.losses, MAX_LOSSES, 'loss')}</div>
+    ${recordHtml(run.wins, run.losses, run.ties)}
     ${done
       ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
       : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
@@ -113,7 +148,7 @@ function minionTile(m: Minion, cls: string, act: string): string {
   const tags = [...states, ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
   const color = (now: number, base: number) => (now > base ? 'up' : '');
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
-    aria-label="${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}">
+    aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
     <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>
     ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
     <b class="atk ${color(m.attack, def.attack ?? 0)}">${m.attack}</b>
@@ -181,9 +216,9 @@ function choiceModal(v: View, step: Step): string {
   const id = pl.hand.find((h) => h.iid === iid)!.cardId;
   const tracking = id === 'VAN_DS1_184';
   const texts = choiceTexts(id);
-  return `<div class="modal" role="dialog" aria-label="${cardName(id)}"><h2>${cardName(id)}</h2><div class="offer ${tracking ? 'cards' : ''}">
+  return `<div class="modal" role="dialog" aria-modal="true" aria-label="${cardName(id)}"><h2>${cardName(id)}</h2><div class="offer ${tracking ? 'cards' : ''}">
     ${step.choices.map((c) => (tracking
-      ? `<button class="pick" data-act="choice" data-arg="${c}" aria-label="${cardName(pl.deck[c].cardId)}">${cardFace(pl.deck[c].cardId)}</button>`
+      ? `<button class="pick" data-act="choice" data-arg="${c}" aria-label="${cardLabel(pl.deck[c].cardId)}">${cardFace(pl.deck[c].cardId)}</button>`
       : `<button class="choice" data-act="choice" data-arg="${c}">${texts[c]}</button>`)).join('')}</div>
     ${tracking ? '' : button('cancel', 'Cancel', 'small')}</div>`;
 }
@@ -196,7 +231,7 @@ function handRow(v: View, legal: Action[]): string {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
     return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
-      aria-label="${cardName(h.cardId)}, costs ${effectiveCost(g, ME, h)}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
+      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
 }
 
@@ -218,7 +253,7 @@ function mulliganScreen(v: View): string {
   return `<main class="screen"><h1>Your opening hand</h1><p>You go ${g.active === ME ? 'first' : 'second'}. Select any cards you want to replace.</p>
     <div class="offer cards mulligan">${hand.map((h, i) => (h.cardId === 'VAN_GAME_002'
       ? `<div class="pick fixed">${cardFace(h.cardId)}</div>`
-      : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="${cardName(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
+      : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="Replace ${cardLabel(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
     ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
 }
 
@@ -242,16 +277,15 @@ function matchScreen(v: View): string {
   const over = g.phase === 'ENDED';
   const myTurn = g.active === ME && !over;
   const idle = myTurn && legal.length === 1;
-  const result = g.winner === null ? ['Tie', 'This match does not count.'] : g.winner === ME ? ['Victory', ''] : ['Defeat', ''];
-  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table">
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || step?.need === 'choice' ? 'inert' : ''}><h1 class="sr-only">Match</h1>
     ${heroRow(v, FOE, legal, step)}${boardRow(v, FOE, legal, step)}
     <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
-      <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
+      <div class="prompt">${promptBar(v, step)}</div>
       <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
     ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}${reader(v, step)}
     ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
     ${step ? choiceModal(v, step) : ''}
-    ${over ? `<div class="modal result"><h1>${result[0]}</h1><p>${result[1]}</p>${button('finish', 'Continue', 'primary')}</div>` : ''}</main>`;
+    ${over ? resultModal(v) : ''}</main>`;
 }
 
 function screen(v: View): string {

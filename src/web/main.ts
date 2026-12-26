@@ -19,6 +19,7 @@ const AI_DELAY = 500;
 const app = document.getElementById('app')!;
 const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
+const say = document.getElementById('say')!;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function loadSettings(): Settings {
@@ -56,9 +57,34 @@ function draw(): void {
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
   if (focused?.act) app.querySelector<HTMLElement>(`[data-act="${focused.act}"][data-arg="${focused.arg ?? ''}"]`)?.focus({ preventScroll: true });
+  if (keyboard) keepFocus();
+}
+
+// Redrawing can remove the focused button. Keyboard players are moved to the next useful one instead of the page's start.
+let keyboard = false;
+function keepFocus(): void {
+  if (v.menu) return;
+  const now = document.activeElement;
+  const lost = now === null || now === document.body;
+  const focusFirst = (...selectors: string[]) => {
+    for (const s of selectors) {
+      const el = app.querySelector<HTMLElement>(s);
+      if (el) { el.focus({ preventScroll: v.game !== null }); return; }
+    }
+  };
+  if (app.querySelector('.modal')) { if (!now?.closest('.modal')) focusFirst('.modal button'); return; }
+  if (v.sel && playing()) {
+    const choosing = app.querySelector('.targetable, .slot') !== null;
+    if (choosing ? !now?.matches('.targetable, .slot, [data-act="cancel"]') : lost) focusFirst('.targetable, .slot', '[data-act="confirm"]');
+    return;
+  }
+  if (!lost || (v.game?.phase === 'PLAY' && !playing())) return;
+  if (v.game?.phase === 'PLAY') focusFirst('.hand-card.playable', 'button.minion.ready', '.end-turn');
+  else focusFirst('.pick', '.hero-pick', '.btn.primary');
 }
 
 function hint(text: string): void {
+  say.textContent = text;
   v.hint = text;
   clearTimeout(hintTimer);
   hintTimer = window.setTimeout(() => { v.hint = ''; if (v.game) draw(); }, 1600);
@@ -211,6 +237,7 @@ async function perform(action: Action): Promise<boolean> {
   }
   v.game = after;
   v.log.push(...lines);
+  if (lines.length) say.textContent = lines.map((l) => l.text).join('. ');
   v.reveal = null;
   v.busy = after.phase === 'PLAY' && after.active === FOE;
   draw();
@@ -488,6 +515,14 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
     if (e.pointerType === 'touch') preview.hidden = true;
   });
 }
+addEventListener('keydown', (e) => { if (e.key !== 'Shift' && !e.ctrlKey && !e.metaKey && !e.altKey) keyboard = true; }, true);
+addEventListener('pointerdown', () => { keyboard = false; }, true);
+// The keyboard's version of hovering.
+app.addEventListener('focusin', (e) => {
+  const el = keyboard ? cardAt(e) : null;
+  if (el?.matches('button')) showPreview(el);
+  else preview.hidden = true;
+});
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
 document.addEventListener('keydown', (e) => {

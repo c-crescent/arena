@@ -33,6 +33,20 @@ export function cardTextHtml(id: string): string {
   return PSEUDO[id]?.text ?? format(cardDef(id).text ?? '').replace(/^<b>Hero Power<\/b> /, '');
 }
 
+export function plainText(id: string): string {
+  return cardTextHtml(id).replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, c: string) => String.fromCharCode(Number(c)));
+}
+
+// What a screen reader says for a card: everything its picture shows.
+export function cardLabel(id: string, cost?: number): string {
+  const text = plainText(id);
+  if (!hasDef(id)) return `${cardName(id)}. ${text}`;
+  const def = cardDef(id);
+  const stats = def.type === 'MINION' ? `, ${def.attack ?? 0} attack, ${def.health ?? 0} health`
+    : def.type === 'WEAPON' ? `, weapon, ${def.attack ?? 0} attack, ${def.durability ?? 0} durability` : ', spell';
+  return esc(`${def.name}, ${cost ?? def.cost} mana${stats}${text ? `. ${text}` : ''}`);
+}
+
 export function choiceTexts(id: string): string[] {
   return (cardDef(id).text ?? '').replace(/^<b>Choose One -<\/b>\s*/, '').split(/; or /).map(format);
 }

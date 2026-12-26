@@ -12,6 +12,10 @@ Notable changes to Classic Arena, newest first. The format follows
   towards its point shows what you and the opponent are aiming at.
 - On touch screens, tapping a card in your hand shows it large. This works for cards you can't play and
   during the opponent's turn.
+- New look for the start, match, result and reward screens. The result shows your updated record.
+- On a phone held upright, each draft card has its rules beside it in readable text. Sideways, your deck stays in view.
+- Keyboard: focus moves to the next useful card or target after each action, and focused cards show their large picture.
+- Screen readers hear each card's cost, stats and text, and what happens in the match. Stat numbers have more contrast.
 - Short tips explain the run, the draft and your first turn, once each. The ? button on every screen opens
   help and settings, and pauses the opponent meanwhile.
 - Opponent speed: slow, normal or fast. It is remembered separately from your run.

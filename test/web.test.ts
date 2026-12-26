@@ -6,7 +6,7 @@ import { arrowPath, arrowSvg } from '../src/web/arrow';
 import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { parseSettings } from '../src/web/settings';
-import { choiceTexts, narrate } from '../src/web/text';
+import { cardLabel, choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
 const YETI = 'VAN_CS2_182';
@@ -165,5 +165,14 @@ describe('settings', () => {
     const fresh = { speed: 'normal', seen: [] };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
     expect(parseSettings('{"speed":"fast","seen":["draft","gone"]}')).toEqual({ speed: 'fast', seen: ['draft'] });
+  });
+});
+
+describe('spoken card labels', () => {
+  it('say what the picture shows', () => {
+    expect(cardLabel(YETI)).toBe('Chillwind Yeti, 4 mana, 4 attack, 5 health');
+    expect(cardLabel(FIREBALL, 2)).toBe('Fireball, 2 mana, spell. Deal 6 damage.');
+    expect(cardLabel('VAN_CS2_106')).toBe('Fiery War Axe, 2 mana, weapon, 3 attack, 2 durability');
+    expect(cardLabel('SHADOWFORM_1')).toBe('Mind Spike. Deal 2 damage.');
   });
 });

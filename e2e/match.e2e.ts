@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 interface Point { x: number; y: number; }
@@ -7,6 +8,7 @@ const YETI = 'VAN_CS2_182';
 const FIREBALL = 'VAN_CS2_029';
 const RAPTOR = 'VAN_CS2_172';
 const ARCHER = 'VAN_CS2_189';
+const WRATH = 'VAN_EX1_154';
 // The opponent holds only a Fireball, and it wins.
 const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } };
 const errors: string[] = [];
@@ -448,4 +450,117 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).speed)).toBe('fast');
   const slow = await time('slow');
   expect(slow).toBeGreaterThan(fast * 1.6);
+});
+
+async function audit(page: Page, screen: string, wording = false): Promise<void> {
+  // This rule wants labels to repeat the visible text in the same order. Two cases break it harmlessly: cards
+  // without art, whose text is in printed order, and bare stat numbers in a match. Labels name and explain both.
+  const { violations } = await new AxeBuilder({ page }).disableRules(wording ? [] : ['label-content-name-mismatch']).analyze();
+  expect(violations.map((x) => `${screen}: ${x.id} at ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+}
+
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+for (const art of [true, false]) test(`every screen passes an accessibility audit ${art ? 'with' : 'without'} card art`, async ({ page }) => {
+  if (art) {
+    await page.route(/hearthstone\.wiki\.gg/, (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+    await page.reload();
+  }
+  const check = async (screen: string) => {
+    if (art) await expect(page.locator('.face.art:not(.art-ok)')).toHaveCount(0);
+    await audit(page, screen, art && !['match', 'choice'].includes(screen));
+  };
+  const press = (act: string, times = 1) => page.evaluate(({ act, times }) => {
+    for (let i = 0; i < times; i++) document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
+  }, { act, times });
+  await check('start');
+  await press('menu');
+  await check('help');
+  await page.keyboard.press('Escape');
+  await press('new-run');
+  await check('hero choice');
+  await press('class');
+  await press('pick', 12);
+  await check('draft');
+  await press('pick', 18);
+  await check('run');
+  await press('fight');
+  await check('mulligan');
+  await press('mulligan');
+  const weapon = { cardId: 'VAN_CS2_082', attack: 1, durability: 2 };
+  await setUp(page, [YETI, FIREBALL, WRATH], 3, 10, { me: { weapon }, foe: { weapon, hp: 4, armor: 0, secrets: ['VAN_EX1_287'] } });
+  await page.locator('.log-toggle').click();
+  await check('match');
+  await page.locator('.log-panel [data-act="log"]').click();
+  await setUp(page, [WRATH], 1, 10);
+  await page.locator('.hand-card').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.modal .choice')).toHaveCount(2);
+  await check('choice');
+});
+
+test('losing shows the new record and then the rewards', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, LETHAL);
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(saved.run, { wins: 4, losses: 2 });
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, SAVE_KEY);
+  await page.reload();
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.result')).toContainText('4 wins, 3 losses');
+  await audit(page, 'result');
+  await page.locator('.result .btn').click();
+  await expect(page.locator('.rewards li').first()).toBeInViewport();
+  await expect(page.locator('[data-act="new-run"]')).toBeInViewport();
+  await audit(page, 'rewards');
+});
+
+test('a run can be started and a turn played with only the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboards are tested at desktop size');
+  const focused = page.locator(':focus');
+  await page.keyboard.press('Tab');
+  await expect(focused).toHaveText('Enter the Arena');
+  await page.keyboard.press('Enter');
+  await expect(focused).toHaveClass(/hero-pick/);
+  await page.keyboard.press('Enter');
+  for (let i = 1; i <= 30; i++) {
+    await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
+    await expect(focused).toHaveClass(/pick/);
+    await page.keyboard.press('Enter');
+  }
+  await expect(focused).toHaveText('Find an opponent');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('h1')).toHaveText('Your opening hand');
+  await expect(focused).toHaveClass(/pick/);
+  await page.locator('[data-act="mulligan"]').focus();
+  await page.keyboard.press('Enter');
+
+  await setUp(page, [ARCHER], 2, 1, { foe: { hp: 30, armor: 0, secrets: [], hand: [], board: [] } });
+  await page.locator('.hand-card').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#preview')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(focused).toHaveClass(/slot/);
+  await page.keyboard.press('Enter');
+  await expect(focused).toHaveClass(/targetable/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
+  await expect(page.locator('#say')).toContainText('You play Elven Archer on the enemy hero');
+  await expect(focused).toHaveClass(/minion.*ready/);
+  await page.keyboard.press('Enter');
+  await expect(focused).toHaveAttribute('aria-label', /Enemy hero/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('25');
+});
+
+test('draft cards can be read on a phone held upright', async ({ page, isMobile }) => {
+  test.skip(!isMobile || page.viewportSize()!.width > 560, 'other sizes show larger cards');
+  await page.locator('[data-act="new-run"]').click();
+  await expect(page.locator('.hero-pick').last()).toBeInViewport({ ratio: 1 });
+  await page.locator('[data-act="class"]').first().click();
+  await expect(page.locator('.pick').last()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.pick-text strong').first()).toBeVisible();
 });
