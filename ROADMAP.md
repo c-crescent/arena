@@ -33,7 +33,7 @@ without help.
 *Done when there are no known rule errors and the balance has held up through real play.*
 
 - Fix what the betas turn up.
-- Replace approximated draft odds and rewards if better 2014 sources appear. The original values
+- Replace approximated draft odds if better 2014 sources appear. The original values
   were never published.
 - Keep saved runs working across updates. Until then, an update may reset a run in progress.
 

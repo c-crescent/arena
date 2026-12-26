@@ -4,7 +4,6 @@ import type { NewGameOptions } from '../engine/rules';
 import type { CardClass, PlayerId } from '../engine/types';
 import { DECK_SIZE, offerCards, offerClasses } from './arena';
 import { draftDeck } from './drafter';
-import { rollRewards, type Reward } from './rewards';
 
 export const MAX_WINS = 12;
 export const MAX_LOSSES = 3;
@@ -21,7 +20,6 @@ export interface RunState {
   wins: number;
   losses: number;
   ties: number;
-  rewards: Reward[];
 }
 
 export function newRun(seed: string): RunState {
@@ -29,7 +27,7 @@ export function newRun(seed: string): RunState {
   const classOffer = offerClasses(rng);
   return {
     seed, rngState: rng.rngState, phase: 'CLASS', classOffer, heroClass: null, cardOffer: [], deck: [],
-    wins: 0, losses: 0, ties: 0, rewards: [],
+    wins: 0, losses: 0, ties: 0,
   };
 }
 
@@ -70,9 +68,6 @@ export function recordResult(run: RunState, winner: PlayerId | null): RunState {
   if (winner === null) next.ties++;
   else if (winner === HUMAN) next.wins++;
   else next.losses++;
-  if (next.wins === MAX_WINS || next.losses === MAX_LOSSES) {
-    next.phase = 'DONE';
-    next.rewards = rollRewards(next, next.wins);
-  }
+  if (next.wins === MAX_WINS || next.losses === MAX_LOSSES) next.phase = 'DONE';
   return next;
 }

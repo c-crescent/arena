@@ -1,4 +1,3 @@
-import { REWARD_TIERS, type Reward } from '../draft/rewards';
 import { MAX_LOSSES, MAX_WINS, type RunState } from '../draft/run';
 import { canUsePower, cardDef, effectiveCost, heroAttackValue, legalActions } from '../engine/game';
 import { hasDef } from '../engine/data';
@@ -127,17 +126,13 @@ function draftScreen(run: RunState, tip: string): string {
     </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 
-function rewardHtml(r: Reward): string {
-  if (r.type === 'pack') return '<li><b>1</b><span>card pack</span></li>';
-  if (r.type === 'card') return `<li data-card="${r.cardId}"><b>${cardName(r.cardId)}</b><span>${r.golden ? 'golden ' : ''}card</span></li>`;
-  return `<li class="${r.type}"><b>${r.amount}</b><span>${r.type === 'gold' ? 'gold' : 'arcane dust'}</span></li>`;
-}
-
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const tally = (wins: number, losses: number, ties: number) => `${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}`;
 
 function recordHtml(wins: number, losses: number, ties: number, latest = ''): string {
   const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''} ${latest === (cls === 'win' ? 'won' : 'lost') && i === n - 1 ? 'fresh' : ''}"></i>`).join('');
-  return `<p class="score">${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}</p>
+  return `<p class="score">${tally(wins, losses, ties)}</p>
     <div class="marks" aria-hidden="true"><div class="pips">${pips(wins, MAX_WINS, 'win')}</div><div class="pips">${pips(losses, MAX_LOSSES, 'loss')}</div></div>`;
 }
 
@@ -146,20 +141,33 @@ function resultModal(v: View): string {
   const { wins, losses, ties, heroClass } = v.run!;
   const cls = resultKind(winner);
   const title = { tie: 'Tie', won: 'Victory', lost: 'Defeat' }[cls];
-  const last = wins + Number(winner === ME) === MAX_WINS || losses + Number(winner === FOE) === MAX_LOSSES;
   return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${cls === 'won' ? '<div class="rays"></div>' : ''}${portrait(heroClass!)}<h1>${title}</h1>
     ${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null), cls)}
-    ${button('finish', last ? 'See your rewards' : 'Continue', 'primary')}</div>`;
+    ${button('finish', 'Continue', 'primary')}</div>`;
 }
+
+// Two branches of gold leaves around the number of wins, with a star between their tips for a full run.
+function laurel(wins: number): string {
+  const leaf = (turn: number, lean: number, size: number) => {
+    const a = (turn * Math.PI) / 180;
+    return `<g transform="translate(${(100 - 74 * Math.sin(a)).toFixed(1)} ${(92 + 74 * Math.cos(a)).toFixed(1)}) rotate(${turn + 180 + lean}) scale(${size})"><path d="M0 0Q12-11 32 0 12 11 0 0z"/></g>`;
+  };
+  const branch = Array.from({ length: 9 }, (_, i) => leaf(14 + i * 16, -34, 1 - i * 0.03) + leaf(20 + i * 16, 30, 0.8 - i * 0.03)).join('') + leaf(160, 0, 0.75);
+  return `<div class="laurel"><div class="rays"></div><svg viewBox="0 0 200 184" aria-hidden="true"><defs><linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3b8"/><stop offset=".5" stop-color="#f0b53a"/><stop offset="1" stop-color="#a86a14"/></linearGradient></defs>
+    <g>${branch}</g><g transform="matrix(-1 0 0 1 200 0)">${branch}</g>${wins === MAX_WINS ? '<g transform="translate(100 20)"><path class="star" d="M0-19 5.5-6.5 19-5.5 8.5 3.5 12 17 0 9.5-12 17-8.5 3.5-19-5.5-5.5-6.5z"/></g>' : ''}</svg>
+    <p><b>${wins}</b><span>${wins === 1 ? 'win' : 'wins'}</span></p></div>`;
+}
+
+const congratulations = ({ wins, losses, ties, heroClass }: RunState) => `<h1>Congratulations!</h1>${laurel(wins)}
+    <p class="score">${wins === MAX_WINS ? `${HERO_NAMES[heroClass!]} is the champion of the Arena` : `${HERO_NAMES[heroClass!]}’s run is complete`}: ${tally(wins, losses, ties)}</p>
+    ${button('new-run', 'Start a new run', 'primary')}`;
 
 function runScreen(run: RunState, tip: string): string {
   const done = run.phase === 'DONE';
-  return `<main class="screen with-deck"><section class="picking"><div class="progress">
-    <h1>${done ? `${REWARD_TIERS[run.wins].key} key` : HERO_NAMES[run.heroClass!]}</h1>
+  return `<main class="screen with-deck"><section class="picking"><div class="progress${done ? ' done' : ''}">
+    ${done ? congratulations(run) : `<h1>${HERO_NAMES[run.heroClass!]}</h1>
     ${recordHtml(run.wins, run.losses, run.ties)}
-    ${done
-      ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
-      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
+    ${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
     </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 

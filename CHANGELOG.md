@@ -40,6 +40,8 @@ Notable changes to Classic Arena, newest first. The format follows
   a legendary. The list is as tall as the screen, and the mana curve has its own frame below the cards you choose from,
   next to your hero. On a computer both grow with the window, and they keep their
   place between matches, where your record takes the place of the picks.
+- A run ends with congratulations: a gold laurel grows around your number of wins, and fireworks go up, more of them for
+  more wins. The made-up rewards are gone.
 - Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
   still higher than the card's. Weapons follow the same rule.
 - New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.

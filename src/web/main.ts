@@ -14,7 +14,7 @@ import {
 } from './effects';
 import { hitsAll, lookOf, splits } from './looks';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
-import { arriveInLight, banner, callDown, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
+import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardBack, cardFace, COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, resultKind, type View } from './render';
@@ -1092,6 +1092,7 @@ function click(name: string, arg: string): void {
   save();
   draw();
   animate?.();
+  if (v.run?.phase === 'DONE') { tempo.pace = SPEEDS[v.settings.mySpeed]; void celebrate(one('.progress')!, v.run.wins); }
   if (name === 'fight') openMatch();
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }

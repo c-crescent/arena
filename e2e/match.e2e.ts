@@ -765,7 +765,7 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await check('choice');
 });
 
-test('losing shows the new record and then the rewards', async ({ page }) => {
+test('losing for the third time shows the new record and then the congratulations', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   await page.evaluate((key) => {
@@ -780,9 +780,16 @@ test('losing shows the new record and then the rewards', async ({ page }) => {
   await settled(page);
   await audit(page, 'result');
   await page.locator('.result .btn').click();
-  await expect(page.locator('.rewards li').first()).toBeInViewport();
-  await expect(page.locator('[data-act="new-run"]')).toBeInViewport();
-  await audit(page, 'rewards');
+  await expect(page.locator('h1')).toHaveText('Congratulations!');
+  await expect(page.locator('.laurel')).toContainText('4');
+  await expect(page.locator('.score')).toContainText('4 wins, 3 losses');
+  const seen = () => page.evaluate(() => ({ over: document.documentElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - innerWidth }));
+  await expect(page.locator('[data-act="new-run"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.summary')).toBeInViewport({ ratio: 1 });
+  expect((await seen()).over).toBeLessThanOrEqual(1);
+  expect((await seen()).wide).toBeLessThanOrEqual(0);
+  await settled(page);
+  await audit(page, 'congratulations');
 });
 
 test('an upright phone is asked to turn, and the match waits for it', async ({ page, isMobile }) => {

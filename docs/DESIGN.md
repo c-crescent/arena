@@ -16,7 +16,7 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   ~79% common / 15% rare / 5% epic / 1% legendary. (2019 forum modifiers used as best-available
   approximation; flagged in code as tunable.)
 - **Run:** play to **12 wins or 3 losses**; matchmaking by win/loss record (approximate AI deck
-  strength scaled to record); rewards (gold/dust/packs) scaled by wins — approximate table.
+  strength scaled to record). No rewards: a run ends with congratulations.
 - **Match:** hero powers cost 2, once/turn (VAN_ versions); P1 opens 3, P2 opens 4 + **The Coin**;
   mulligan; mana cap 10; board cap 7; hand cap 10; **fatigue** increments on empty draw.
 - **Keywords (2014 only):** Taunt, Charge, Divine Shield, Stealth, Windfury, Freeze, Enrage,
@@ -30,7 +30,7 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   fetched at build or run time. Unique behavior lives in scripts by card id.
 - **AI changes are experiment switches**, off by default and compared in tune runs. Winners become the
   default, losers are deleted with their plumbing.
-- **Approximations are labeled.** Exact 2014 draft weights and rewards were never published, so they are
+- **Approximations are labeled.** Exact 2014 draft weights were never published, so they are
   tunable constants.
 - **No Blizzard assets in the repository.** Card art is hotlinked from the Hearthstone Wiki (CC BY-NC-SA)
   with attribution.

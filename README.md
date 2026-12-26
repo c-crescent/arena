@@ -28,7 +28,7 @@ Progress saves in the browser. `npm run sim` plays headless runs.
 data/        card data, committed
 src/engine/  deterministic, seedable rules engine
 src/ai/      opponent and its experiment switches
-src/draft/   Arena offers, rewards and the run
+src/draft/   Arena offers and the run
 src/sim/     headless games and the tune harness
 src/web/     browser game
 test/        unit tests (npm test)

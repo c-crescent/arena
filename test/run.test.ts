@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REWARD_TIERS, rollRewards } from '../src/draft/rewards';
 import { chooseClass, HUMAN, newRun, nextMatch, opponentSkill, pickCard, recordResult, type RunState } from '../src/draft/run';
-import { cardDef } from '../src/engine/data';
 import { simulateRun, winDistribution } from '../src/sim/run';
 import { PLAYABLE_CLASSES } from '../src/engine/data';
 
@@ -43,12 +41,11 @@ describe('draft phase', () => {
 });
 
 describe('run record', () => {
-  it('ends at 12 wins with top rewards', () => {
+  it('ends at 12 wins', () => {
     const run = play(drafted(), Array(11).fill(HUMAN));
     expect(run.phase).toBe('PLAY');
     const done = recordResult(run, HUMAN);
     expect(done.phase).toBe('DONE');
-    expect(done.rewards).toHaveLength(5);
     expect(() => recordResult(done, HUMAN)).toThrow();
   });
 
@@ -68,20 +65,6 @@ describe('run record', () => {
   it('scales opponents from unskilled at 0 wins to full skill at 11', () => {
     expect(opponentSkill(0)).toBe(0);
     expect(opponentSkill(11)).toBe(1);
-  });
-});
-
-describe('rewards', () => {
-  it('always includes a pack and the published number of rewards', () => {
-    const sizes = [2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5];
-    expect(REWARD_TIERS).toHaveLength(13);
-    const rng = { rngState: 1 };
-    for (let wins = 0; wins <= 12; wins++) for (let i = 0; i < 100; i++) {
-      const rewards = rollRewards(rng, wins);
-      expect(rewards).toHaveLength(sizes[wins]);
-      expect(rewards[0]).toEqual({ type: 'pack' });
-      for (const r of rewards) if (r.type === 'card') expect(cardDef(r.cardId).collectible).toBe(true);
-    }
   });
 });
 

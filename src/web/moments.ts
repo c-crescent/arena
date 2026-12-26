@@ -324,3 +324,42 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
   await stage(stamp + 150 - landed - (won ? 180 : 250), () => { const at = small(fresh); if (at) puff(at, 18, won ? GOLD : BLOOD, { speed: 150, r: 3 }); });
   await stage(130, nothing);
 }
+
+// The end of a run: the laurel grows leaf by leaf, the wins are stamped into it, and fireworks go up, more of them for more wins.
+export async function celebrate(box: HTMLElement, wins: number): Promise<void> {
+  if (quiet()) { box.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
+  const pace = tempo.pace;
+  const show = (el: Element | null, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') => { el?.animate(frames, { duration: duration * pace, delay: delay * pace, easing, fill: 'backwards' }); };
+  const find = (selector: string) => box.querySelector<HTMLElement>(selector);
+  const at = spotOf(find('.laurel'))!;
+  for (const branch of box.querySelectorAll('.laurel svg > g')) branch.querySelectorAll('path:not(.star)').forEach((leaf, i) => show(leaf, [{ scale: 0 }, { scale: 1.3, offset: 0.6 }, { scale: 1 }], 260, 80 + i * 24));
+  show(find('.laurel p'), [{ opacity: 0, scale: 3 }, { opacity: 1, scale: 0.9, offset: 0.6 }, { opacity: 1, scale: 1 }], 300, 560, 'ease-in');
+  show(find('.star'), [{ scale: 0, rotate: '-180deg' }, { scale: 1.5, rotate: '0deg', offset: 0.7 }, { scale: 1, rotate: '0deg' }], 420, 700);
+  show(find('.rays'), [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1 }], 500, 740);
+  show(find('h1'), [{ opacity: 0, scale: 1.8 }, { opacity: 1, scale: 0.95, offset: 0.6 }, { opacity: 1, scale: 1 }], 320, 760, 'ease-in');
+  // Hidden rather than clear, so that an early tap cannot press the button.
+  [find('.score'), find('.btn')].forEach((el, i) => show(el, [{ opacity: 0, visibility: 'hidden', transform: 'translateY(8px)' }, { opacity: 1, visibility: 'visible', transform: 'none' }], 220, 1000 + i * 80));
+  const wait = async (ms: number) => { await run(ms, nothing); return box.isConnected; };
+  if (!await wait(740)) return;
+  void glow(at, at.w * 2.4, GOLD, 520);
+  void ripple(at, at.w * 2.2, 520);
+  puff(at, 60, GOLD, { speed: 420, pull: 260, life: 1 });
+  const room = box.getBoundingClientRect();
+  const skies = [GOLD, FIRE, STORM, LEAVES, COLORS.arcane];
+  for (let i = 0; i < 4 + wins; i++) {
+    if (!await wait(random(130, 260))) return;
+    // To the left and right in turn, clear of the words.
+    const x = i % 2 ? random(0.76, 1) : random(0, 0.24);
+    firework({ x: room.left + room.width * x, y: room.top + room.height * random(0.12, 0.7), w: at.w }, skies[i % skies.length]);
+  }
+}
+
+function firework(at: Spot, colors: Colors): void {
+  const size = Math.min(1, at.w / 180);
+  void glow(at, 70 * size, colors, 260);
+  scatter(54, (i) => {
+    const a = (i / 54) * Math.PI * 2;
+    const v = (i % 3 ? random(180, 215) : random(70, 110)) * size;
+    return { x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, pull: 130, r: random(2, 4) * Math.max(0.7, size), life: random(0.7, 1.2), color: pick(colors) };
+  });
+}

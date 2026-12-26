@@ -89,12 +89,14 @@ button.pick:hover { transform: translateY(-6px); }
   .picking:has(.tip) .summary, .picking:has(.tip) .curve { --bar: 48px; }
 }
 
-.progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: calc(var(--title) + var(--gap) + var(--pick) * 324 / 235); } /* as tall as a title and picks */
+.progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --tall: calc(var(--title, 40px) + var(--gap, 24px) + var(--pick, 200px) * 324 / 235); --laurel: calc(var(--tall) - var(--rest)); min-height: var(--tall); } /* as tall as a title and picks */
 .marks { display: flex; flex-direction: column; align-items: center; gap: 14px; } .score { font-size: 20px; color: var(--text) !important; }
 .pips { display: flex; gap: 7px; } .pips i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
 .pips .win.on { background: radial-gradient(circle at 35% 30%, #fff6c8, #f0b53a); border-color: #ffe27a; } .pips .loss { border-radius: 3px; } .pips .loss.on { border-color: #e2452f; background: linear-gradient(45deg, #0000 42%, #ff6a50 42% 58%, #0000 58%), linear-gradient(-45deg, #3a0d08 42%, #ff6a50 42% 58%, #3a0d08 58%); }
-.rewards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.rewards li { min-width: 104px; padding: 14px 16px; background: linear-gradient(#3b2d1c, #241a10); border: 1px solid var(--gold); border-radius: 12px; box-shadow: inset 0 1px #ffffff1f, 0 6px 14px #0007; } .rewards b { display: block; color: var(--gold); font-size: 24px; line-height: 1.2; } .rewards .dust b { color: #9fd0ff; } .rewards li span { color: var(--muted); font-size: 14px; }
+.done { --rest: 176px; align-self: stretch; } .done h1 { font-size: clamp(32px, 5vw, 48px); color: #ffd45a; -webkit-text-stroke: 6px #3a1f04; paint-order: stroke fill; } .done > :not(.laurel) { position: relative; z-index: 1; }
+.laurel { position: relative; isolation: isolate; width: calc(var(--laurel) * 200 / 184); height: var(--laurel); } .laurel svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#leaf); stroke: #5c3608; stroke-width: 1; filter: drop-shadow(0 3px 5px #000a); } .laurel .star { fill: #ffe27a; }
+.laurel p { position: absolute; inset: 0 0 4%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffe9ae; text-shadow: 0 2px 6px #000; } .laurel b { font-size: calc(var(--laurel) * .36); line-height: .95; } .laurel span { font-size: max(13px, var(--laurel) * .1); line-height: 1.1; }
+.laurel .rays { z-index: -1; inset: calc(var(--laurel) * -.7); }
 
 .match { --log: 270px; position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
 .table { position: relative; display: flex; flex-direction: column; height: 100%; padding: 8px 12px 0; }
@@ -182,7 +184,8 @@ button.pick:hover { transform: translateY(-6px); }
 /* The table loses its colour when a match is lost. */
 .match.lost .table { filter: grayscale(.85) brightness(.75); } .match.tie .table { filter: grayscale(.4) brightness(.8); }
 .result > * { position: relative; } .result h1 { -webkit-text-stroke: 8px #3a1f04; paint-order: stroke fill; line-height: 1; } .result.won h1 { color: #ffd45a; } .result.lost h1 { -webkit-text-stroke-color: #2a0806; } .result.tie h1 { color: #e4dccb; -webkit-text-stroke-color: #241d14; }
-.result > .rays { position: absolute; left: 50%; top: 34%; width: 130vh; height: 130vh; margin: -65vh; pointer-events: none; background: repeating-conic-gradient(#ffd45a40 0 9deg, #0000 13deg 21deg, #ffd45a40 24deg); mask: radial-gradient(closest-side, #000 10%, #0000 85%); animation: spin 40s linear infinite; } @keyframes spin { to { rotate: 360deg; } } @media (prefers-reduced-motion: reduce) { .result > .rays { animation: none; } }
+.result > .rays { position: absolute; left: 50%; top: 34%; width: 130vh; height: 130vh; margin: -65vh; }
+.rays { position: absolute; pointer-events: none; background: repeating-conic-gradient(#ffd45a40 0 9deg, #0000 13deg 21deg, #ffd45a40 24deg); mask: radial-gradient(closest-side, #000 10%, #0000 85%); animation: spin 40s linear infinite; } @keyframes spin { to { rotate: 360deg; } } @media (prefers-reduced-motion: reduce) { .rays { animation: none; } }
 .modal.result { overflow: hidden; }
 .result { gap: 14px; } .result h1 { font-size: clamp(40px, 9vh, 64px); } .result.lost h1 { color: #ff9c86; } .result.lost .portrait { filter: grayscale(.8) brightness(.7); } .result { --p: clamp(90px, 20vh, 170px); } .result .btn { margin-top: 8px; }
 .choice { width: 220px; min-height: 130px; padding: 18px; background: var(--panel2); border: 2px solid var(--gold); border-radius: 12px; font-size: 18px; } .choice:hover { background: #42331f; }
@@ -283,7 +286,7 @@ button.pick:hover { transform: translateY(-6px); }
   .curve, .summary { --bar: 26px; } .curve { width: min(100%, 250px); }
   .mulligan { flex-wrap: nowrap; } .mulligan .pick { --w: min(16vw, (100dvh - 170px) * .72); }
   .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 34px; }
-  .rewards li { padding: 6px 12px; min-width: 84px; } .rewards b { font-size: 19px; } .pips i { width: 15px; height: 15px; }
+  .done { --rest: 118px; } .done h1 { font-size: clamp(26px, 4.4vw, 38px); line-height: 1; } .done .score { font-size: 16px; } .pips i { width: 15px; height: 15px; }
   .result { gap: 6px; --p: 74px; } .result .btn { padding-block: 7px; }
 }
 /* Upright phones are not supported. The size is also in main.ts, which holds the match still meanwhile. */

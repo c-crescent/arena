@@ -14,7 +14,7 @@ const TIP_TEXT: Record<Tip, { title: string; lines: string[] }> = {
     touch('Press and hold a card to read it. A tap picks it.', 'A click picks the card.'),
   ] },
   record: { title: 'Your run', lines: [
-    'Opponents draft better decks as you win. Your 12th win or 3rd loss ends the run, and more wins earn better rewards.',
+    'Opponents draft better decks as you win. Your 12th win or 3rd loss ends the run.',
     'The run saves in this browser, so you can stop at any time.',
   ] },
   match: { title: 'Your first turn', lines: [
@@ -41,7 +41,7 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     ${inMatch ? '<p class="note">The match is paused.</p>' : ''}
     ${speedChoice('Your animation speed', 'my-speed', Object.keys(SPEEDS), settings.mySpeed)}
     ${speedChoice('Opponent speed', 'speed', Object.keys(SPEEDS), settings.speed)}
-    <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. More wins earn better rewards. Your run saves in this browser, even in the middle of a match.</p></section>
+    <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>
       <li>Drag a spell that needs a target onto that target. Drag anything else onto the board.</li>

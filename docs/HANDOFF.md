@@ -36,7 +36,6 @@ Work happens on `main`. Every push to `main` runs all tests and deploys the live
 | `src/draft/cardPool.ts` | Neutral + class pool (380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/drafter.ts` | `rateCard` heuristic, `choosePick(rng, offer, skill)`, `draftDeck`. Skill = chance of taking the best-rated card. |
-| `src/draft/rewards.ts` | 0-12 win reward table and `rollRewards`. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and `randomPolicy`, used by tests and `npm run sim`. |
 | `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
@@ -132,7 +131,6 @@ Decisions:
 - Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Per-card tests exist only for a subset; most coverage is via random-game stress.
-- 2014 rewards are unpublished; the table is from Dec 2018, with uniform odds where unknown.
 - The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 
 ## Project taste (requirements, not suggestions)
