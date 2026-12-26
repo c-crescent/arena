@@ -9,17 +9,23 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import { applyBeat, toBeats, type Beat, type Hit } from './playback';
-import { cardFace, FOE, ME, render, type View } from './render';
+import { cardFace, currentTip, FOE, ME, render, type View } from './render';
+import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
 import { narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
+const SETTINGS_KEY = 'classic-arena:settings';
 const AI_DELAY = 500;
 const app = document.getElementById('app')!;
 const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false };
+function loadSettings(): Settings {
+  try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
+}
+
+const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, menu: false, settings: loadSettings() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -42,9 +48,12 @@ function load(): void {
 function draw(): void {
   const focused = document.activeElement instanceof HTMLElement && app.contains(document.activeElement) ? document.activeElement.dataset : null;
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
+  const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
   const list = app.querySelector('.deck ul');
   if (list) list.scrollTop = scroll;
+  const menu = app.querySelector('.menu-panel');
+  if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
   if (focused?.act) app.querySelector<HTMLElement>(`[data-act="${focused.act}"][data-arg="${focused.arg ?? ''}"]`)?.focus({ preventScroll: true });
 }
@@ -60,13 +69,21 @@ function hint(text: string): void {
 let rushing = false;
 let rush: (() => void) | null = null;
 let queued: [string, string] | null = null;
-function pause(ms: number): Promise<void> {
-  if (rushing || ms <= 0) return Promise.resolve();
-  return new Promise((r) => { rush = r; setTimeout(r, ms); });
+let pace = 1;
+async function pause(ms: number): Promise<void> {
+  if (rushing || ms <= 0) return;
+  await new Promise<void>((r) => { rush = r; setTimeout(r, ms * pace); });
+  await menuClosed();
+}
+
+// The match holds still while the help is open.
+let resume: (() => void) | null = null;
+async function menuClosed(): Promise<void> {
+  while (v.menu) await new Promise<void>((r) => { resume = r; });
 }
 
 function move(el: Element | null | undefined, frames: Keyframe[], duration: number): void {
-  if (el && !still.matches && !rushing) el.animate(frames, { duration, easing: 'ease-out', fill: 'backwards' });
+  if (el && !still.matches && !rushing) el.animate(frames, { duration: duration * Math.min(1, pace), easing: 'ease-out', fill: 'backwards' });
 }
 
 function floats(hits: Hit[]): void {
@@ -175,6 +192,9 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
 async function perform(action: Action): Promise<boolean> {
   const before = v.game!;
   rushing = false;
+  pace = action.player === FOE ? SPEEDS[v.settings.speed] : 1;
+  const tip = currentTip(v);
+  if (tip && action.player === ME) markSeen(tip);
   v.sel = null;
   v.hint = '';
   const result = apply(before, action);
@@ -201,7 +221,8 @@ async function opponentTurn(): Promise<void> {
   while (v.game?.phase === 'PLAY' && v.game.active === FOE) {
     const seen = v.game;
     v.busy = true;
-    await wait(AI_DELAY);
+    await wait(AI_DELAY * SPEEDS[v.settings.speed]);
+    await menuClosed();
     if (v.game !== seen) return;
     queued = null;
     if (!await perform(defaultPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }))) return;
@@ -271,6 +292,37 @@ function finish(winner: 0 | 1 | null): void {
   fx.replaceChildren();
 }
 
+function saveSettings(): void {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(v.settings)); } catch { /* storage unavailable: keep them for this visit */ }
+}
+
+function markSeen(tip: Tip): void {
+  if (!v.settings.seen.includes(tip)) v.settings.seen.push(tip);
+  saveSettings();
+}
+
+function toggleMenu(): void {
+  v.menu = !v.menu;
+  draw();
+  app.querySelector<HTMLElement>(v.menu ? '.menu [data-act="menu"]' : '.menu-button')?.focus({ preventScroll: true });
+  if (!v.menu) resume?.();
+}
+
+// Buttons that change the page around the game, never the run itself.
+function clickPage(name: string, arg: string): boolean {
+  if (name === 'log') toggleLog();
+  else if (name === 'menu') toggleMenu();
+  else {
+    if (name === 'speed') v.settings.speed = arg as Speed;
+    else if (name === 'tips-again') v.settings.seen = [];
+    else if (name === 'tip') markSeen(arg as Tip);
+    else return false;
+    saveSettings();
+    draw();
+  }
+  return true;
+}
+
 function toggleLog(): void {
   v.logOpen = !v.logOpen;
   draw();
@@ -279,7 +331,7 @@ function toggleLog(): void {
 
 function click(name: string, arg: string): void {
   v.peek = null;
-  if (name === 'log') { toggleLog(); return; }
+  if (clickPage(name, arg)) return;
   if (name === 'new-run') v.run = newRun(crypto.randomUUID());
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
@@ -439,6 +491,7 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && v.menu) { toggleMenu(); return; }
   if (e.key !== 'Escape' || !v.game) return;
   if (v.dragging) { cancelDrag(); return; }
   if (v.sel) { v.sel = null; draw(); } else if (v.logOpen) toggleLog();

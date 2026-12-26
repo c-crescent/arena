@@ -12,6 +12,9 @@ Notable changes to Classic Arena, newest first. The format follows
   towards its point shows what you and the opponent are aiming at.
 - On touch screens, tapping a card in your hand shows it large. This works for cards you can't play and
   during the opponent's turn.
+- Short tips explain the run, the draft and your first turn, once each. The ? button on every screen opens
+  help and settings, and pauses the opponent meanwhile.
+- Opponent speed: slow, normal or fast. It is remembered separately from your run.
 - Actions play out step by step: the card, an arrow to its target, any secret, damage, deaths and draws.
   The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
 - The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret

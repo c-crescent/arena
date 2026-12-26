@@ -7,6 +7,8 @@ const YETI = 'VAN_CS2_182';
 const FIREBALL = 'VAN_CS2_029';
 const RAPTOR = 'VAN_CS2_172';
 const ARCHER = 'VAN_CS2_189';
+// The opponent holds only a Fireball, and it wins.
+const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } };
 const errors: string[] = [];
 
 // A fixed run id makes every draft and match the same. Card art is blocked so tests never wait on the wiki.
@@ -15,6 +17,9 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/hearthstone\.wiki\.gg/, (route) => route.abort());
   await page.addInitScript(() => { crypto.randomUUID = () => '00000000-0000-4000-8000-000000000002'; });
+  await page.addInitScript(() => {
+    localStorage['classic-arena:settings'] ??= JSON.stringify({ speed: 'normal', seen: ['class', 'draft', 'record', 'match'] });
+  });
   await page.goto('/');
 });
 test.afterEach(() => { expect(errors).toEqual([]); });
@@ -47,7 +52,7 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
   await page.evaluate(({ key, hand, minions, mana, yeti, extra }) => {
     const saved = JSON.parse(localStorage.getItem(key)!);
     const [me, foe] = saved.game.players;
-    saved.game.active = 0;
+    Object.assign(saved.game, { active: 0, phase: 'PLAY', winner: null });
     me.hand = hand.map((cardId, i) => ({ ...me.hand[0], cardId, iid: 9000 + i }));
     me.mana = me.maxMana = mana;
     const minion = {
@@ -104,11 +109,11 @@ async function layoutProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
     const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    for (const el of all('.hand-card .face, .hero, .power, .weapon, .minion, .slot, .end-turn, .log-toggle')) {
+    for (const el of all('.hand-card .face, .hero, .power, .weapon, .minion, .slot, .end-turn, .log-toggle, .menu-button')) {
       const r = el.getBoundingClientRect();
       const name = `${el.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`off screen: ${name}`);
-      for (const b of all('.end-turn, .log-toggle')) if (el !== b && hit(r, b.getBoundingClientRect())) problems.push(`touches ${b.className}: ${name}`);
+      for (const b of all('.end-turn, .log-toggle, .menu-button')) if (el !== b && hit(r, b.getBoundingClientRect())) problems.push(`touches ${b.className}: ${name}`);
     }
     for (const card of all('.hand-card:not(.selected) .face')) for (const other of all('.hero, .power, .weapon, .minion')) {
       if (hit(card.getBoundingClientRect(), other.getBoundingClientRect())) problems.push(`card covers ${other.className}`);
@@ -314,7 +319,7 @@ test('a minion without full art falls back to its card picture', async ({ page }
 
 test('the opponent\'s spell is shown, aimed and logged', async ({ page }) => {
   await quickMatch(page);
-  await setUp(page, [YETI], 0, 10, { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } });
+  await setUp(page, [YETI], 0, 10, LETHAL);
   await page.locator('.end-turn').click();
   await expect(page.locator('.reveal')).toContainText('Opponent plays');
   await expect(page.locator('.reveal')).toContainText('Fireball');
@@ -348,4 +353,99 @@ test('clicking ahead skips my own animations without losing the click', async ({
     await page.evaluate(() => document.querySelector<HTMLElement>('.hero-row.foe .hero')!.click());
   }
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('18');
+});
+
+test('first-run tips appear once each, where they are needed', async ({ page }) => {
+  await page.evaluate(() => { localStorage['classic-arena:settings'] = '{}'; });
+  await page.reload();
+  const tip = page.locator('.tip');
+  const inView = async () => {
+    const b = (await tip.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  };
+  await page.locator('[data-act="new-run"]').click();
+  await expect(tip).toContainText('12 wins or 3 losses');
+  await inView();
+  await tip.locator('button').click();
+  await expect(tip).toHaveCount(0);
+  await page.locator('[data-act="class"]').first().click();
+  await expect(tip).toContainText('Take one card');
+  await inView();
+  await tip.locator('button').click();
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) document.querySelector<HTMLElement>('[data-act="pick"]')!.click(); });
+  await expect(tip).toContainText('3rd loss');
+  await page.reload();
+  await tip.locator('button').click();
+  await page.locator('[data-act="fight"]').click();
+  await page.locator('[data-act="mulligan"]').click();
+  await setUp(page, [YETI], 0);
+  await expect(tip).toContainText('Drag a card onto the board');
+  await inView();
+  const b = (await tip.boundingBox())!;
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  expect(b.y + b.height).toBeLessThanOrEqual((await page.locator('.hand').boundingBox())!.y);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+  await expect(tip).toHaveCount(0);
+});
+
+test('help opens everywhere, fits the screen and closes with Escape', async ({ page }) => {
+  const menu = page.locator('.menu-panel');
+  const check = async () => {
+    await page.locator('.menu-button').click();
+    await expect(menu).toContainText('Opponent speed');
+    const b = (await menu.boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await expect(page.locator('.menu [data-act="menu"]')).toBeFocused();
+    await menu.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect(page.locator('.menu [data-act="menu"]')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator('.menu-button')).toBeFocused();
+  };
+  await check();
+  await page.locator('[data-act="new-run"]').click();
+  await check();
+  await page.locator('[data-act="class"]').first().click();
+  await check();
+  await page.evaluate(() => {
+    for (let i = 0; i < 30; i++) document.querySelector<HTMLElement>('[data-act="pick"]')!.click();
+    document.querySelector<HTMLElement>('[data-act="fight"]')!.click();
+  });
+  await check();
+});
+
+test('the opponent waits while help is open', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, LETHAL);
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.reveal')).toBeVisible();
+  await page.locator('.menu-button').click();
+  await expect(page.locator('.menu-panel')).toContainText('paused');
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.result')).toHaveCount(0);
+  await page.locator('.menu [data-act="menu"]').click();
+  await expect(page.locator('.result')).toContainText('Defeat');
+});
+
+test('opponent speed is remembered and changes the pace', async ({ page }) => {
+  await quickMatch(page);
+  const time = async (speed: string) => {
+    await setUp(page, [YETI], 0, 10, LETHAL);
+    await page.locator('.menu-button').click();
+    await page.locator(`[data-act="speed"][data-arg="${speed}"]`).click();
+    await expect(page.locator(`[data-arg="${speed}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    const start = Date.now();
+    await page.locator('.end-turn').click();
+    await expect(page.locator('.result')).toBeVisible({ timeout: 10_000 });
+    return Date.now() - start;
+  };
+  const fast = await time('fast');
+  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).speed)).toBe('fast');
+  const slow = await time('slow');
+  expect(slow).toBeGreaterThan(fast * 1.6);
 });

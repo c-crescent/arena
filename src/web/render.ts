@@ -7,6 +7,8 @@ import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, artImg, boardArt, cardUrl, heroUrl } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
+import { menuHtml, tipHtml } from './help';
+import type { Settings, Tip } from './settings';
 import { cardName, cardTextHtml, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
 export interface View {
@@ -21,6 +23,8 @@ export interface View {
   reveal: { cardId: string | null; label: string } | null;
   hint: string;
   busy: boolean;
+  menu: boolean;
+  settings: Settings;
 }
 
 export const ME: PlayerId = 0;
@@ -66,17 +70,17 @@ function portrait(cls: CardClass, heroPowerId?: string): string {
 function startScreen(): string {
   return `<main class="screen start"><h1>Classic Arena</h1>
     <p>Draft 30 cards from the June 2014 card pool, then fight until you reach 12 wins or 3 losses.</p>
-    ${button('new-run', 'Enter the Arena', 'primary')}</main>`;
+    ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'open')}</main>`;
 }
 
-function classScreen(run: RunState): string {
-  return `<main class="screen"><h1>Choose your hero</h1><div class="offer">
+function classScreen(run: RunState, tip: string): string {
+  return `<main class="screen"><h1>Choose your hero</h1>${tip}<div class="offer">
     ${run.classOffer.map((c) => `<button class="hero-pick" data-act="class" data-arg="${c}">${portrait(c)}<strong>${HERO_NAMES[c]}</strong><span>${className(c)}</span></button>`).join('')}
     </div></main>`;
 }
 
-function draftScreen(run: RunState): string {
-  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1><div class="offer cards">
+function draftScreen(run: RunState, tip: string): string {
+  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards">
     ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" aria-label="${cardName(id)}">${cardFace(id)}</button>`).join('')}
     </div></section>${deckList(run.deck)}</main>`;
 }
@@ -87,7 +91,7 @@ function rewardHtml(r: Reward): string {
   return `<li><b>${r.amount}</b> ${r.type === 'gold' ? 'gold' : 'arcane dust'}</li>`;
 }
 
-function runScreen(run: RunState): string {
+function runScreen(run: RunState, tip: string): string {
   const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''}"></i>`).join('');
   const done = run.phase === 'DONE';
   return `<main class="screen with-deck"><section class="record">
@@ -97,7 +101,7 @@ function runScreen(run: RunState): string {
     <div class="pips">${pips(run.wins, MAX_WINS, 'win')}</div><div class="pips">${pips(run.losses, MAX_LOSSES, 'loss')}</div>
     ${done
       ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
-      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}`}
+      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
     </section>${deckList(run.deck)}</main>`;
 }
 
@@ -245,15 +249,31 @@ function matchScreen(v: View): string {
       <div class="prompt" aria-live="polite">${promptBar(v, step)}</div>
       <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
     ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}${reader(v, step)}
-    ${v.reveal ? revealHtml(v.reveal) : ''}</section>
+    ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
     ${step ? choiceModal(v, step) : ''}
     ${over ? `<div class="modal result"><h1>${result[0]}</h1><p>${result[1]}</p>${button('finish', 'Continue', 'primary')}</div>` : ''}</main>`;
 }
 
-export function render(v: View): string {
+function screen(v: View): string {
   if (v.game) return v.game.phase === 'MULLIGAN' ? mulliganScreen(v) : matchScreen(v);
   if (!v.run) return startScreen();
-  if (v.run.phase === 'CLASS') return classScreen(v.run);
-  if (v.run.phase === 'DRAFT') return draftScreen(v.run);
-  return runScreen(v.run);
+  if (v.run.phase === 'CLASS') return classScreen(v.run, tip(v));
+  if (v.run.phase === 'DRAFT') return draftScreen(v.run, tip(v));
+  return runScreen(v.run, tip(v));
+}
+
+export function currentTip(v: View): Tip | null {
+  const here = v.game ? (v.game.phase === 'PLAY' && v.game.active === ME && !v.busy && !v.sel ? 'match' : null)
+    : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
+  return here && !v.settings.seen.includes(here) ? here : null;
+}
+
+function tip(v: View): string {
+  const t = currentTip(v);
+  return t ? tipHtml(t) : '';
+}
+
+export function render(v: View): string {
+  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}
+    <button class="btn menu-button" data-act="menu" data-arg="open" aria-label="Help and settings">?</button></div>${v.menu ? menuHtml(v.settings, v.game?.phase === 'PLAY') : ''}`;
 }

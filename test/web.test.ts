@@ -5,6 +5,7 @@ import { powerTargets } from '../src/engine/resolve';
 import { arrowPath, arrowSvg } from '../src/web/arrow';
 import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
+import { parseSettings } from '../src/web/settings';
 import { choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
@@ -156,5 +157,13 @@ describe('targeting arrow', () => {
     expect(arrowPath(5, 5, 5, 5)).toBe('');
     expect(arrowSvg(50, 50, 50, 50, 40)).not.toContain('NaN');
     expect(arrowSvg(50, 50, 60, 50, 40)).not.toContain('NaN');
+  });
+});
+
+describe('settings', () => {
+  it('falls back to defaults for missing or damaged values', () => {
+    const fresh = { speed: 'normal', seen: [] };
+    for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
+    expect(parseSettings('{"speed":"fast","seen":["draft","gone"]}')).toEqual({ speed: 'fast', seen: ['draft'] });
   });
 });
