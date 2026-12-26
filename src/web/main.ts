@@ -13,11 +13,12 @@ import {
   settleMark, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, splits } from './looks';
+import { arriveInLight, banner, callDown, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
-import { burn, burst, clang, dropHold, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
-import { cardBack, cardFace, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, type View } from './render';
+import { burn, burst, CARD, clang, dropHold, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
+import { cardBack, cardFace, COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, resultKind, type View } from './render';
 import { MY_SPEEDS, parseSettings, SPEEDS, type MySpeed, type Settings, type Speed, type Tip } from './settings';
-import { narrate, type LogLine } from './text';
+import { className, narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
 const SETTINGS_KEY = 'classic-arena:settings';
@@ -53,7 +54,7 @@ function load(): void {
 
 // Cards and minions slide to their new places instead of jumping there.
 function places(): Map<string, DOMRect> {
-  return new Map([...app.querySelectorAll<HTMLElement>('.table .minion[data-key], .table .hand-card, .table .hero')].filter((el) => el.style.visibility !== 'hidden').map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
+  return new Map([...app.querySelectorAll<HTMLElement>('.table .minion[data-key], .table .hand-card, .table .hero, .opening .pick')].filter((el) => el.style.visibility !== 'hidden').map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
 }
 let blow: Blow | null = null;
 let lunging = false;
@@ -68,6 +69,51 @@ function slide(before: Map<string, DOMRect>): void {
   else el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 260 * Math.min(1, tempo.pace), easing: 'ease-out' });
 }
 
+// What the table shows, to animate what changed since the last redraw: turns, mana and hero powers.
+interface Side { mana: number; max: number; locked: number; owed: number; used: boolean; power: string; }
+interface Table { active: number; idle: boolean; end: string; sides: { side: Side; power: string }[]; atk: string[]; }
+let table: Table | null = null;
+let firing: number | null = null;
+// Only the face of the button turns over, so the button itself can always be clicked.
+const endTurn = () => app.querySelector<HTMLElement>('.end-turn .lid');
+function watchTable(): void {
+  if (firing !== null) keyEl(`p:${firing}`)?.classList.remove('used');
+  const g = v.game?.phase === 'PLAY' ? v.game : null;
+  const old = table;
+  table = g && {
+    active: g.active, idle: endTurn()!.classList.contains('idle'), end: endTurn()!.outerHTML,
+    sides: g.players.map((pl, p) => ({ side: { mana: pl.mana, max: pl.maxMana, locked: pl.overloadLocked, owed: pl.overloadPending, used: pl.heroPowerUsed && firing !== p, power: pl.heroPowerId }, power: inert(keyEl(`p:${p}`)!.outerHTML) })),
+    atk: g.players.map((_, p) => keyEl(`h:${p}`)?.querySelector('b.atk')?.textContent ?? ''),
+  };
+  if (!old || !table || tempo.calm || tempo.rushing) return;
+  const turned = old.active !== table.active;
+  if (turned || (table.idle && !old.idle)) turnAround(old.end, endTurn, 'X');
+  table.sides.forEach(({ side: now }, p) => {
+    const { side: was, power } = old.sides[p];
+    const row = `.hero-row.${p === ME ? 'mine' : 'foe'}`;
+    const find = (selector: string) => () => app.querySelector<HTMLElement>(`${row} ${selector}`);
+    const gem = (i: number) => find(`.mana i:nth-of-type(${i + 1})`)();
+    const count = find('.mana span');
+    if (turned && table!.active === p) {
+      refill(gem, 0, now.mana, count);
+      if (now.locked) lock(gem, now.max - now.locked, now.max);
+    } else if (now.mana > was.mana) refill(gem, was.mana, now.mana, count);
+    else if (now.mana < was.mana) spend(gem, was.mana, now.mana, count);
+    if (now.owed > was.owed) owe(find('.overload'));
+    if (now.used !== was.used && now.power === was.power) {
+      const el = () => keyEl(`p:${p}`);
+      turnAround(power, el, 'Y');
+      if (!now.used) powerBack(spotOf(el())!);
+    }
+    if (Number(table!.atk[p]) > Number(old.atk[p])) pop(find('.hero b.atk'));
+  });
+}
+function turnAround(old: string, find: () => HTMLElement | null, axis: 'X' | 'Y'): void {
+  const el = find();
+  const at = spotOf(el);
+  if (at) flip(old, at, el!.offsetHeight, find, axis);
+}
+
 function draw(): void {
   const before = tempo.calm || tempo.rushing ? null : places();
   const focused = document.activeElement instanceof HTMLElement && app.contains(document.activeElement) ? document.activeElement.dataset : null;
@@ -78,6 +124,7 @@ function draw(): void {
   hideArriving();
   if (before) slide(before);
   resumeMotions();
+  watchTable();
   lunging = false;
   if (!v.dragging && !placed()) carried.remove();
   const list = app.querySelector('.deck ul');
@@ -307,12 +354,25 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
   const cast = action.type === 'PLAY' ? shownCard : null;
   const chosen = (key: string) => cast !== null && (cardDef(cast).type === 'SPELL' || ('target' in action && action.target?.kind === 'minion' && key === `m:${action.target.iid}`));
   const spots = new Map(found.map((c) => [c.key, spotOf(keyEl(c.key))]));
+  const armed = shown.players.flatMap(({ weapon: a }, p) => {
+    const b = after.players[p].weapon;
+    return a && b && a.cardId === b.cardId && (b.attack > a.attack || b.durability > a.durability) ? [{ key: `w:${p}`, atk: b.attack > a.attack, hp: b.durability > a.durability }] : [];
+  });
+  for (const w of armed) {
+    if (cast === 'VAN_CS2_074') await coat(find(w.key), castAt);
+    else if (cast === 'VAN_EX1_409') await hammer(find(w.key));
+  }
   await Promise.all(found.map((c) => {
     const at = spots.get(c.key);
     return !at ? undefined : c.silenced ? closeRing(at) : c.raised && chosen(c.key) ? gather(at) : undefined;
   }));
   if (v.game !== shown) return;
   apply();
+  for (const w of armed) {
+    if (cast !== 'VAN_CS2_074' && cast !== 'VAN_EX1_409') clang(keyEl(w.key));
+    if (w.atk) pop(find(w.key, 'b.atk'));
+    if (w.hp) pop(find(w.key, 'b.hp'));
+  }
   for (const c of found) {
     const at = spots.get(c.key);
     if (tempo.calm) { if (at) fadeIn(find(c.key)); continue; }
@@ -365,10 +425,12 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
   switch (beat.kind) {
     case 'card': return showPlay(beat, step, slow);
     case 'power':
+      firing = tempo.calm ? null : beat.who; // it turns over once it is done
       step();
-      move(keyEl(`p:${beat.who}`), [{ scale: '1.25' }, { scale: '1' }], 350);
       if (beat.target && (slow || tempo.calm)) await aim(`p:${beat.who}`, beat.target, slow ? 600 : 200);
-      else await pause(slow ? 450 : 100);
+      else if (slow) await pause(300);
+      await usePower(shown.players[beat.who].heroPowerId, () => keyEl(`p:${beat.who}`), spotOf(keyEl(`h:${beat.who}`)?.querySelector('.portrait')), pileSpot('deck', beat.who));
+      await menuClosed();
       return;
     case 'aim':
       if (beat.battlecry && (slow || tempo.calm || !beat.strikes)) await aim(keyEl(beat.from) ? beat.from : `h:${beat.who}`, beat.to, slow ? 600 : 200);
@@ -453,10 +515,13 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const key = `m:${beat.iid}`;
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
+      const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
       if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => thump(keyEl(key), weight));
+      else if (power.startsWith('VAN_HERO_04')) void arrive(key, callDown(spotOf(keyEl(key))!)).then(() => arriveInLight(() => keyEl(key)));
+      else if (power.startsWith('VAN_HERO_02')) rootUp(() => keyEl(key));
       else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
       if (from?.spot) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
-      else await pause(slow ? 280 : 100);
+      else await pause(power || slow ? 280 : 100);
       return;
     }
     case 'draw': {
@@ -477,6 +542,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const key = `w:${beat.who}`;
       const el = keyEl(key);
       if (from && el) void arrive(key, equip(cardFace(beat.cardId), inert(el.outerHTML), from, () => spotOf(keyEl(key)))).then(() => clang(keyEl(key)));
+      else if (action.type === 'POWER') spinDagger(() => keyEl(key), spotOf(keyEl(`p:${beat.who}`)));
       else clang(el);
       await pause((slow ? 350 : 120) + (!from ? 0 : slow ? 100 : 220));
       return;
@@ -524,8 +590,136 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'changes': return showChanges(shown, after, action, step);
-    case 'turn': step();
+    case 'turn':
+      step();
+      if (beat.who === ME) void banner('Your turn', bannerSpot());
+      else lightUp(() => keyEl(`h:${FOE}`));
   }
+}
+
+// The middle of the board, or the enemy's half on a narrow screen, where the middle is needed for the buttons.
+function bannerSpot(): Spot {
+  const b = app.querySelector(innerWidth > 860 ? '.middle' : '.board.foe')!.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: (keyEl(`h:${ME}`)?.offsetWidth ?? 80) };
+}
+
+// Match start, result: a tap or key shows the end of it at once.
+let scene = false;
+async function play(live: () => boolean, parts: () => Promise<void>): Promise<void> {
+  scene = true;
+  await parts();
+  if (!live()) return;
+  scene = false;
+  tempo.rushing = false;
+  fx.classList.remove('front');
+  if (keyboard) keepFocus();
+}
+function clearTable(): void {
+  scene = false;
+  queued = null;
+  firing = null;
+  finishMotions();
+  arriving.clear();
+  fx.replaceChildren();
+  fx.classList.remove('front');
+}
+
+const faceSpot = (iid: number) => spotOf(keyEl(`o:${iid}`)?.querySelector('.face'));
+const heroSpot = (who: number) => spotOf(keyEl(`h:${who}`)?.querySelector('.portrait'));
+
+// The heroes clash, then the opening hand is dealt from the deck.
+function openMatch(): void {
+  const game = v.game!;
+  const hand = game.players[ME].hand.filter((h) => h.cardId !== COIN).map((h) => h.iid);
+  const live = () => v.game === game;
+  tempo.rushing = false;
+  tempo.pace = MY_SPEEDS[v.settings.mySpeed];
+  const reveal = (keys: string[]) => { for (const key of keys) { arriving.delete(key); keyEl(key)?.style.removeProperty('visibility'); } };
+  const hidden = ['opening', `h:${ME}`, `h:${FOE}`];
+  for (const key of [...hidden, ...hand.map((iid) => `o:${iid}`)]) arriving.add(key);
+  hideArriving();
+  const fighter = (who: number): Fighter => { const cls = game.players[who].heroClass; return { html: portrait(cls), name: className(cls), home: () => heroSpot(who) }; };
+  void play(live, async () => {
+    await clash(fighter(FOE), fighter(ME));
+    await menuClosed();
+    if (!live()) return;
+    reveal(hidden);
+    keyEl('opening')?.animate([{ opacity: 0 }, { opacity: 1 }], 200);
+    await Promise.all(hand.map(async (iid, i) => {
+      await run(i * 90, () => undefined);
+      const from = pileSpot('deck', ME);
+      const card = game.players[ME].hand.find((h) => h.iid === iid)!;
+      if (live() && from) await arrive(`o:${iid}`, fly(cardFace(card.cardId), cardBack(), from, () => faceSpot(iid), 420, { lift: innerHeight * 0.05 }));
+    }));
+  });
+}
+
+// Replaced cards go back into the deck and others come out, The Coin spins in, and all of them drop into the hand.
+async function takeHand(before: GameState, after: GameState, replace: number[]): Promise<GameState | null> {
+  const row = cloneState(before);
+  const mine = row.players[ME].hand;
+  const kept = mine.length - replace.length;
+  const taken = after.players[ME].hand.slice(0, mine.length);
+  const coin = mine.findIndex((h) => h.cardId === COIN);
+  const coins = coin < 0 ? [] : mine.splice(coin, 1);
+  const live = () => v.game === row;
+  scene = true;
+  v.game = row;
+  draw();
+  const deck = () => pileSpot('deck', ME);
+  const back = replace.map((i) => {
+    const { iid, cardId } = mine[i];
+    const from = faceSpot(iid);
+    arriving.add(`o:${iid}`);
+    return from && fly(cardBack(), cardFace(cardId), from, deck, 300);
+  });
+  hideArriving();
+  await Promise.all(back);
+  await menuClosed();
+  if (!live()) return null;
+  if (replace.length) move(app.querySelector(`[data-pile="deck-${ME}"]`), [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '6deg' }, { rotate: '0deg' }], 200);
+  arriving.clear();
+  v.mulligan = [];
+  replace.forEach((i, n) => { mine[i] = structuredClone(taken[kept + n]); arriving.add(`o:${mine[i].iid}`); });
+  draw();
+  await Promise.all(replace.map((i) => arrive(`o:${mine[i].iid}`, fly(cardFace(mine[i].cardId), cardBack(), deck()!, () => faceSpot(mine[i].iid), 340, { lift: innerHeight * 0.05 }))));
+  if (replace.length) await pause(280);
+  if (!live()) return null;
+  if (coins.length) {
+    mine.push(...coins);
+    arriving.add(`o:${coins[0].iid}`);
+    draw();
+    await arrive(`o:${coins[0].iid}`, spinIn(cardFace(COIN), () => faceSpot(coins[0].iid), CARD));
+    await pause(450);
+  }
+  await menuClosed();
+  if (!live()) return null;
+  const spots = mine.map((h) => ({ ...h, from: faceSpot(h.iid) }));
+  const shown = cloneState(before);
+  shown.phase = 'PLAY';
+  shown.players[ME].hand = structuredClone(taken);
+  v.game = shown;
+  for (const h of spots) arriving.add(`c:${h.iid}`);
+  draw();
+  await Promise.all(spots.map((h, i) => (h.from ? arrive(`c:${h.iid}`, run(i * 35, () => undefined).then(() => fly(cardFace(h.cardId), null, h.from!, () => handSpot(h.iid), 360))) : arrive(`c:${h.iid}`, Promise.resolve()))));
+  if (v.game !== shown) return null;
+  scene = false;
+  return shown;
+}
+
+// Whoever lost breaks apart before the result shows.
+async function endMatch(shown: GameState, after: GameState): Promise<void> {
+  scene = true;
+  const losers = after.winner === null ? [ME, FOE] : [after.winner === ME ? FOE : ME];
+  await Promise.all(losers.map(async (who) => {
+    const hero = keyEl(`h:${who}`);
+    const at = heroSpot(who);
+    const hide = () => { arriving.add(`h:${who}`); hideArriving(); };
+    if (hero && at) await fall(hero, hero.querySelector('.portrait')!.outerHTML, at, who === ME, hide);
+  }));
+  await menuClosed();
+  if (v.game === shown) return;
+  scene = false;
 }
 
 // Plays an action out on a display copy of the match. The result is saved first, so reloading never undoes it.
@@ -548,25 +742,37 @@ async function perform(action: Action): Promise<boolean> {
   const after = { ...result.state, log: [] };
   const lines = narrate(result.events, before, after, ME, action);
   save(after, [...v.log, ...lines]);
-  if (action.type !== 'MULLIGAN') {
-    const shown = cloneState(before);
-    v.game = shown;
-    for (const beat of toBeats(result.events, action, ME)) {
-      await show(beat, shown, after, action.player === FOE, action);
-      if (v.game !== shown) return false;
-    }
-    for (const who of [ME, FOE]) breakWeapon(who, shown, after);
-    let left = true;
-    await showChanges(shown, after, action, () => { left = false; v.game = after; draw(); });
-    if (left) return false;
+  // The mulligan ends by starting the first turn, which plays out like any other.
+  const opening = action.type === 'MULLIGAN';
+  const shown = opening ? await takeHand(before, after, action.replace) : cloneState(before);
+  if (!shown) return false;
+  v.game = shown;
+  const events = opening ? result.events.slice(result.events.findIndex((e) => e.type === 'mulligan') + 1) : result.events;
+  for (const beat of toBeats(events, action, ME)) {
+    await show(beat, shown, after, action.player === FOE, action);
+    if (v.game !== shown) return false;
   }
+  for (const who of [ME, FOE]) breakWeapon(who, shown, after);
+  let left = true;
+  const over = after.phase === 'ENDED';
+  await showChanges(shown, after, action, () => { left = false; if (over) return; firing = null; v.game = after; draw(); });
+  if (left) return false;
+  if (over) {
+    await endMatch(shown, after);
+    if (v.game !== shown) return false;
+  }
+  const home = heroSpot(ME);
+  if (after.phase === 'ENDED' && after.winner === ME) arriving.add(`h:${ME}`); // it rises into the result
+  firing = null;
   v.game = after;
   v.log.push(...lines);
   if (lines.length) say.textContent = lines.map((l) => l.text).join('. ');
   v.reveal = null;
   v.busy = after.phase === 'PLAY' && after.active === FOE;
   draw();
-  tempo.rushing = false;
+  const modal = app.querySelector<HTMLElement>('.result');
+  if (modal) await play(() => v.game === after, () => showResult(modal, resultKind(after.winner), home));
+  else tempo.rushing = false;
   return true;
 }
 
@@ -640,10 +846,7 @@ function matchClick(name: string, arg: string): void {
 
 function finish(winner: 0 | 1 | null): void {
   Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, peek: null, log: [], reveal: null, busy: false });
-  queued = null;
-  finishMotions();
-  arriving.clear();
-  fx.replaceChildren();
+  clearTable();
 }
 
 function saveSettings(): void {
@@ -687,6 +890,7 @@ function toggleLog(): void {
 function click(name: string, arg: string): void {
   v.peek = null;
   if (clickPage(name, arg)) return;
+  if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'new-run') v.run = newRun(crypto.randomUUID());
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
@@ -696,6 +900,7 @@ function click(name: string, arg: string): void {
   else if (name === 'mulligan') {
     const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: chooseMulligan(v.game!, FOE) }).state;
     v.game = game;
+    clearTable();
     void act({ type: 'MULLIGAN', player: ME, replace: v.mulligan });
     return;
   } else if (name === 'concede') { if (!confirm('Concede this match? It counts as a loss.')) return; finish(FOE); }
@@ -703,6 +908,8 @@ function click(name: string, arg: string): void {
   else { matchClick(name, arg); return; }
   save();
   draw();
+  if (name === 'fight') openMatch();
+  if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }
 
 // Tapping or clicking a card only reads it. Playing takes a drag, or Enter on the focused card for keyboards.
@@ -715,10 +922,27 @@ function readCard(iid: number): void {
   hint(step.need === 'none' ? "You can't play that right now" : dragAims(v.game!, ME, sel, step) ? 'Drag it onto a target to play it' : 'Drag it onto the board to play it');
 }
 
+// A redraw between press and release replaces the button, and the browser then drops the click. The press still counts
+// if it is released over the new one.
+let pressed: HTMLElement | null = null;
+let counted = 0;
+app.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn'); }, true);
+addEventListener('pointerup', (e) => {
+  const old = pressed;
+  pressed = null;
+  if (!old || old.isConnected) return;
+  const now = app.querySelector<HTMLElement>(`button[data-act="${old.dataset.act}"][data-arg="${old.dataset.arg}"]:enabled`);
+  const b = now?.getBoundingClientRect();
+  if (!b || e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
+  counted = e.timeStamp;
+  click(old.dataset.act!, old.dataset.arg!);
+}, true);
+
 let holdTimer = 0;
 let held = false;
 
 app.addEventListener('click', (e) => {
+  if (counted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
   if (v.sel && e.detail > 0) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
@@ -853,6 +1077,7 @@ const cancelDrag = watchDrag(app, {
 });
 
 function showPreview(el: HTMLElement): void {
+  if (scene || (v.busy && v.game?.active === ME)) return; // it would cover what is happening
   const box = (el.querySelector('.face') ?? el).getBoundingClientRect();
   preview.innerHTML = cardFace(el.dataset.card!);
   preview.hidden = false;
@@ -910,6 +1135,7 @@ app.addEventListener('focusin', (e) => {
 });
 // Tapping an empty part of the table skips what is playing: all of your own action, or the opponent's current step.
 app.addEventListener('pointerdown', (e) => {
+  if (scene) { if (!(e.target as Element).closest('.menu-button, .menu')) skip(); return; }
   if (!v.busy || v.game?.phase !== 'PLAY' || (e.target as Element).closest('button, [data-card]') || !(e.target as Element).closest('.table')) return;
   if (v.game.active === ME) skip();
   else { rush?.(); finishMotions(); }
@@ -918,6 +1144,7 @@ app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); 
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && v.menu) { toggleMenu(); return; }
+  if (scene && !v.menu && ['Escape', 'Enter', ' '].includes(e.key)) skip();
   if (e.key !== 'Escape' || !v.game) return;
   if (v.dragging) { cancelDrag(); return; }
   if (v.sel) { v.sel = null; draw(); } else if (v.logOpen) toggleLog();

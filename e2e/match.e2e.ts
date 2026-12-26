@@ -83,7 +83,7 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
 // Waits until nothing is moving, so positions can be measured.
 async function settled(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.querySelector('#fx .mover')
-    && !document.getAnimations().some((a) => a.playState === 'running' && (a.effect as KeyframeEffect).target?.closest('#app')));
+    && !document.getAnimations().some((a) => a.playState === 'running' && a.effect!.getTiming().iterations !== Infinity && (a.effect as KeyframeEffect).target?.closest('#app')));
 }
 
 async function center(page: Page, selector: string, nth = 0): Promise<Point> {
@@ -174,14 +174,38 @@ test('nothing is cut off or covered, from an empty board to a full one', async (
   }
 });
 
-test('end turn sits at the middle right of the board', async ({ page }) => {
+test('Log and End turn sit at the middle of the board, outside it', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 7);
   const end = (await page.locator('.end-turn').boundingBox())!;
   const foe = (await page.locator('.board.foe').boundingBox())!;
   const mine = (await page.locator('.board.mine').boundingBox())!;
   expect(Math.abs(end.y + end.height / 2 - (foe.y + mine.y + mine.height) / 2)).toBeLessThan(3);
-  expect(foe.x + foe.width - end.x - end.width).toBeLessThan(20);
+  const log = (await page.locator('.log-toggle').boundingBox())!;
+  if (page.viewportSize()!.width > page.viewportSize()!.height) {
+    expect(end.x - foe.x - foe.width).toBeGreaterThan(0);
+    expect(end.x - foe.x - foe.width).toBeLessThan(20);
+    expect(foe.x - log.x - log.width).toBeGreaterThan(0);
+  } else for (const b of [log, end]) { // no room beside it, so between its halves
+    expect(b.y).toBeGreaterThanOrEqual(foe.y + foe.height);
+    expect(b.y + b.height).toBeLessThanOrEqual(mine.y);
+  }
+});
+
+test('a click on End turn counts even if the button changes before it is released', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 0, { foe: { hp: 30, armor: 0, secrets: [], hand: [] } });
+  const at = await center(page, '.end-turn');
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.hero-row.foe .hero').click();
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await expect(page.locator('.end-turn .lid')).toHaveClass(/idle/);
+  await page.mouse.up();
+  await expect(page.locator('.end-turn')).toHaveText('Enemy turn', { timeout: 1000 });
+  await page.waitForFunction(() => document.querySelector('.end-turn')!.textContent === 'End turn', null, { timeout: 20_000 });
+  await page.waitForTimeout(300); // the click must not also end the next turn
+  await expect(page.locator('.end-turn')).toHaveText('End turn');
 });
 
 test('the log opens on the left, stays open while playing, and closes', async ({ page }) => {
@@ -606,6 +630,8 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await press('pick', 18);
   await check('run');
   await press('fight');
+  await expect(page.locator('[data-act="mulligan"]')).toBeVisible();
+  await settled(page);
   await check('mulligan');
   await press('mulligan');
   const weapon = { cardId: 'VAN_CS2_082', attack: 1, durability: 2 };
@@ -631,6 +657,8 @@ test('losing shows the new record and then the rewards', async ({ page }) => {
   await page.reload();
   await page.locator('.end-turn').click();
   await expect(page.locator('.result')).toContainText('4 wins, 3 losses');
+  await expect(page.locator('.result .btn')).toBeVisible();
+  await settled(page);
   await audit(page, 'result');
   await page.locator('.result .btn').click();
   await expect(page.locator('.rewards li').first()).toBeInViewport();
@@ -655,6 +683,7 @@ test('a run can be started and a turn played with only the keyboard', async ({ p
   await page.keyboard.press('Enter');
   await expect(page.locator('h1')).toHaveText('Your opening hand');
   await expect(focused).toHaveClass(/pick/);
+  await expect(page.locator('[data-act="mulligan"]')).toBeVisible();
   await page.locator('[data-act="mulligan"]').focus();
   await page.keyboard.press('Enter');
 
@@ -684,6 +713,86 @@ test('draft cards can be read on a phone held upright', async ({ page, isMobile 
   await page.locator('[data-act="class"]').first().click();
   await expect(page.locator('.pick').last()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.pick-text strong').first()).toBeVisible();
+});
+
+test('a match opens with both heroes and deals the hand, and a tap skips to it', async ({ page }) => {
+  await page.locator('[data-act="new-run"]').click();
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('[data-act="class"]')!.click();
+    for (let i = 0; i < 30; i++) document.querySelector<HTMLElement>('[data-act="pick"]')!.click();
+  });
+  await page.locator('[data-act="fight"]').click();
+  const keep = page.locator('[data-act="mulligan"]');
+  await expect(page.locator('.versus')).toContainText('VS');
+  await expect(keep).toBeHidden(); // a tap meant to skip must not choose the hand
+  await page.mouse.click(5, page.viewportSize()!.height / 2);
+  await expect(keep).toBeVisible({ timeout: 500 });
+  await expect(page.locator('#fx .mover')).toHaveCount(0);
+  const picks = page.locator('button.pick');
+  const count = await picks.count();
+  const labels = await picks.evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')!.replace('Replace ', '')));
+  expect(await layoutProblems(page)).toEqual([]);
+  await picks.first().click();
+  await expect(keep).toHaveText('Replace 1');
+  await expect(picks.first()).toHaveAttribute('aria-pressed', 'true');
+  await keep.click();
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).game.players[0].hand.length, SAVE_KEY);
+  expect(saved).toBeGreaterThanOrEqual(count);
+  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 8000 });
+  const hand = await page.locator('.hand-card').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')!));
+  for (const label of labels.slice(1)) expect(hand.some((h) => h.startsWith(label.split(',')[0]))).toBe(true);
+  await expect(page.locator('.hand-card')).toHaveCount(saved);
+});
+
+test('a turn shows its ribbon, locks overloaded crystals and turns the hero power back', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 5, { me: { overloadPending: 2, heroPowerUsed: true }, foe: { hand: [], deck: [], board: [], maxMana: 0, mana: 0, hp: 30, armor: 0, secrets: [] } });
+  await expect(page.locator('.hero-row.mine .power')).toHaveClass(/used/);
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.banner')).toHaveText('Your turn', { timeout: 15_000 });
+  await expect(page.locator('.hero-row.mine .mana .lock')).toHaveCount(2);
+  await expect(page.locator('.hero-row.mine .mana .on')).toHaveCount(4);
+  await expect(page.locator('.hero-row.mine .power')).not.toHaveClass(/used/);
+  await expect(page.locator('.end-turn')).toHaveText('End turn');
+  await expect(page.locator('#fx > *')).toHaveCount(0, { timeout: 8000 });
+});
+
+test('a win plays out, and a tap skips to the finished result without leaving it', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 0, { foe: { hp: 3, armor: 0, board: [], secrets: [] } });
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.hero-row.foe .hero').click();
+  const more = page.locator('.result .btn');
+  await expect(page.locator('.result')).toContainText('Victory');
+  await expect(more).toBeHidden();
+  const middle = page.viewportSize()!;
+  await page.mouse.click(middle.width / 2, middle.height / 2);
+  await expect(more).toBeVisible({ timeout: 500 });
+  await expect(page.locator('.pips .win.fresh')).toHaveCount(1);
+  await more.click();
+  await expect(page.locator('.result')).toHaveCount(0);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+  await expect(page.locator('[data-act="fight"]')).toBeVisible();
+});
+
+test('Deadly Poison coats the weapon and raises its attack', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['VAN_CS2_074'], 0, 5, { me: { weapon: { cardId: 'VAN_CS2_082', attack: 1, durability: 2 } } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('#fx .coat')).toHaveCount(1);
+  await expect(page.locator('.hero-row.mine .weapon .atk')).toHaveText('3');
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('with reduced motion a match still starts, turns and ends', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await newMatch(page);
+  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 8000 });
+  await setUp(page, [YETI], 0, 10, LETHAL);
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.result')).toContainText('Defeat');
+  await page.locator('.result .btn').click();
+  await expect(page.locator('.result')).toHaveCount(0);
 });
 
 const INTELLECT = 'VAN_CS2_023';

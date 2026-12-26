@@ -24,9 +24,7 @@ Everything planned is built. Left before release: a full run on a real phone, an
 
 *Done when cards, attacks and effects each have their own motion, and play never feels slower for it.*
 
-- **Building on 0.2:** actions already play out in order, with simple moves, fades and damage numbers.
-- **Match moments:** turn changes, hero powers, and winning or losing.
-- Keep animations skippable, follow the two speed settings, and respect reduced motion.
+Everything planned is built. Left before release: a full run on a real phone.
 
 ## 0.4: fair difficulty
 

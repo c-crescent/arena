@@ -25,9 +25,20 @@ Notable changes to Classic Arena, newest first. The format follows
 - A played minion shows its full art almost at once.
 - The board is only as wide as seven minions, and mana sits beside the deck, where reading a hero power no longer
   covers it. When something hits hard, only the board shakes.
+- Log and End turn sit beside the board instead of on it. On a phone held upright they sit between its two halves.
+- A match opens with both heroes clashing. The opening hand is dealt from the deck, replaced cards go back into it, and
+  The Coin spins in if you go second.
+- A ribbon announces your turn, End turn turns over, and mana crystals light up, burst when spent and are locked by
+  Overload. End turn is green when nothing is left to do.
+- Every hero power has its own motion, and turns to its dark side until your next turn.
+- Deadly Poison coats the weapon and Upgrade! hammers it.
+- The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
 - Your own animations have a speed setting too: slow (the default), fast or very fast.
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
+
+### Fixed
+- Clicking End turn just as the button changed did nothing.
 
 ## [0.2.0] - Unreleased
 

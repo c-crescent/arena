@@ -6,24 +6,24 @@ import {
   type Place, type Spot,
 } from './motion';
 
-type Colors = [string, string, string];
-const COLORS: Record<Look, Colors> = {
+export type Colors = [string, string, string];
+export const COLORS: Record<Look, Colors> = {
   fire: ['#fff3b0', '#ffb52e', '#ff5a1c'], frost: ['#ffffff', '#a8e4ff', '#4aa8ff'], arcane: ['#ffffff', '#e7b0ff', '#a04bff'],
   holy: ['#fffbe0', '#ffe27a', '#ffb52e'], shadow: ['#d9a0ff', '#8a3fd0', '#2a0f4a'], nature: ['#f0ffd0', '#8ddf4a', '#2f8a3a'],
   lightning: ['#ffffff', '#bfe8ff', '#5aa0ff'], fel: ['#f3ffc0', '#86f52e', '#2a8f12'],
   arrow: ['#ffffff', '#d5dbe0', '#8d99a3'], knife: ['#ffffff', '#d5dbe0', '#8d99a3'], slash: ['#ffffff', '#d5dbe0', '#8d99a3'],
 };
 const LIFE: Colors = ['#f4ffd8', '#8dff7a', '#ffe27a'];
-const GOLD: Colors = ['#ffffff', '#ffe27a', '#ffb52e'];
+export const GOLD: Colors = ['#ffffff', '#ffe27a', '#ffb52e'];
 const GLOOM: Colors = ['#f0d0ff', '#a04be0', '#4a1478'];
 const SMOKE: Colors = ['#ffd9ff', '#e88bff', '#b76be0'];
 const HELL: Colors = ['#f6ffb0', '#9dff4a', '#ff7a1c'];
 
-const pick = (colors: Colors) => colors[Math.floor(Math.random() * 3)];
-const quiet = () => tempo.calm || tempo.rushing;
-type Find = () => HTMLElement | null | undefined;
+export const pick = (colors: Colors) => colors[Math.floor(Math.random() * 3)];
+export const quiet = () => tempo.calm || tempo.rushing;
+export type Find = () => HTMLElement | null | undefined;
 
-function puff(at: Spot, count: number, colors: Colors, { speed = 200, r = 4, pull = 0, life = 0.55, grows = false, from = 0 } = {}): void {
+export function puff(at: Spot, count: number, colors: Colors, { speed = 200, r = 4, pull = 0, life = 0.55, grows = false, from = 0 } = {}): void {
   const size = Math.min(1, at.w / 95);
   scatter(count, () => {
     const a = random(0, Math.PI * 2);
@@ -37,7 +37,7 @@ function motes(at: Spot, count: number, colors: Colors): void {
   scatter(count, () => ({ x: at.x + random(-0.6, 0.6) * at.w, y: at.y + random(0.1, 0.75) * at.w, vx: random(-14, 14), vy: -random(50, 190), r: random(1.5, 4.5), life: random(0.45, 1), color: pick(colors) }));
 }
 
-async function glow(at: Spot, size: number, colors: Colors, ms: number, grow = 1.3): Promise<void> {
+export async function glow(at: Spot, size: number, colors: Colors, ms: number, grow = 1.3): Promise<void> {
   if (quiet()) return;
   const el = spawn('', 'orb');
   el.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle,${colors[0]},${colors[1]} 35%,${colors[2]}66 58%,#0000 72%)`;
@@ -98,7 +98,7 @@ async function bolt(from: Spot, to: Place, ms: number, look: Look, { size = 30, 
   el.remove();
 }
 
-async function pillar(at: Spot): Promise<void> {
+export async function pillar(at: Spot): Promise<void> {
   const [w, h] = [at.w * 1.5, at.y + at.w * 0.6];
   const el = spawn('', 'pillar');
   el.style.cssText = `width:${w}px;height:${h}px`;

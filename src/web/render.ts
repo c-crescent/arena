@@ -29,6 +29,8 @@ export interface View {
 
 export const ME: PlayerId = 0;
 export const FOE: PlayerId = 1;
+export const COIN = 'VAN_GAME_002';
+export const resultKind = (winner: PlayerId | null) => (winner === null ? 'tie' : winner === ME ? 'won' : 'lost');
 
 // While the player's own action plays out the board stays lit, and clicks are queued.
 const waiting = (v: View) => v.busy && v.game?.active === FOE;
@@ -123,8 +125,8 @@ function rewardHtml(r: Reward): string {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function recordHtml(wins: number, losses: number, ties: number): string {
-  const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''}"></i>`).join('');
+function recordHtml(wins: number, losses: number, ties: number, latest = ''): string {
+  const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''} ${latest === (cls === 'win' ? 'won' : 'lost') && i === n - 1 ? 'fresh' : ''}"></i>`).join('');
   return `<p class="score">${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}</p>
     <div class="pips" aria-hidden="true">${pips(wins, MAX_WINS, 'win')}</div><div class="pips" aria-hidden="true">${pips(losses, MAX_LOSSES, 'loss')}</div>`;
 }
@@ -132,10 +134,11 @@ function recordHtml(wins: number, losses: number, ties: number): string {
 function resultModal(v: View): string {
   const { winner } = v.game!;
   const { wins, losses, ties, heroClass } = v.run!;
-  const [title, cls] = winner === null ? ['Tie', 'tie'] : winner === ME ? ['Victory', 'won'] : ['Defeat', 'lost'];
+  const cls = resultKind(winner);
+  const title = { tie: 'Tie', won: 'Victory', lost: 'Defeat' }[cls];
   const last = wins + Number(winner === ME) === MAX_WINS || losses + Number(winner === FOE) === MAX_LOSSES;
-  return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${portrait(heroClass!)}<h1>${title}</h1>
-    ${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null))}
+  return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${cls === 'won' ? '<div class="rays"></div>' : ''}${portrait(heroClass!)}<h1>${title}</h1>
+    ${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null), cls)}
     ${button('finish', last ? 'See your rewards' : 'Continue', 'primary')}</div>`;
 }
 
@@ -182,7 +185,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
-  const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
+  const crystals = Array.from({ length: 10 }, (_, i) => `<i class="${i < pl.mana ? 'on' : i >= pl.maxMana ? 'none' : i >= pl.maxMana - pl.overloadLocked ? 'lock' : ''}"></i>`).join('');
   return `<div class="hero-row ${mine ? 'mine' : 'foe'}">
     <div class="side left">${mine ? '' : pile('fan', p, pl.hand.length)}${weapon}</div>
     <button class="hero ${targeted ? 'targetable' : ''} ${canAttack && !v.sel ? 'ready' : ''} ${selected ? 'selected' : ''} ${pl.heroFrozen ? 'frozen' : ''}"
@@ -276,14 +279,16 @@ function reader(v: View, step: Step | null): string {
     <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 
-function mulliganScreen(v: View): string {
+// Lies over the table, so the cards come out of the deck. The Coin joins once the player has chosen, which sets `busy`.
+function openingHand(v: View): string {
   const g = v.game!;
-  const hand = g.players[ME].hand;
-  return `<main class="screen"><h1>Your opening hand</h1><p>You go ${g.active === ME ? 'first' : 'second'}. Select any cards you want to replace.</p>
-    <div class="offer cards mulligan">${hand.map((h, i) => (h.cardId === 'VAN_GAME_002'
-      ? `<div class="pick fixed">${cardFace(h.cardId)}</div>`
-      : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="Replace ${cardLabel(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
-    ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
+  const first = g.active === ME;
+  return `<div class="opening" data-key="opening"><h1>${v.busy ? `You go ${first ? 'first' : 'second'}` : 'Your opening hand'}</h1>
+    <p ${v.busy ? 'class="done"' : ''}>${first ? 'You go first.' : 'You go second, so you also get The Coin.'} Select any cards you want to replace.</p>
+    <div class="offer cards mulligan">${g.players[ME].hand.map((h, i) => (h.cardId === COIN
+      ? v.busy ? `<div class="pick" data-key="o:${h.iid}">${cardFace(h.cardId)}</div>` : ''
+      : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-key="o:${h.iid}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="Replace ${cardLabel(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
+    <button class="btn primary ${v.busy ? 'done' : ''}" data-act="mulligan" data-arg="">${v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all'}</button></div>`;
 }
 
 export function hiddenFace(): string {
@@ -307,22 +312,23 @@ function matchScreen(v: View): string {
   const later = v.dragging && next && (next.need === 'choice' || next.need === 'slot' || (next.need === 'target' && !dragAims(g, ME, v.sel!, next)));
   const step = later ? null : next;
   const over = g.phase === 'ENDED';
-  const myTurn = g.active === ME && !over;
-  const idle = myTurn && legal.length === 1;
-  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || step?.need === 'choice' ? 'inert' : ''}><h1 class="sr-only">Match</h1>
+  const myTurn = g.active === ME && !over && g.phase === 'PLAY';
+  const idle = myTurn && !v.busy && legal.length === 1;
+  const canEnd = myTurn && !waiting(v);
+  const opening = g.phase === 'MULLIGAN';
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || opening || step?.need === 'choice' ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
     ${heroRow(v, FOE, legal, step)}
-    <div class="field">${boardRow(v, FOE, legal, step)}
-    <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
-      <div class="prompt">${promptBar(v, step)}</div>
-      <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
-    ${boardRow(v, ME, legal, step)}</div>${heroRow(v, ME, legal, step)}${handRow(v, legal, step)}${reader(v, step)}
+    <div class="middle-row"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
+    <div class="field">${boardRow(v, FOE, legal, step)}<div class="middle"><div class="prompt">${promptBar(v, step)}</div></div>${boardRow(v, ME, legal, step)}</div>
+    <button class="end-turn" data-act="end" data-arg="" ${canEnd ? '' : 'disabled'}><span class="lid ${idle ? 'idle' : canEnd ? '' : 'off'}">${myTurn ? 'End turn' : 'Enemy turn'}</span></button></div>
+    ${heroRow(v, ME, legal, step)}${opening ? '<div class="hand"></div>' : handRow(v, legal, step)}${reader(v, step)}
     ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
     ${step ? choiceModal(v, step) : ''}
-    ${over ? resultModal(v) : ''}</main>`;
+    ${over ? resultModal(v) : ''}${opening ? openingHand(v) : ''}</main>`;
 }
 
 function screen(v: View): string {
-  if (v.game) return v.game.phase === 'MULLIGAN' ? mulliganScreen(v) : matchScreen(v);
+  if (v.game) return matchScreen(v);
   if (!v.run) return startScreen();
   if (v.run.phase === 'CLASS') return classScreen(v.run, tip(v));
   if (v.run.phase === 'DRAFT') return draftScreen(v.run, tip(v));

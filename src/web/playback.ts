@@ -262,9 +262,9 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       return;
     }
     case 'turn': {
-      const { mana, maxMana, overloadPending } = after.players[beat.who];
+      const { mana, maxMana, overloadLocked, overloadPending } = after.players[beat.who];
       shown.active = beat.who;
-      Object.assign(shown.players[beat.who], { mana, maxMana, overloadPending, heroPowerUsed: false });
+      Object.assign(shown.players[beat.who], { mana, maxMana, overloadLocked, overloadPending, heroPowerUsed: false });
       return;
     }
   }
