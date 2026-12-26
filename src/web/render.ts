@@ -79,11 +79,11 @@ function deckTile(id: string, n: number): string {
   return `<li data-card="${id}" class="rarity-${rarity.toLowerCase()}"><b>${cost}</b><strong>${cardName(id)}</strong><span class="strip art ${art.cls}" aria-hidden="true">${art.img}</span>${mark}</li>`;
 }
 
-function deckList({ deck, heroClass }: RunState): string {
+function deckList({ deck }: RunState): string {
   const counts = new Map<string, number>();
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
   const rows = [...counts].sort(([a], [b]) => cardDef(a).cost - cardDef(b).cost || cardName(a).localeCompare(cardName(b)));
-  return `<aside class="deck"><h2><i aria-hidden="true">${portrait(heroClass!)}</i>Your deck <span class="count">${deck.length}/30</span></h2>
+  return `<aside class="deck"><h2>Your deck <span class="count">${deck.length}/30</span></h2>
     <ul tabindex="0" aria-label="Cards in your deck">${rows.map(([id, n]) => deckTile(id, n)).join('')}</ul></aside>`;
 }
 
@@ -121,7 +121,7 @@ function pickLabel(id: string): string {
 function draftScreen(run: RunState, tip: string): string {
   return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
     ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}</button>`).join('')}
-    </div>${manaCurve(run.deck)}</section>${deckList(run)}</main>`;
+    </div><div class="summary"><i aria-hidden="true">${portrait(run.heroClass!)}</i>${manaCurve(run.deck)}</div></section>${deckList(run)}</main>`;
 }
 
 function rewardHtml(r: Reward): string {

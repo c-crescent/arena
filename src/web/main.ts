@@ -9,7 +9,7 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import {
-  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, GOLD, mend, pop, puff, rise, seize,
+  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, mend, pop, rise, seize,
   settleMark, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, splits } from './looks';
@@ -662,7 +662,8 @@ function animateDraft(name: string, arg: string): (() => void) | null {
     const cards = all('.draft .face').map(shownAt);
     const rows = new Map(all('.deck li').map((el) => [el.dataset.card!, el.getBoundingClientRect().top + el.parentElement!.scrollTop]));
     const bars = all('.curve i').map((el) => el.offsetHeight);
-    return () => void moveDraft((live) => addCard(cards, Number(arg), rows, bars, live));
+    const hero = shownAt(draftHero()!);
+    return () => void moveDraft((live) => addCard(cards, Number(arg), rows, bars, hero, live));
   }
   return null;
 }
@@ -692,7 +693,7 @@ async function enterArena(fan: Shown[], live: () => boolean): Promise<void> {
   else riseIn(all('.hero-pick'));
 }
 
-const deckHero = () => one('.deck .portrait');
+const draftHero = () => one('.summary .portrait');
 async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], chosen: number, live: () => boolean): Promise<void> {
   const { portrait: face, face: from } = heroes[chosen];
   const offer = () => all('.pick').forEach((el) => appear(el.dataset.id!, el));
@@ -701,24 +702,21 @@ async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], 
   heroes.forEach((h, i) => { if (i !== chosen) void sink(h, 0, 260); });
   await swellHero(face, from);
   if (!live()) return;
-  hold = () => { hide('.offer'); deckHero()!.style.visibility = 'hidden'; };
+  hold = () => { hide('.offer'); draftHero()!.style.visibility = 'hidden'; };
   draw();
   move(one('.deck'), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 260);
   for (const el of [one('h1'), one('.curve')]) move(el, [{ opacity: 0 }, { opacity: 1 }], 240);
-  // The deck slides in from the side, so the portrait aims at where it will be.
-  const goal = spotOf(deckHero())!;
-  const slid = one('.deck')!.getBoundingClientRect().left - one('.deck')!.offsetLeft;
-  const landed = sendHero(face, from, () => ({ ...goal, x: goal.x - slid }), 400, true);
+  const landed = sendHero(face, from, () => spotOf(draftHero()), 400, true);
   await run(230, () => undefined);
   if (!live()) return;
   // Shown without a redraw, which could swallow a click on them.
-  hold = () => { deckHero()!.style.visibility = 'hidden'; };
+  hold = () => { draftHero()!.style.visibility = 'hidden'; };
   one('.offer')!.style.visibility = '';
   offer();
   await landed;
   if (!live()) return;
   hold = null;
-  deckHero()!.style.visibility = '';
+  draftHero()!.style.visibility = '';
 }
 
 const deckRow = (id: string) => one(`.deck li[data-card="${id}"]`);
@@ -729,14 +727,17 @@ function deckSpot(id: string): Spot | null {
   return at && { x: at.x - at.w * 0.3, y: Math.min(at.y, innerHeight - 12), w: 34 };
 }
 
-async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>, bars: number[], live: () => boolean): Promise<void> {
+async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>, bars: number[], hero: Shown, live: () => boolean): Promise<void> {
   const { deck } = v.run!;
   const id = deck[deck.length - 1];
   const copies = deck.filter((c) => c === id).length;
   const last = v.run!.phase !== 'DRAFT';
   const row = () => deckRow(id);
+  // With the last card the hero moves on to the finished run, whose other parts wait.
+  const big = () => one('.record .portrait');
+  let home = false;
   const holdOffer = () => {
-    hide(last ? '.record > *' : '.offer');
+    hide(!last ? '.offer' : home ? '.record > :not(.portrait)' : '.record > *');
     if (!last) one('h1')!.textContent = `Pick ${deck.length} of 30`;
   };
   hold = () => {
@@ -749,6 +750,7 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
     total.textContent = Number(total.textContent) > 1 ? String(Number(total.textContent) - 1) : '';
   };
   hold();
+  const moved = last && !tempo.calm ? sendHero(hero.html, hero.at, () => spotOf(big()), 440).then(() => { home = true; if (live()) big()!.style.visibility = ''; }) : null;
   const list = one('.deck ul')!;
   const [line, frame] = [row()!.getBoundingClientRect(), list.getBoundingClientRect()];
   if (line.top < frame.top || line.bottom > frame.bottom) list.scrollTop += line.top - frame.top - frame.height / 2;
@@ -777,23 +779,18 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
   }
   await pause(tempo.calm ? 200 : 110);
   if (!live()) return;
-  if (last) { await finishDeck(live); return; }
+  if (last) { await moved; await finishDeck(live); return; }
   arriveDraft();
   all('.pick').forEach((el) => appear(el.dataset.id!, el));
 }
 
 async function finishDeck(live: () => boolean): Promise<void> {
-  const big = () => one('.record .portrait');
-  if (!tempo.calm) {
-    puff(spotOf(deckHero())!, 24, GOLD);
-    await shine(one('.deck')!);
-    if (!live()) return;
-    await sendHero(deckHero()!.outerHTML, spotOf(deckHero())!, () => spotOf(big()), 440);
-    if (!live()) return;
-  }
+  if (!live()) return;
+  if (!tempo.calm) await shine(one('.deck')!);
+  if (!live()) return;
   arriveDraft();
   if (tempo.calm) fadeIn(() => one('.record'));
-  else presentHero(big()!, all('.record > *').slice(1));
+  else presentHero(one('.record .portrait')!, all('.record > *').slice(1));
 }
 
 const faceSpot = (iid: number) => spotOf(keyEl(`o:${iid}`)?.querySelector('.face'));

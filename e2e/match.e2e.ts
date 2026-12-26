@@ -808,7 +808,7 @@ const drafted = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.g
 test('the next picks wait until the card is in the deck list, and an early tap neither hurries it nor picks another', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="class"]').first().click();
-  await expect(page.locator('.deck .portrait')).toBeVisible();
+  await expect(page.locator('.summary .portrait')).toBeVisible();
   await settled(page);
   const pick = page.locator('[data-act="pick"]').nth(1);
   const id = (await pick.getAttribute('data-id'))!;
@@ -849,7 +849,7 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
     await expect(page.locator('.curve')).toBeInViewport({ ratio: 1 });
-    const [curve, deck, help] = await Promise.all(['.curve', '.deck', '.menu-button'].map(async (s) => (await page.locator(s).boundingBox())!));
+    const [curve, deck, help] = await Promise.all(['.summary, .record > .curve', '.deck', '.menu-button'].map(async (s) => (await page.locator(s).boundingBox())!));
     expect(curve.x).toBeGreaterThanOrEqual(0);
     expect(curve.x + curve.width).toBeLessThanOrEqual(deck.x);
     expect(deck.x + deck.width).toBeLessThanOrEqual(help.x);
