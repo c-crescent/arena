@@ -160,15 +160,24 @@ describe('targeting arrow', () => {
   it('widens from its start to its head and ends on the point', () => {
     const p = points(arrowPath(100, 500, 300, 60));
     const width = (i: number) => Math.hypot(p[i][0] - p.at(-1 - i)![0], p[i][1] - p.at(-1 - i)![1]);
-    const widths = Array.from({ length: 26 }, (_, i) => width(i));
-    for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThan(widths[i - 1]);
-    expect(p[26]).toEqual([300, 60]);
+    expect(p).toHaveLength(7);
+    expect(width(0)).toBeLessThan(width(1));
+    expect(width(1)).toBeLessThan(width(2));
+    expect(p[3]).toEqual([300, 60]);
   });
 
-  it('copes with no distance and with starting inside the ring', () => {
+  it('is straight, and its point is the middle of the reticle', () => {
+    const p = points(arrowPath(0, 0, 400, 0));
+    expect(p.map(([, y]) => y).reduce((a, b) => a + b)).toBe(0);
+    const svg = arrowSvg(0, 0, 400, 100);
+    expect(svg).toContain('L400.0 100.0L');
+    expect(svg.match(/<circle[^>]*cx="400.0" cy="100.0"/g)).toHaveLength(2);
+  });
+
+  it('copes with no distance and with starting inside the reticle', () => {
     expect(arrowPath(5, 5, 5, 5)).toBe('');
-    expect(arrowSvg(50, 50, 50, 50, 40)).not.toContain('NaN');
-    expect(arrowSvg(50, 50, 60, 50, 40)).not.toContain('NaN');
+    expect(arrowSvg(50, 50, 50, 50)).not.toContain('NaN');
+    expect(arrowSvg(50, 50, 60, 50)).not.toContain('NaN');
   });
 });
 

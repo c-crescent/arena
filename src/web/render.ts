@@ -23,6 +23,8 @@ export interface View {
   reveal: { cardId: string | null; label: string } | null;
   hint: string;
   busy: boolean;
+  next: GameState | null; // the match once everything that is still playing out is over
+  waiting: number[]; // cards already played whose turn to move has not come
   menu: boolean;
   settings: Settings;
 }
@@ -32,7 +34,7 @@ export const FOE: PlayerId = 1;
 export const COIN = 'VAN_GAME_002';
 export const resultKind = (winner: PlayerId | null) => (winner === null ? 'tie' : winner === ME ? 'won' : 'lost');
 
-// While the player's own action plays out the board stays lit, and clicks are queued.
+// While the player's own action plays out the board stays lit, and more can be played.
 const waiting = (v: View) => v.busy && v.game?.active === FOE;
 
 const button = (act: string, label: string, cls = '', arg = '') =>
@@ -185,7 +187,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const weapon = pl.weapon && weaponArt && plain
     ? `<div class="weapon" data-key="w:${p}" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
       <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk ${statColor(weaponAttack(g, p), plain.attack)}">${weaponAttack(g, p)}</b><b class="hp ${statColor(pl.weapon.durability, plain.durability, pl.weapon.durability < (plain.durability ?? 0))}">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
-  const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
+  const powerUsable = mine && !waiting(v) && canUsePower(v.next ?? g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
@@ -226,7 +228,12 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
     return minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
   });
   const placed = p === ME ? placedMinion(v, step) : null;
-  if (placed) tiles.splice(placed.position, 0, placedTile(placed));
+  if (placed) {
+    // Minions that are about to die or to arrive make the board shown differ from the one its place was chosen on.
+    const left = (v.next ?? v.game!).players[ME].board[placed.position - 1]?.iid;
+    const shown = v.game!.players[ME].board.findIndex((m) => m.iid === left);
+    tiles.splice(!placed.position ? 0 : shown < 0 ? tiles.length : shown + 1, 0, placedTile(placed));
+  }
   return `<div class="board ${p === ME ? 'mine' : 'foe'}">${tiles.join('')}</div>`;
 }
 
@@ -243,7 +250,7 @@ function promptBar(v: View, step: Step | null): string {
 function choiceModal(v: View, step: Step): string {
   if (step.need !== 'choice' || v.sel?.src !== 'card') return '';
   const iid = v.sel.iid;
-  const pl = v.game!.players[ME];
+  const pl = (v.next ?? v.game!).players[ME];
   const id = pl.hand.find((h) => h.iid === iid)!.cardId;
   const tracking = id === 'VAN_DS1_184';
   const texts = choiceTexts(id);
@@ -262,7 +269,7 @@ function handRow(v: View, legal: Action[], step: Step | null): string {
   return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
-    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''} ${v.waiting.includes(h.iid) ? 'queued' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
 }
@@ -307,14 +314,15 @@ function logPanel(v: View): string {
 
 function matchScreen(v: View): string {
   const g = v.game!;
-  const legal = legalActions(g, ME);
-  const next = v.sel ? nextStep(g, ME, legal, v.sel) : null;
-  const later = v.dragging && next && (next.need === 'choice' || next.need === 'slot' || (next.need === 'target' && !dragAims(g, ME, v.sel!, next)));
+  const ahead = v.next ?? g;
+  const legal = legalActions(ahead, ME);
+  const next = v.sel ? nextStep(ahead, ME, legal, v.sel) : null;
+  const later = v.dragging && next && (next.need === 'choice' || next.need === 'slot' || (next.need === 'target' && !dragAims(ahead, ME, v.sel!, next)));
   const step = later ? null : next;
   const over = g.phase === 'ENDED';
   const myTurn = g.active === ME && !over && g.phase === 'PLAY';
   const idle = myTurn && !v.busy && legal.length === 1;
-  const canEnd = myTurn && !waiting(v);
+  const canEnd = myTurn && !waiting(v) && ahead.active === ME && ahead.phase === 'PLAY';
   const opening = g.phase === 'MULLIGAN';
   return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || opening || step?.need === 'choice' ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
     ${heroRow(v, FOE, legal, step)}

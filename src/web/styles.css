@@ -122,7 +122,7 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 .minion.taunt.ready::before { filter: var(--go-edge); } .minion.taunt.selected::before { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
 .minion.taunt.targetable::before { filter: drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 8px var(--aim)); } .minion.taunt.targetable.hovered::before { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px var(--aim)); }
 .minion.placed { cursor: grab; } .minion.placed .oval { box-shadow: 0 0 0 4px #fff, 0 6px 16px #000a; }
-.hand-card.on-board { visibility: hidden; }
+.hand-card.on-board, .hand-card.queued { visibility: hidden; }
 
 .hero-row { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 6px 0; }
 .hero { position: relative; --p: var(--hero); }
@@ -178,7 +178,9 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 .hand-card.dragged .face { opacity: .3; }
 .carried { --w: calc(var(--hand) * 1.15); position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 10px 18px #000); transition: scale .12s, opacity .12s; }
 .carried.landing { scale: .72; opacity: .7; }
-.aim { position: absolute; inset: 0; } .aim path { fill: url(#aim-fade); stroke: #3d0f06; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #000a); } .aim circle { fill: none; stroke: var(--aim); stroke-width: 4; }
+.aim { position: absolute; inset: 0; } .aim .ribbon { fill: url(#aim-fade); stroke: #3d0f06; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #000a); }
+.aim g { fill: none; stroke: #ff3d22; stroke-width: 4; stroke-linecap: round; } .aim .rim { stroke: #3d0f06; stroke-width: 8; }
+.ghost { position: absolute; transform: translate(-50%, -50%); opacity: .8; filter: drop-shadow(0 6px 10px #000); }
 .log-open .reveal { left: calc(var(--log) + 4px); }
 .page { position: relative; }
 .menu-button { position: absolute; z-index: 7; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-weight: bold; }

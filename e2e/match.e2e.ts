@@ -125,15 +125,12 @@ async function drag(page: Page, from: Point, to: Point): Promise<void> {
   await finger.up();
 }
 
-// A drag begun while something is playing takes hold once that is over, if it is still held.
-async function heldDrag(page: Page, from: Point, to: Point): Promise<void> {
-  const finger = await press(page, from);
-  await expect(async () => {
-    await finger.move(from);
-    await finger.move(to);
-    expect(await page.locator('#fx .carried, #fx .aim').count()).toBe(1);
-  }).toPass({ intervals: [100], timeout: 8000 });
-  await finger.up();
+// Unlike `center`, without waiting for things to stop moving. Measured in one go, because a redraw may replace the card.
+async function cardSpot(page: Page, iid: number): Promise<Point> {
+  return page.evaluate((key) => {
+    const b = document.querySelector(`[data-key="${key}"]`)!.getBoundingClientRect();
+    return { x: b.x + Math.min(b.width, 40) / 2, y: b.y + b.height / 2 };
+  }, `c:${iid}`);
 }
 
 async function layoutProblems(page: Page): Promise<string[]> {
@@ -313,11 +310,11 @@ test('a spell is dragged onto its target, and letting go elsewhere keeps it', as
 
   const finger = await press(page, card);
   await finger.move(hero);
-  await expect(page.locator('.aim path')).toBeVisible();
+  await expect(page.locator('.aim .ribbon')).toBeVisible();
   await expect(page.locator('.hero-row.foe .hero')).toHaveClass(/hovered/);
   await expect(page.locator('.hovered')).toHaveCount(1);
   // The arrow follows the pointer rather than jumping to the middle of the target.
-  const end = () => page.locator('.aim path').getAttribute('d');
+  const end = () => page.locator('.aim .ribbon').getAttribute('d');
   const middle = await end();
   await finger.move({ x: hero.x + 12, y: hero.y + 8 });
   expect(await end()).not.toBe(middle);
@@ -341,7 +338,7 @@ test('a battlecry asks for its target after the minion is dropped', async ({ pag
 });
 
 // Where the arrow starts: the middle of the two ends of its tail.
-const arrowStart = (page: Page) => page.locator('#fx .aim path').first().evaluate((el) => {
+const arrowStart = (page: Page) => page.locator('#fx .aim .ribbon').first().evaluate((el) => {
   const path = el as SVGPathElement;
   const [a, b] = [path.getPointAtLength(0), path.getPointAtLength(path.getTotalLength())];
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -359,7 +356,8 @@ test('a battlecry is aimed from the minion that was dropped', async ({ page, isM
 
   const source = await center(page, '.minion.placed');
   const target = await center(page, '.board.mine button.minion', 1);
-  const nowhere = await center(page, '.field');
+  const field = (await page.locator('.field').boundingBox())!;
+  const nowhere = { x: field.x + 8, y: field.y + field.height / 2 };
   const finger = isMobile ? await press(page, source) : { move: (to: Point) => page.mouse.move(to.x, to.y, { steps: 5 }), up: () => page.mouse.click(target.x, target.y) };
   await finger.move(nowhere);
   const start = await arrowStart(page);
@@ -470,7 +468,7 @@ test('the opponent\'s spell is shown, aimed and logged', async ({ page }) => {
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-  await expect(page.locator('.aim path')).toBeVisible();
+  await expect(page.locator('.aim .ribbon')).toBeVisible();
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
@@ -515,23 +513,113 @@ test('Lord Jaraxxus becomes the hero without standing on the board', async ({ pa
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
-test('a click during my own animation waits for it and is not lost', async ({ page }) => {
+const foeHp = '.hero-row.foe .hero .hp';
+const saved = (page: Page) => page.evaluate((key) => { const g = JSON.parse(localStorage.getItem(key)!).game; return { active: g.active, board: g.players[0].board.length, hand: g.players[0].hand.length, mana: g.players[0].mana, foe: g.players[1].hp }; }, SAVE_KEY);
+
+test('attacks made while others are still moving all happen, in order', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 3, 0, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
-  for (let i = 0; i < 3; i++) {
-    await page.evaluate((iid) => document.querySelector<HTMLElement>(`[data-key="m:${iid}"]`)!.click(), 9100 + i);
-    await expect(page.locator('.hero-row.foe .hero.targetable')).toBeVisible();
-    await page.evaluate(() => document.querySelector<HTMLElement>('.hero-row.foe .hero')!.click());
-  }
-  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('18');
-
-  await setUp(page, [YETI], 1, 0, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
-  await page.locator('.board.mine button.minion').click();
-  await page.locator('.hero-row.foe .hero').click();
+  const [foe, mine] = [await center(page, '.hero-row.foe .hero'), [0, 1, 2]];
+  const from = await Promise.all(mine.map((i) => center(page, '.board.mine button.minion', i)));
+  for (const at of from) await drag(page, at, foe);
   await page.locator('.end-turn').click();
-  expect(await page.locator('.hero-row.foe .hero .hp').textContent()).toBe('30'); // the attack has not been cut short
-  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('26');
   await expect(page.locator('.end-turn')).toBeDisabled();
+  expect(Number(await page.locator(foeHp).textContent())).toBeGreaterThan(18); // still playing out
+  const seen: string[] = [];
+  await expect(async () => {
+    const hp = (await page.locator(foeHp).textContent())!;
+    if (seen.at(-1) !== hp) seen.push(hp);
+    expect(hp).toBe('18');
+  }).toPass({ intervals: [40], timeout: 15_000 });
+  expect(seen).toEqual(expect.arrayContaining(['22', '18']));
+  await expect(page.locator('.end-turn .lid')).toHaveText('Enemy turn');
+});
+
+test('cards played while another is still landing wait where they were dropped', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI, FIREBALL, YETI], 1, 9, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  const cards = await Promise.all([0, 1, 2].map((i) => center(page, '.hand-card', i)));
+  const [board, foe] = [await center(page, '.board.mine'), await center(page, '.hero-row.foe .hero')];
+  await drag(page, cards[0], { x: board.x + 30, y: board.y });
+  await drag(page, await cardSpot(page, 9001), foe);
+  await expect(page.locator('#fx .ghost, .hand-card.queued').first()).toBeAttached();
+  expect(await saved(page)).toMatchObject({ foe: 24, mana: 1, board: 2 }); // both settled already
+  await expect(page.locator('.hand-card.playable')).toHaveCount(0); // one mana is left
+  await drag(page, await cardSpot(page, 9002), board);
+  await expect(page.locator(foeHp)).toHaveText('24');
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+  await expect(page.locator('.hand-card')).toHaveCount(1);
+  await expect(page.locator('.hand-card')).toBeVisible();
+});
+
+test('a minion played during an animation keeps its place on the board', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI, RAPTOR], 2, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  const [left, right] = [await center(page, '.board.mine button.minion'), await center(page, '.board.mine button.minion', 1)];
+  await drag(page, left, await center(page, '.hero-row.foe .hero'));
+  await drag(page, await cardSpot(page, 9000), { x: right.x + 20, y: right.y });
+  await drag(page, await cardSpot(page, 9001), { x: left.x - 20, y: left.y });
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(4);
+  await settled(page);
+  const ids = await page.locator('.board.mine button.minion').evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.card));
+  expect(ids).toEqual([RAPTOR, YETI, YETI, YETI]);
+  await expect(page.locator(foeHp)).toHaveText('26');
+});
+
+test('a target that is already as good as dead cannot be chosen', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [FIREBALL, FIREBALL], 1, 10);
+  const enemy = await center(page, '.board.foe button.minion');
+  await drag(page, await center(page, '.hand-card'), enemy);
+  await expect(page.locator('.board.foe > .minion')).toHaveCount(1); // still standing
+  await drag(page, await cardSpot(page, 9001), enemy);
+  await expect(page.locator('.prompt')).toContainText('Release it on a target');
+  await expect(page.locator('.board.foe .minion')).toHaveCount(0);
+  await expect(page.locator('.hand-card')).toHaveCount(1);
+  expect(await saved(page)).toMatchObject({ mana: 6, hand: 1 });
+});
+
+test('a battlecry minion can be dropped and aimed during an attack', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [ARCHER], 1, 10, { attack: 9, foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  const mine = await center(page, '.board.mine button.minion');
+  await drag(page, mine, await center(page, '.hero-row.foe .hero'));
+  await drag(page, await cardSpot(page, 9000), { x: mine.x + 20, y: mine.y });
+  await expect(page.locator('.board.mine > .minion').nth(1)).toHaveClass(/placed/);
+  await page.locator('.hero-row.foe .hero').click();
+  await expect(page.locator(foeHp)).toHaveText('20');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('plays that are still waiting survive a reload', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI, FIREBALL], 0, 10, { foe: { secrets: [], hp: 30, armor: 0 } });
+  const foe = await center(page, '.hero-row.foe .hero');
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await drag(page, await cardSpot(page, 9001), foe);
+  await page.reload();
+  await expect(page.locator(foeHp)).toHaveText('24');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+  await expect(page.locator('.hand-card')).toHaveCount(0);
+});
+
+test('conceding drops the plays that are still waiting', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI, YETI], 1, 10);
+  page.on('dialog', (d) => void d.accept());
+  await page.locator('.log-toggle').click();
+  const board = await center(page, '.field');
+  await drag(page, await center(page, '.hand-card'), board);
+  await drag(page, await cardSpot(page, 9001), board);
+  await page.locator('[data-act="concede"]').click();
+  await expect(page.locator('.match')).toHaveCount(0);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+  await page.locator('[data-act="fight"]').click();
+  await page.locator('[data-act="mulligan"]').click();
+  await expect(page.locator('.board.mine .minion')).toHaveCount(0);
+  await expect(page.locator('.end-turn')).toBeVisible();
 });
 
 test('text cannot be selected', async ({ page }) => {
@@ -965,9 +1053,9 @@ test('reduced motion plays the same match without anything flying', async ({ pag
   });
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
-  await heldDrag(page, await center(page, '.hand-card'), await center(page, '.field'));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(page.locator('.hand-card')).toHaveCount(2);
-  await heldDrag(page, await center(page, '.board.mine button.minion.ready'), await center(page, '.board.foe button.minion'));
+  await drag(page, await center(page, '.board.mine button.minion.ready'), await center(page, '.board.foe button.minion'));
   await expect(page.locator('.board.foe button.minion .hp')).toHaveText('1');
   await settled(page);
   expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);

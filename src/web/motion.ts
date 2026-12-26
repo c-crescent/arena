@@ -306,8 +306,8 @@ export const force = (damage: number) => Math.min(1, Math.max(0, (damage - 1) / 
 export interface Blow { from: string; to: string; force: number; angle: number; lean: number; swell: number; at: Spot; }
 
 // The attacker leans back, swells and strikes the near edge of its target.
-export async function lunge(el: HTMLElement, target: HTMLElement, from: string, to: string, f: number): Promise<Blow | null> {
-  const [a, b] = [spotOf(el), spotOf(target)];
+export async function lunge(find: () => HTMLElement | null, target: HTMLElement, from: string, to: string, f: number): Promise<Blow | null> {
+  const [a, b] = [spotOf(find()), spotOf(target)];
   if (!a || !b || tempo.calm) return null;
   const angle = Math.atan2(b.y - a.y, b.x - a.x);
   const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
@@ -318,9 +318,10 @@ export async function lunge(el: HTMLElement, target: HTMLElement, from: string, 
   const lean = (ux >= 0 ? 1 : -1) * mix(3, 12, f);
   const windUp = mix(80, 290, f);
   const length = windUp + mix(110, 125, f);
-  el.style.zIndex = '6';
   await run(length, (t) => {
-    if (!el.isConnected) return false;
+    const el = find();
+    if (!el) return false;
+    el.style.zIndex = '6';
     const drawn = slowing(Math.min(1, t * length / windUp));
     const thrown = Math.max(0, (t * length - windUp) / (length - windUp)) ** 3;
     const d = mix(back * drawn, reach, thrown);

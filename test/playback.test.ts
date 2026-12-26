@@ -112,7 +112,7 @@ describe('playback over whole games', () => {
         const { state, events } = apply(s, action);
         const beats = toBeats(events, action, 0);
         const shown = cloneState(s);
-        const view: View = { run: null, game: shown, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, menu: false, settings: parseSettings(null) };
+        const view: View = { run: null, game: shown, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next: null, waiting: [], menu: false, settings: parseSettings(null) };
         for (const b of beats) { applyBeat(shown, b, state); render(view); }
         for (const b of beats) if ('who' in b && b.who === 1) expect(leaks(b), JSON.stringify(b)).toBe(false);
         for (const p of [0, 1]) {
@@ -132,6 +132,22 @@ function leaks(b: Beat): boolean {
   if (b.kind === 'draw' || b.kind === 'secretSet') return b.cardId !== null;
   return b.kind === 'card' && b.cardId !== null && isSecretCard(b.cardId);
 }
+
+describe('playing ahead of the animations', () => {
+  it('chooses from the deck as it will be, not as it is shown', () => {
+    const shown = startGame();
+    clearHand(shown, 0);
+    const iid = giveCard(shown, 0, 'VAN_DS1_184');
+    setMana(shown, 0, 10);
+    const next = cloneState(shown);
+    shown.players[0].deck = ['VAN_CS2_182', 'VAN_CS2_182', 'VAN_CS2_182'].map((cardId) => ({ ...shown.players[0].hand[0], cardId }));
+    next.players[0].deck = ['VAN_CS2_200', 'VAN_CS2_200', 'VAN_CS2_200'].map((cardId) => ({ ...shown.players[0].hand[0], cardId }));
+    const html = render({ run: null, game: shown, sel: { src: 'card', iid }, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next, waiting: [], menu: false, settings: parseSettings(null) });
+    const offer = html.slice(html.indexOf('class="modal"'));
+    expect(offer).toContain('Boulderfist Ogre');
+    expect(offer).not.toContain('Chillwind Yeti');
+  });
+});
 
 describe('weight of a landing minion', () => {
   it('grows with the cost, up to 9', () => {

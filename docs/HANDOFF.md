@@ -87,8 +87,11 @@ M2 decisions:
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
 | `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
 
-- `perform` in `main.ts` saves the result first, then plays the beats on a display copy (`v.game` is that copy
-  meanwhile, so never save it) and ends by showing the real state.
+- `act` in `main.ts` settles an action at once (`settleAction` applies and saves it) and adds it to `plays`. `playOut`
+  shows them one by one with `perform`, on a display copy (`v.game` is that copy meanwhile, so never save it), and then
+  runs the opponent's turn. `v.next`, or `now()`, is the match after everything queued: decide what is legal by that and
+  use `v.game` only for what is on screen. While something plays, show a new selection with `update()`, not `draw()`,
+  which replaces elements and cuts their motion short.
 - Saves are taken after every action, including mid-match and mid-enemy-turn. Bump `SAVE_KEY` when
   `RunState` or `GameState` changes shape.
 - wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.

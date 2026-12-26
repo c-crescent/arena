@@ -60,6 +60,10 @@ Notable changes to Classic Arena, newest first. The format follows
 - A dying minion still reacts to the damage of that moment: Water Elemental freezes whatever kills it, Emperor Cobra and
   Patient Assassin take their attacker with them, and Armorsmith counts every minion hit along with it.
 - The Frog that Hex makes has its art.
+- You can keep playing while your own animations run: cards, attacks, your hero power and End turn join a queue and
+  play out in order. A card waits where you dropped it, and only what will still be legal by then can be played.
+- The targeting arrow is straight, and its point is the bullseye of a reticle.
+- A new match starts with the log closed, even if you conceded the last one from it.
 - Clicking End turn just as the button changed did nothing.
 
 ## [0.2.0] - Unreleased
