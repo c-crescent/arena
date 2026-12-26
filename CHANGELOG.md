@@ -37,6 +37,8 @@ Notable changes to Classic Arena, newest first. The format follows
 - Drafting moves too: heroes rise in, the one you choose flies to the top of your deck, and each picked card flies into
   its line in the deck list before the next three appear. Rare, epic and legendary cards bring their own light. The
   finished deck lights up and sends your hero forward. A tap hurries any of it along.
+- Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
+  still higher than the card's. Weapons follow the same rule.
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.

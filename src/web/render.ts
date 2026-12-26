@@ -154,19 +154,22 @@ function runScreen(run: RunState, tip: string): string {
     </section>${deckList(run)}</main>`;
 }
 
+// Green above what the card says, and red once damaged, even if it is still above it.
+const statColor = (now: number, printed = 0, damaged = false) => (damaged ? 'hurt' : now > printed ? 'up' : '');
+
 export function minionTile(m: Minion, cls: string, act: string): string {
   const art = boardArt(m.cardId);
   const def = cardDef(m.cardId);
   const hp = m.maxHealth - m.damage;
   const states = ([['taunt', m.taunt], ['shield', m.divineShield], ['stealth', m.stealth], ['frozen', m.frozen]] as const).filter(([, on]) => on).map(([n]) => n);
   const tags = [...states, ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
-  const color = (now: number, base: number) => (now > base ? 'up' : '');
+  const health = m.cardId === 'VAN_EX1_165' ? Math.max(def.health!, m.baseHealth) : def.health; // Bear Form is a 4/6
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
     aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
     <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>${m.frozen ? ICE : ''}${m.divineShield ? BUBBLE : ''}
     ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
-    <b class="atk ${color(m.attack, def.attack ?? 0)}">${m.attack}</b>
-    <b class="hp ${m.damage > 0 ? 'hurt' : color(m.maxHealth, def.health ?? 0)}">${hp}</b></button>`;
+    <b class="atk ${statColor(m.attack, def.attack)}">${m.attack}</b>
+    <b class="hp ${statColor(m.maxHealth, health, m.damage > 0)}">${hp}</b></button>`;
 }
 
 function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
@@ -178,9 +181,10 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const selected = mine && v.sel?.src === 'attack' && v.sel.attacker === -1;
   const atk = g.active === p ? heroAttackValue(g, p) : pl.heroAttack;
   const weaponArt = pl.weapon && boardArt(pl.weapon.cardId);
-  const weapon = pl.weapon && weaponArt
+  const plain = pl.weapon && cardDef(pl.weapon.cardId);
+  const weapon = pl.weapon && weaponArt && plain
     ? `<div class="weapon" data-key="w:${p}" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
-      <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
+      <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk ${statColor(weaponAttack(g, p), plain.attack)}">${weaponAttack(g, p)}</b><b class="hp ${statColor(pl.weapon.durability, plain.durability, pl.weapon.durability < (plain.durability ?? 0))}">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');

@@ -1078,3 +1078,30 @@ test('a weapon is equipped, and breaks on its last charge', async ({ page }) => 
   await settled(page);
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
+
+test('numbers on the board are green above the card and red once damaged', async ({ page }) => {
+  await quickMatch(page);
+  const board = [
+    { cardId: YETI, attack: 4, maxHealth: 5, damage: 0 },
+    { cardId: YETI, attack: 6, maxHealth: 8, damage: 0 },
+    { cardId: YETI, attack: 4, maxHealth: 8, damage: 1 }, // 7 is still above its 5
+    { cardId: 'VAN_EX1_165', attack: 4, maxHealth: 6, baseHealth: 6, damage: 0 }, // Bear Form
+  ];
+  await setUp(page, [YETI], board.length);
+  await page.evaluate(({ key, board }) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const [me] = saved.game.players;
+    me.board = me.board.map((m: object, i: number) => ({ ...m, ...board[i] }));
+    me.weapon = { cardId: 'VAN_CS2_106', attack: 5, durability: 1 };
+    localStorage[key] = JSON.stringify(saved);
+  }, { key: SAVE_KEY, board });
+  await page.reload();
+  const kinds = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((el) => ['up', 'hurt'].find((c) => el.classList.contains(c)) ?? ''));
+  expect(await kinds('.board.mine .atk')).toEqual(['', 'up', '', '']);
+  expect(await kinds('.board.mine b.hp')).toEqual(['', 'up', 'hurt', '']);
+  expect(await kinds('.mine .weapon b')).toEqual(['up', 'hurt']);
+  const color = (nth: number) => page.locator('.board.mine b.hp').nth(nth).evaluate((el) => getComputedStyle(el).color.match(/\d+/g)!.map(Number));
+  const [[r1, g1], [r2, g2]] = [await color(1), await color(2)];
+  expect(g1).toBeGreaterThan(r1 + 80);
+  expect(r2).toBeGreaterThan(g2 + 80);
+});
