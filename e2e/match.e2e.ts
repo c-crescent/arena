@@ -203,15 +203,10 @@ test('Log and End turn sit at the middle of the board, outside it', async ({ pag
   const mine = (await page.locator('.board.mine').boundingBox())!;
   expect(Math.abs(end.y + end.height / 2 - (foe.y + mine.y + mine.height) / 2)).toBeLessThan(3);
   const log = (await page.locator('.log-toggle').boundingBox())!;
-  if (page.viewportSize()!.width > page.viewportSize()!.height) {
-    expect(Math.abs(mine.y - foe.y - foe.height)).toBeLessThan(1); // the halves touch
-    expect(end.x - foe.x - foe.width).toBeGreaterThan(0);
-    expect(end.x - foe.x - foe.width).toBeLessThan(20);
-    expect(foe.x - log.x - log.width).toBeGreaterThan(0);
-  } else for (const b of [log, end]) { // no room beside it, so between its halves
-    expect(b.y).toBeGreaterThanOrEqual(foe.y + foe.height);
-    expect(b.y + b.height).toBeLessThanOrEqual(mine.y);
-  }
+  expect(Math.abs(mine.y - foe.y - foe.height)).toBeLessThan(1); // the halves touch
+  expect(end.x - foe.x - foe.width).toBeGreaterThan(0);
+  expect(end.x - foe.x - foe.width).toBeLessThan(20);
+  expect(foe.x - log.x - log.width).toBeGreaterThan(0);
 });
 
 test('a click on End turn counts even if the button changes before it is released', async ({ page }) => {
@@ -799,13 +794,21 @@ test('losing shows the new record and then the rewards', async ({ page }) => {
   await audit(page, 'rewards');
 });
 
-test('draft cards can be read on a phone held upright', async ({ page, isMobile }) => {
-  test.skip(!isMobile || page.viewportSize()!.width > 560, 'other sizes show larger cards');
-  await page.locator('[data-act="new-run"]').click();
-  await expect(page.locator('.hero-pick').last()).toBeInViewport({ ratio: 1 });
-  await page.locator('[data-act="class"]').first().click();
-  await expect(page.locator('.pick').last()).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('.pick-text strong').first()).toBeVisible();
+test('an upright phone is asked to turn, and the match waits for it', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'for phones');
+  const wide = page.viewportSize()!;
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10);
+  await expect(page.locator('#turn')).toBeHidden();
+  await page.locator('.end-turn').click();
+  await page.setViewportSize({ width: wide.height, height: wide.width });
+  await expect(page.locator('#turn')).toBeVisible();
+  expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.closest('#turn') !== null)).toBe(true);
+  await page.waitForTimeout(3000);
+  await expect(page.locator('.end-turn .lid')).toHaveText('Enemy turn');
+  await page.setViewportSize(wide);
+  await expect(page.locator('#turn')).toBeHidden();
+  await expect(page.locator('.end-turn .lid')).toHaveText('End turn', { timeout: 20_000 });
 });
 
 const visibility = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility);

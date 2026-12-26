@@ -95,15 +95,10 @@ function classScreen(run: RunState, tip: string): string {
     </div></main>`;
 }
 
-// Narrow screens show the rules beside each card, where the picture is too small to read.
 function cardKind(id: string): string {
   const def = cardDef(id);
   const kind = [(def.rarity ?? 'FREE') === 'FREE' ? 'COMMON' : def.rarity!, def.type].join(' ').toLowerCase();
   return kind[0].toUpperCase() + kind.slice(1);
-}
-
-function pickText(id: string): string {
-  return `<span class="pick-text"><strong>${cardName(id)}</strong> <em>${cardKind(id)}</em> <span>${cardTextHtml(id)}</span></span>`;
 }
 
 // Starts with the words shown beside the card, so voice control matches what people see.
@@ -115,7 +110,7 @@ function pickLabel(id: string): string {
 
 function draftScreen(run: RunState, tip: string): string {
   return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
-    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}${pickText(id)}</button>`).join('')}
+    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}</button>`).join('')}
     </div></section>${deckList(run)}</main>`;
 }
 

@@ -94,6 +94,8 @@ M2 decisions:
   which replaces elements and cuts their motion short.
 - Saves are taken after every action, including mid-match and mid-enemy-turn. Bump `SAVE_KEY` when
   `RunState` or `GameState` changes shape.
+- Phones held upright are not supported, by choice: `#turn` covers the page and `menuClosed` holds the match. The
+  `max-width: 860px` styles remain as the base of sideways phones and for upright tablets, which no test covers.
 - wiki.gg returns 403 to spoofed browser user agents from curl; test art in a real browser.
 - `.github/workflows/pages.yml` deploys `main` once Pages is set to "GitHub Actions" in the repo settings.
 - Fixed in M3: enemy stealthed minions could be targeted by spells and hero powers; Ancient of Lore
@@ -167,7 +169,7 @@ M2 decisions:
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
 npm test                # vitest: 170 tests incl. determinism + headless completion
-npm run test:ui         # Playwright, 5 screen sizes; first run: npx playwright install chromium
+npm run test:ui         # Playwright, 3 screen sizes; first run: npx playwright install chromium
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from

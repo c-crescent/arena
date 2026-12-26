@@ -56,7 +56,6 @@ button.pick:hover { transform: translateY(-6px); }
 .start h1 { font-size: clamp(38px, 7vw, 64px); text-shadow: 0 3px 14px #000; }
 .fan { --w: clamp(100px, min(27vw, 26vh), 200px); display: flex; justify-content: center; filter: drop-shadow(0 12px 22px #000); }
 .fan div:first-child { transform: translate(22%, 6%) rotate(-10deg); } .fan div:nth-child(2) { z-index: 1; } .fan div:last-child { transform: translate(-22%, 6%) rotate(10deg); }
-.pick-text { display: none; }
 
 .portrait { position: relative; display: block; overflow: hidden; border-radius: 50% 50% 14% 14%; border: 3px solid var(--gold); background: var(--panel2); width: var(--p, 170px); aspect-ratio: 1; }
 .portrait img { position: absolute; width: 150%; left: -25%; top: -22%; }
@@ -256,25 +255,10 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
   .reader.picking { left: 6px; bottom: calc(var(--hand) * .55); width: calc(50% - var(--hero) / 2 - 14px); transform: none; }
   .reader.picking .face { display: none; } .reader.picking .rules { display: flex; }
 }
-@media (hover: none) and (max-height: 740px) and (orientation: portrait) {
-  .reader { left: 6px; bottom: calc(var(--hand) * .55); width: calc(50% - var(--hero) / 2 - 14px); transform: none; }
-  .reader .face { display: none; } .reader .rules { display: flex; }
-}
 @media (hover: none) and (max-height: 500px) and (orientation: landscape) {
   .reader:not(.picking) { --w: min(235px, (100dvh - 16px) * .725); left: 8px; bottom: auto; top: 8px; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media (max-width: 560px) and (orientation: portrait) {
-  .screen { padding-inline: 14px; gap: 16px; }
-  .offer.draft { --w: min(29vw, 15.5vh); flex-direction: column; gap: 6px; width: 100%; }
-  .draft .pick { --w: inherit; display: flex; align-items: center; gap: 12px; width: 100%; padding: 5px 12px 5px 6px; text-align: left; background: var(--panel); border: 1px solid var(--line); }
-  .draft .face { --w: min(29vw, 15.5vh); flex: none; } button.pick:hover { transform: none; }
-  .pick-text { display: flex; flex-direction: column; gap: 3px; font-size: 15px; line-height: 1.3; } .pick-text strong { color: var(--gold); font-size: 17px; } .pick-text em { color: var(--muted); font-style: normal; font-size: 13px; }
-  .offer.heroes { flex-direction: column; gap: 10px; width: 100%; }
-  .hero-pick { --p: min(30vw, 18vh); grid-template-columns: auto 1fr; justify-items: start; column-gap: 18px; padding: 12px; background: var(--panel); border-color: var(--line); } .hero-pick .portrait { grid-row: 1 / 3; } .hero-pick strong { align-self: end; } .hero-pick > span:last-child { align-self: start; }
-  .mulligan .pick { --w: 28vw; }
-  .record { --p: 130px; }
-}
 @media (max-height: 500px) and (orientation: landscape) {
   .screen { padding: 14px 52px; gap: 10px; justify-content: center; } .record { --p: 92px; gap: 6px !important; } .record .btn { padding-block: 6px; }
   .with-deck { grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding-left: 14px; } .deck { height: calc(100dvh - 28px); padding: 10px; gap: 6px; } .with-deck > section { gap: 10px; }
@@ -284,7 +268,9 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
   .rewards li { padding: 6px 12px; min-width: 84px; } .rewards b { font-size: 19px; } .pips i { width: 15px; height: 15px; }
   .result { gap: 6px; --p: 74px; } .result .btn { padding-block: 7px; }
 }
-@media (max-width: 420px) {
-  .hero-row { gap: 6px; } .side { gap: 5px; } .power, .foe .power { width: 46px; height: 46px; font-size: 9px; } .weapon, .foe .weapon { width: 46px; height: 46px; }
-  :root { --pile: 38px; } .fan-pile { --pile: 32px; margin-right: 3px; }
+/* Upright phones are not supported. The size is also in main.ts, which holds the match still meanwhile. */
+#turn { display: none; }
+@media (max-width: 560px) and (orientation: portrait) {
+  #turn { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: var(--bg); text-align: center; }
+  #turn svg { width: 96px; } #turn strong { color: var(--gold); font-size: 24px; }
 }

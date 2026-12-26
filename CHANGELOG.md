@@ -26,9 +26,8 @@ Notable changes to Classic Arena, newest first. The format follows
 - The board is only as wide as seven minions, and mana sits beside the deck, where reading a hero power no longer
   covers it. When something hits hard, only the board shakes.
 - The two halves of the board touch, and both heroes, their weapons and powers are bigger. The cards in your hand
-  sit closer together. Hints and Cancel moved beside the board. On a phone held
-  upright the gap stays, because Log and End turn need it.
-- Log and End turn sit beside the board instead of on it. On a phone held upright they sit between its two halves.
+  sit closer together. Hints and Cancel moved beside the board.
+- Log and End turn sit beside the board instead of on it.
 - A match opens with both heroes clashing. The opening hand is dealt from the deck, replaced cards go back into it, and
   The Coin spins in if you go second.
 - A ribbon announces your turn, End turn turns over, and mana crystals light up, burst when spent and are locked by
@@ -66,6 +65,9 @@ Notable changes to Classic Arena, newest first. The format follows
 - A new match starts with the log closed, even if you conceded the last one from it.
 - Clicking End turn just as the button changed did nothing.
 
+### Removed
+- Phones held upright. They are asked to turn sideways, and the match waits until they do.
+
 ## [0.2.0] - Unreleased
 
 ### Added
@@ -77,7 +79,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - A minion whose Battlecry needs a target waits on the board while you choose, and the arrow comes from it. The
   opponent's Battlecry arrows come from their minion too.
 - New look for the start, match, result and reward screens. The result shows your updated record.
-- On a phone held upright, each draft card has its rules beside it in readable text. Sideways, your deck stays in view.
+- On a phone held sideways, your deck stays in view while drafting.
 - Screen readers hear each card's cost, stats and text, and what happens in the match. Stat numbers have more contrast.
 - Short tips explain the run, the draft and your first turn, once each. The ? button on every screen opens
   help and settings, and pauses the opponent meanwhile.
@@ -86,7 +88,7 @@ Notable changes to Classic Arena, newest first. The format follows
   The opponent's hidden secrets and drawn cards stay hidden. Click ahead to skip your own animations.
 - The match log says what cards, hero powers and attacks were aimed at, and records attacks that a secret
   stopped or redirected, stolen, transformed and returned minions, and discards.
-- `npm run test:ui` checks the match screen in a real browser at five desktop and phone sizes.
+- `npm run test:ui` checks the match screen in a real browser at three desktop and phone sizes.
 
 ### Changed
 - Clicking or tapping a card no longer plays it.

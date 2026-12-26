@@ -174,10 +174,12 @@ async function pause(ms: number): Promise<void> {
   await menuClosed();
 }
 
-// The match holds still while the help is open.
+// The match holds still while the help is open, or while an upright phone is asked to turn.
+const upright = matchMedia('(max-width: 560px) and (orientation: portrait)');
+upright.addEventListener('change', () => resume?.());
 let resume: (() => void) | null = null;
 async function menuClosed(): Promise<void> {
-  while (v.menu) await new Promise<void>((r) => { resume = r; });
+  while (v.menu || upright.matches) await new Promise<void>((r) => { resume = r; });
 }
 
 function move(el: Element | null | undefined, frames: Keyframe[], duration: number): void {
