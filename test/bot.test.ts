@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exposure, handValue, secretWorth, stanceOf, tempo } from '../src/ai/evaluate';
+import { CONTROL, evaluate, exposure, handValue, secretWorth, stanceOf, tempo } from '../src/ai/evaluate';
 import { imagine } from '../src/ai/imagine';
 import { chooseMulligan } from '../src/ai/mulligan';
 import { createPolicy, reply } from '../src/ai/planner';
@@ -550,5 +550,93 @@ describe('misplays seen in play', () => {
       putMinion(s, 1, OGRE);
       expect(played(s, turn(s, seed).actions)).toEqual(['VAN_NEW1_019', 'VAN_CS2_221']);
     }
+  });
+});
+
+describe('draw first, then plan again', () => {
+  const INTELLECT = 'VAN_CS2_023', ENGINEER = 'VAN_EX1_015';
+
+  it('taps first, then plays the card it drew', () => {
+    const s = table('WARLOCK', 'PRIEST', 3);
+    for (const c of s.players[0].deck) c.cardId = RAIDER;
+    const { actions, after } = turn(s);
+    expect(actions[0]).toEqual({ type: 'POWER', player: 0 });
+    expect(after.players[0].board.map((m) => m.cardId)).toEqual([RAIDER]);
+  });
+
+  it('casts its card draw before the rest of the turn', () => {
+    for (const [card, mana] of [[INTELLECT, 5], [ENGINEER, 4]] as const) {
+      const s = table('MAGE', 'PRIEST', mana);
+      giveCard(s, 0, CROC);
+      giveCard(s, 0, card);
+      const { actions } = turn(s);
+      expect(played(s, actions.slice(0, 1))).toEqual([card]);
+    }
+  });
+});
+
+// Tempo and card advantage, after Icy Veins' guides: mana is the unit of tempo, and a card drawn is worth most to a
+// short hand and least to a board under attack.
+describe('tempo and card advantage', () => {
+  const INTELLECT = 'VAN_CS2_023', SENJIN = 'VAN_CS2_179', RAPTOR = 'VAN_CS2_172';
+
+  it('counts the mana a minion cost, so it removes the costlier of two equal bodies', () => {
+    const s = table('MAGE', 'WARRIOR', 2);
+    giveCard(s, 0, 'VAN_CS2_024');
+    const cheap = putMinion(s, 1, CROC);
+    const dear = putMinion(s, 1, OGRE);
+    for (const m of [cheap, dear]) { m.buffAttack += 3 - m.attack; m.attack = 3; }
+    dear.damage = 4;
+    const { after } = turn(s);
+    expect(after.players[1].board.map((m) => m.cardId)).toEqual([CROC]);
+  });
+
+  it('refuels a short hand with card draw when the board is calm', () => {
+    const s = table('MAGE', 'WARRIOR', 3);
+    s.players[0].maxMana = s.players[1].maxMana = 8;
+    giveCard(s, 0, INTELLECT);
+    giveCard(s, 0, 'VAN_CS2_013');
+    expect(played(s, turn(s).actions)[0]).toBe(INTELLECT);
+  });
+
+  it('develops instead of drawing while under attack', () => {
+    const s = table('MAGE', 'WARRIOR', 4);
+    s.players[0].hp = 12;
+    giveCard(s, 0, INTELLECT);
+    giveCard(s, 0, SENJIN);
+    putMinion(s, 1, YETI);
+    putMinion(s, 1, RAPTOR);
+    expect(played(s, turn(s).actions)).toEqual([SENJIN]);
+  });
+
+  it('plays to take the board back when behind on it and under attack', () => {
+    const s = table('MAGE', 'WARRIOR', 4);
+    putMinion(s, 1, YETI);
+    putMinion(s, 1, CROC);
+    s.players[0].hp = 14;
+    expect(stanceOf(s, 0).contest).toBe(true);
+    s.players[1].board = [];
+    expect(stanceOf(s, 0).contest).toBe(false);
+  });
+
+  it('spends the Coin early when it has to take the board back', () => {
+    const s = table('HUNTER', 'DRUID', 3);
+    s.players[0].hp = 20;
+    putMinion(s, 1, 'VAN_EX1_085');
+    putMinion(s, 1, 'VAN_CS2_117');
+    giveCard(s, 0, COIN);
+    giveCard(s, 0, YETI);
+    giveCard(s, 0, OGRE);
+    expect(stanceOf(s, 0).contest).toBe(true);
+    expect(played(s, turn(s).actions)).toEqual([COIN, YETI]);
+  });
+
+  it('values a drawn card by how short the hand was and how calm the board is', () => {
+    const s = table('MAGE', 'WARRIOR', 3);
+    for (let i = 0; i < 5; i++) giveCard(s, 0, RAPTOR);
+    const perCard = (from: number, pressure = 0) =>
+      (evaluate(s, 0, { ...CONTROL, hand: from, pressure }) - evaluate(s, 0, { ...CONTROL, hand: 5, pressure })) / (5 - from);
+    expect(perCard(2)).toBeGreaterThan(perCard(3));
+    expect(perCard(3, 1)).toBeLessThan(0);
   });
 });

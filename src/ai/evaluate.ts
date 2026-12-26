@@ -34,12 +34,34 @@ export function reach(attacker: PlayerState, defender: PlayerState): number {
 
 const lifeValue = (life: number) => 0.3 * life - 0.06 * Math.max(0, 15 - life) ** 2;
 
+// The plan for the turn, set once from the real position before searching: who pushes damage, whether to play for
+// the board or for cards, and how much a drawn card is worth right now.
 export interface Stance {
   // The aggressor pushes damage; otherwise the bot controls the board.
   aggressor: boolean;
+  // Behind on the board while under attack: develop and take the board back rather than trade removal for minions.
+  contest: boolean;
+  // 0 when calm, 1 when the enemy board threatens to kill soon. Cards in hand do not block attacks.
+  pressure: number;
+  // The hand size the turn started from, to count what card draw gains.
+  hand: number;
 }
 
-export const CONTROL: Stance = { aggressor: false };
+export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, hand: 0 };
+
+// Mana sunk into the minions played from hand: the tempo a side has banked, in the units the game is played in.
+// Tokens cost nothing to count here; their mana went into the card or hero power that made them.
+export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
+  const def = cardDef(m.cardId);
+  return sum + (m.corruption || m.dieAtTurnEnd || !def.collectible ? 0 : def.cost);
+}, 0);
+
+export function pressureOn(state: GameState, p: PlayerId): number {
+  const me = state.players[p];
+  const foe = state.players[1 - p];
+  const attack = foe.board.reduce((sum, m) => sum + attackOf(m), 0) + (foe.weapon?.attack ?? 0);
+  return Math.max(0, Math.min(1, 2.5 * attack / (me.hp + me.armor) - 0.25));
+}
 
 export function stanceOf(state: GameState, p: PlayerId): Stance {
   const me = state.players[p];
@@ -47,7 +69,13 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
   const cards = [...me.hand, ...me.deck];
   const late = cards.filter((c) => cardDef(c.cardId).cost >= 5).length / Math.max(1, cards.length);
   const lead = boardValue(me) - boardValue(foe);
-  return { aggressor: lead > 2 && me.hand.length + 10 * late < foe.hand.length + 2 };
+  const pressure = pressureOn(state, p);
+  return {
+    aggressor: lead > 2 && me.hand.length + 10 * late < foe.hand.length + 2,
+    contest: boardMana(foe) - boardMana(me) >= 2 && pressure > 0.2,
+    pressure,
+    hand: me.hand.length,
+  };
 }
 
 // The plain position, the same for both sides. It never reads which cards a hand holds.
@@ -122,7 +150,7 @@ export function exposure(state: GameState, p: PlayerId): number {
   if (!sweep || foe.hand.length < 2 || me.board.length < 5 || boardValue(me) < 1.5 * boardValue(foe) + 6) return 0;
   return [...me.board].sort((a, b) => minionValue(b) - minionValue(a)).slice(4)
     .filter((m) => health(m) <= sweep && !m.divineShield)
-    .reduce((sum, m) => sum + minionValue(m) - 1 + 1.3 * cardDef(m.cardId).cost, 0);
+    .reduce((sum, m) => sum + minionValue(m) - 1 + 1.6 * cardDef(m.cardId).cost, 0);
 }
 
 // The position as the bot judges it: the plain value plus what it knows about its own side and the matchup.
@@ -134,6 +162,14 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   if (stance.aggressor) v += -0.3 * (foe.hp + foe.armor);
   else v -= 0.15 * boardValue(foe);
   for (const card of me.hand) v += handValue(state, p, card) - CARD;
+  // The Coin saved for a better turn is a luxury when the board has to be taken back now.
+  if (stance.contest && me.hand.some((h) => h.cardId === COIN)) v -= 2;
+  // Card advantage: a drawn card refuels a short hand, but does nothing for a board under attack.
+  const drawn = me.hand.length - stance.hand;
+  if (drawn > 0 && stance.hand) v += drawn * ((stance.hand <= 2 ? 0.8 : 0.2) - 1.2 * stance.pressure);
+  // Tempo: mana on the board asks questions the other side must answer. When behind and under attack, taking
+  // the board back comes first.
+  v += (stance.contest ? 0.35 : 0.12) * (boardMana(me) - boardMana(foe));
   for (const id of me.secrets) v += secretWorth(state, p, id) - CARD;
   // A secret still face down keeps limiting what the bot can safely do, so springing it is worth something.
   v -= 2 * foe.secrets.length;

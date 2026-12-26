@@ -196,7 +196,6 @@ First cycle (win rate against the default at the time):
 | Whole-turn search | 66.1% ± 1.6 | promoted |
 | Whole-turn search + enemy reply | 74.9% ± 1.6 | promoted |
 | Low health and lethal danger | 53.9% ± 1.8, confirmed 52.9% ± 1.6 | promoted |
-| All three against the old greedy AI | 76.9% ± 2.3 | the new default |
 | Beam of 8 instead of 4 | 54.1% ± 2.0, confirmed 52.8% ± 1.3 | promoted |
 | Hand valued by card cost | 52.0% alone, 49.6% ± 1.8 on top of the search | deleted |
 | Cards in hand worth more | 49.4% ± 2.1 | deleted |
@@ -207,9 +206,8 @@ First cycle (win rate against the default at the time):
 
 That search took at most 27 ms per decision in Node.
 
-It was then rebuilt in one step around the behaviour rules, without per-part switches, and tuned by reading whole
-games turn by turn. The result wins 54.4% ± 2.7 against it over 1,000 games, at 21 ms per decision on average, 160 ms at
-the 99th percentile and 711 ms at worst. The tuning removed misplays (each has a test under "misplays seen in play")
-but did not change the win rate: 49.6% ± 2.2 against the version before it. Mana left
-unspent that another play could have used stayed at about 3%: usually one mana, because the stronger play cost less or a
-card was held for later.
+It was then rebuilt in one step around the behaviour rules and tuned by reading whole games turn by turn. Then it
+learned to draw first and replan, and to steer each turn by tempo and card advantage: 51.6% ± 1.7 against the bot
+before that, over 1,000 games, at 22 ms per decision on average, 155 ms at the 99th percentile and 803 ms at worst.
+
+Compare a change only against the bot on `main`, never against earlier versions.

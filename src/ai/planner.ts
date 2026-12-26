@@ -138,6 +138,29 @@ function triggersFirst(state: GameState, p: PlayerId, actions: Action[]): Action
   return early.length ? [...early, ...actions.filter((a) => !early.includes(a))] : actions;
 }
 
+// Whether an action shows the bot something it could not plan for: a card drawn, or a random totem.
+function reveals(s: GameState, p: PlayerId, a: Action): boolean {
+  if (a.type === 'POWER' && s.players[p].heroPowerId === 'VAN_HERO_02bp') return true;
+  try { return apply(s, a).state.players[p].deck.length < s.players[p].deck.length; } catch { return false; }
+}
+
+// A plan that draws or rolls does so first, so the rest of the turn is planned again with what it showed.
+// A small loss in the score is accepted, since the score cannot count what the new card makes possible.
+const REVEAL_SLACK = 2;
+function drawFirst(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Action[], top: number): Action[] {
+  let s = worlds[0];
+  for (let i = 0; i < chosen.length && s.phase === 'PLAY'; i++) {
+    const a = chosen[i];
+    if (i > 0 && reveals(s, p, a)) {
+      const early = [a, ...chosen.slice(0, i), ...chosen.slice(i + 1)];
+      try { apply(worlds[0], a); } catch { return chosen; }
+      return score(worlds, early, p, stance) >= top - REVEAL_SLACK ? early : chosen;
+    }
+    try { s = apply(s, a).state; s.log = []; } catch { return chosen; }
+  }
+  return chosen;
+}
+
 function candidates(found: Plan[]): Action[][] {
   const ranked = [...found].sort((a, b) => b.value - a.value);
   const picked = ranked.slice(0, PLANS);
@@ -177,6 +200,7 @@ export function createPolicy(_sw: Switches = {}): Policy {
       const value = score(worlds, actions, p, stance);
       if (value > top) { top = value; chosen = actions; }
     }
+    chosen = drawFirst(worlds, p, stance, chosen, top);
     const first = chosen.find((a) => { try { apply(state, a); return true; } catch { return false; } });
     return first ?? { type: 'END_TURN', player: p };
   };
