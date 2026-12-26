@@ -119,7 +119,7 @@ function pickLabel(id: string): string {
 }
 
 function draftScreen(run: RunState, tip: string): string {
-  return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
+  return `<main class="screen with-deck"><section class="picking"><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
     ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}</button>`).join('')}
     </div><div class="summary"><i aria-hidden="true">${portrait(run.heroClass!)}</i>${manaCurve(run.deck)}</div></section>${deckList(run)}</main>`;
 }

@@ -38,7 +38,7 @@ Notable changes to Classic Arena, newest first. The format follows
   finished deck lights up and sends your hero forward.
 - Your deck list shows each card as a tile with its mana gem, a strip of its art and the number of copies, or a star for
   a legendary. The list is as tall as the screen, and the mana curve has its own frame below the cards you choose from,
-  next to your hero.
+  next to your hero. On a computer both grow with the window.
 - Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
   still higher than the card's. Weapons follow the same rule.
 - New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.

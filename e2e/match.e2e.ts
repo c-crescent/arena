@@ -837,7 +837,7 @@ test('the next picks wait until the card is in the deck list, and an early tap n
   await expect(page.locator('.deck .count')).toHaveText('3/30');
 });
 
-test('the deck list fills the height, and its scrollbar covers nothing', async ({ page }) => {
+test('the deck list fills the height, and its scrollbar covers nothing', async ({ page, isMobile }) => {
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
@@ -849,12 +849,20 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
     await expect(page.locator('.curve')).toBeInViewport({ ratio: 1 });
-    const [curve, deck, help] = await Promise.all(['.summary, .record > .curve', '.deck', '.menu-button'].map(async (s) => (await page.locator(s).boundingBox())!));
-    expect(curve.x).toBeGreaterThanOrEqual(0);
+    const [hero, curve, deck, help] = await Promise.all(['.summary .portrait, .record > .portrait', '.curve', '.deck', '.menu-button'].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(hero.x).toBeGreaterThanOrEqual(0);
     expect(curve.x + curve.width).toBeLessThanOrEqual(deck.x);
     expect(deck.x + deck.width).toBeLessThanOrEqual(help.x);
   };
   await fits();
+  const size = page.viewportSize()!;
+  for (const [width, height] of isMobile ? [] : [[900, 640], [1000, 700], [1920, 1080], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    await fits();
+    const tops = await page.locator('.pick').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1); // in one row
+  }
+  await page.setViewportSize(size);
   const list = await page.locator('.deck ul').evaluate((ul) => {
     const right = ul.getBoundingClientRect().left + ul.clientWidth;
     const rows = [...ul.children] as HTMLElement[];
