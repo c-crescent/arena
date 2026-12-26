@@ -837,6 +837,39 @@ test('the next picks wait until the card is in the deck list, and an early tap n
   await expect(page.locator('.deck .count')).toHaveText('3/30');
 });
 
+test('the deck list fills the height, and its scrollbar covers nothing', async ({ page }) => {
+  await page.evaluate(() => {
+    const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
+    click('new-run');
+    click('class');
+    for (let i = 0; i < 29; i++) click('pick');
+  });
+  await page.reload();
+  const fits = async () => {
+    await settled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+    await expect(page.locator('.curve')).toBeInViewport({ ratio: 1 });
+    const [curve, deck, help] = await Promise.all(['.curve', '.deck', '.menu-button'].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(curve.x).toBeGreaterThanOrEqual(0);
+    expect(curve.x + curve.width).toBeLessThanOrEqual(deck.x);
+    expect(deck.x + deck.width).toBeLessThanOrEqual(help.x);
+  };
+  await fits();
+  const list = await page.locator('.deck ul').evaluate((ul) => {
+    const right = ul.getBoundingClientRect().left + ul.clientWidth;
+    const rows = [...ul.children] as HTMLElement[];
+    return {
+      clear: Math.min(...rows.map((el) => right - el.getBoundingClientRect().right)),
+      cut: rows.map((el) => el.querySelector('strong')!).filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      cards: rows.reduce((n, el) => n + Number(el.querySelector('em')?.textContent!.match(/\d+/)?.[0] ?? 1), 0),
+    };
+  });
+  expect(list).toEqual({ clear: 8, cut: [], cards: 29 });
+  await page.locator('[data-act="pick"]').first().click();
+  await expect(page.locator('[data-act="fight"]')).toBeVisible();
+  await fits();
+});
+
 test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', async ({ page }) => {
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();

@@ -704,7 +704,7 @@ async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], 
   hold = () => { hide('.offer'); deckHero()!.style.visibility = 'hidden'; };
   draw();
   move(one('.deck'), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 260);
-  move(one('h1'), [{ opacity: 0 }, { opacity: 1 }], 240);
+  for (const el of [one('h1'), one('.curve')]) move(el, [{ opacity: 0 }, { opacity: 1 }], 240);
   // The deck slides in from the side, so the portrait aims at where it will be.
   const goal = spotOf(deckHero())!;
   const slid = one('.deck')!.getBoundingClientRect().left - one('.deck')!.offsetLeft;
@@ -743,7 +743,7 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
     holdOffer();
     one('.deck .count')!.textContent = `${deck.length - 1}/30`;
     if (copies === 1) row()!.style.visibility = 'hidden';
-    else row()!.querySelector('em')!.textContent = copies > 2 ? `×${copies - 1}` : '';
+    else row()!.querySelector('em')!.textContent = copies > 2 ? String(copies - 1) : '';
     all('.curve i').forEach((el, i) => { el.style.height = `${bars[i]}px`; });
     const total = all('.curve em')[Math.min(7, cardDef(id).cost)];
     total.textContent = Number(total.textContent) > 1 ? String(Number(total.textContent) - 1) : '';

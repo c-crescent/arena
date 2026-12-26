@@ -87,7 +87,7 @@ export async function takeCard(face: string, id: string, from: Spot, to: Place):
 
 export function lightRow(find: Find, id: string, at: Spot | null): void {
   const colors = lightOf(id) ?? GOLD;
-  sustain(find, [{ background: colors[1], color: '#fff', filter: 'brightness(1.7)' }, { background: '#0000', filter: 'none' }], 420);
+  sustain(find, [{ boxShadow: `0 0 16px 3px ${colors[1]}`, filter: 'brightness(2)' }, { boxShadow: '0 0 0 0 #0000', filter: 'none' }], 420);
   if (at) puff({ ...at, w: 95 }, 9, colors, { speed: 120, r: 3 });
 }
 export const tick = (find: Find) => sustain(find, [{ scale: 1.35, color: '#fff' }, { scale: 1 }], 240);
