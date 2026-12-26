@@ -2,14 +2,15 @@ import { chooseMulligan } from '../ai/evaluate';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
-import { cloneState } from '../engine/state';
+import { cloneState, findMinion } from '../engine/state';
 import type { Action, CardClass, GameState } from '../engine/types';
 import { watchArt } from './art';
 import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
-import { applyBeat, toBeats, type Beat, type Hit } from './playback';
-import { cardFace, currentTip, FOE, ME, placedMinion, render, type View } from './render';
+import { applyBeat, heft, toBeats, type Beat, type Hit } from './playback';
+import { burn, dropHold, finishMotions, flare, fly, lift, settle, spotOf, tear, tempo, thump, type Spot } from './motion';
+import { cardBack, cardFace, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, type View } from './render';
 import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
 import { narrate, type LogLine } from './text';
 
@@ -20,7 +21,6 @@ const app = document.getElementById('app')!;
 const preview = document.getElementById('preview')!;
 const fx = document.getElementById('fx')!;
 const say = document.getElementById('say')!;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
@@ -46,11 +46,27 @@ function load(): void {
   }
 }
 
+// Cards and minions slide to their new places instead of jumping there.
+function places(): Map<string, DOMRect> {
+  return new Map([...app.querySelectorAll<HTMLElement>('.table .minion[data-key], .table .hand-card')].filter((el) => el.style.visibility !== 'hidden').map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
+}
+function slide(before: Map<string, DOMRect>): void {
+  const moves = [...before].flatMap(([key, a]) => {
+    const el = keyEl(key);
+    const b = el?.getBoundingClientRect();
+    return el && b && Math.hypot(a.left - b.left, a.top - b.top) > 2 ? [{ el, x: a.left - b.left, y: a.top - b.top }] : [];
+  });
+  for (const { el, x, y } of moves) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 260 * Math.min(1, tempo.pace), easing: 'ease-out' });
+}
+
 function draw(): void {
+  const before = tempo.calm || tempo.rushing ? null : places();
   const focused = document.activeElement instanceof HTMLElement && app.contains(document.activeElement) ? document.activeElement.dataset : null;
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
+  hideArriving();
+  if (before) slide(before);
   if (!v.dragging && !placed()) carried.remove();
   const list = app.querySelector('.deck ul');
   if (list) list.scrollTop = scroll;
@@ -93,14 +109,18 @@ function hint(text: string): void {
 }
 
 // Waits, unless the player has clicked ahead.
-let rushing = false;
 let rush: (() => void) | null = null;
 let queued: [string, string] | null = null;
-let pace = 1;
 async function pause(ms: number): Promise<void> {
-  if (rushing || ms <= 0) return;
-  await new Promise<void>((r) => { rush = r; setTimeout(r, ms * pace); });
+  if (tempo.rushing || ms <= 0) return;
+  await new Promise<void>((r) => { rush = r; setTimeout(r, ms * tempo.pace); });
   await menuClosed();
+}
+
+function skip(): void {
+  tempo.rushing = true;
+  rush?.();
+  finishMotions();
 }
 
 // The match holds still while the help is open.
@@ -110,7 +130,7 @@ async function menuClosed(): Promise<void> {
 }
 
 function move(el: Element | null | undefined, frames: Keyframe[], duration: number): void {
-  if (el && !still.matches && !rushing) el.animate(frames, { duration: duration * Math.min(1, pace), easing: 'ease-out', fill: 'backwards' });
+  if (el && !tempo.calm && !tempo.rushing) el.animate(frames, { duration: duration * Math.min(1, tempo.pace), easing: 'ease-out', fill: 'backwards' });
 }
 
 function floats(hits: Hit[]): void {
@@ -147,17 +167,74 @@ async function showCard(cardId: string | null, label: string, ms: number): Promi
   v.reveal = null;
 }
 
+// Real cards and minions stay hidden while their double is on its way to them.
+const arriving = new Set<string>();
+async function arrive(key: string | null, motion: Promise<void>): Promise<void> {
+  if (key) { arriving.add(key); hideArriving(); }
+  await motion;
+  if (!key) return;
+  arriving.delete(key);
+  const el = keyEl(key);
+  if (!el) return;
+  el.style.visibility = '';
+  if (tempo.calm) el.animate([{ opacity: 0 }, { opacity: 1 }], 200);
+}
+function hideArriving(): void {
+  for (const key of arriving) keyEl(key)?.style.setProperty('visibility', 'hidden');
+}
+
+const handSpot = (iid: number) => spotOf(keyEl(`c:${iid}`)?.querySelector('.face'));
+const pileSpot = (kind: 'deck' | 'fan', who: number) => spotOf(app.querySelector(`[data-pile="${kind}-${who}"]`));
+const inert = (html: string) => html.replace(/data-(key|act|arg|card)="[^"]*"/g, '').replace('<button', '<div').replace('</button>', '</div>');
+function centreSpot(): Spot {
+  const b = app.querySelector('.table')!.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height * 0.45, w: Math.min(235, b.width * 0.46, b.height * 0.36) };
+}
+
+// Where the player let go of a card, and where a played minion's card is when the minion appears.
+let dropped: { iid: number; spot: Spot | null } | null = null;
+let played: { who: number; cardId: string; spot: Spot | null } | null = null;
+
+async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void, slow: boolean): Promise<void> {
+  const shown = v.game;
+  const { cardId } = beat;
+  const face = cardId ? cardFace(cardId) : hiddenFace();
+  const minion = cardId !== null && cardDef(cardId).type === 'MINION';
+  let at: Spot | null = dropped?.iid === beat.iid ? dropped.spot : handSpot(beat.iid);
+  dropped = null;
+  const from = slow ? pileSpot('fan', FOE) : null;
+  step();
+  if (slow) {
+    v.reveal = { cardId, label: 'Opponent plays' };
+    draw();
+    const shownFace = () => app.querySelector<HTMLElement>('.reveal .face');
+    if (from && !tempo.calm) {
+      shownFace()!.style.visibility = 'hidden';
+      await fly(face, cardBack(), { ...from, turn: 14 }, () => spotOf(shownFace()), 310, { land: true });
+      shownFace()?.style.removeProperty('visibility');
+      await menuClosed();
+    } else await pause(310);
+    await pause(minion ? 800 : 690);
+    if (v.game !== shown) return;
+    at = spotOf(shownFace());
+    v.reveal = null;
+    draw();
+  }
+  if (minion) { played = { who: beat.who, cardId, spot: at }; return; }
+  if (cardId && !slow) {
+    const hero = beat.target ? spotOf(keyEl(`h:${ME}`)) : null;
+    at = hero ? { ...hero, w: hero.w * 0.8 } : at;
+  }
+  if (at && cardId) void flare(face, at);
+  if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 220);
+  else await pause(slow ? 100 : 220);
+}
+
 // Plays one beat. The opponent's beats are slower, since the player already knows what they did themselves.
 async function show(beat: Beat, shown: GameState, after: GameState, slow: boolean): Promise<void> {
   const step = () => { if (v.game === shown) { applyBeat(shown, beat, after); draw(); } };
   switch (beat.kind) {
-    case 'card':
-      step();
-      if (slow) await showCard(beat.cardId, 'Opponent plays', 1100);
-      if (v.game !== shown) return;
-      draw();
-      if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 200);
-      return;
+    case 'card': return showPlay(beat, step, slow);
     case 'power':
       step();
       move(app.querySelector(`.hero-row.${beat.who === ME ? 'mine' : 'foe'} .power`), [{ scale: '1.25' }, { scale: '1' }], 350);
@@ -170,7 +247,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     case 'attack': {
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
-      if (!from || !to || still.matches) return;
+      if (!from || !to || tempo.calm) return;
       const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
       from.style.zIndex = '5';
       move(from, [{ translate: '0 0' }, { translate: `${(b.left - a.left) * 0.8}px ${(b.top - a.top) * 0.8}px` }], 170);
@@ -182,36 +259,70 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       await showCard(beat.cardId, beat.who === ME ? 'Your secret triggers' : 'Enemy secret triggers', 1400);
       if (v.game === shown) draw();
       return;
-    case 'lost':
+    case 'lost': {
+      const label = `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
+      const held = () => shown.players[beat.who].hand.map((h) => h.iid);
+      const hand = held();
+      const spots = new Map(hand.map((iid) => [iid, handSpot(iid)]));
+      const from = beat.how === 'burned' ? pileSpot('deck', beat.who) : beat.who === FOE ? pileSpot('fan', FOE) : null;
       step();
-      await showCard(beat.cardId, `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`, 1000);
+      const gone = hand.find((iid) => !held().includes(iid));
+      const start = from ?? (gone === undefined ? null : spots.get(gone));
+      if (tempo.calm || !start) await showCard(beat.cardId, label, 1000);
+      else if (beat.how === 'burned') await burn(cardFace(beat.cardId), cardBack(), start, centreSpot(), label);
+      else await tear(cardFace(beat.cardId), beat.who === ME ? null : cardBack(), start, centreSpot(), label);
+      await menuClosed();
       if (v.game === shown) draw();
       return;
+    }
     case 'hits':
       step();
       floats(beat.hits);
       for (const h of beat.hits) if (h.type === 'damage') move(keyEl(h.key), [{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], 220);
       await pause(slow ? 450 : 220);
       return;
-    case 'deaths': case 'leave':
-      for (const iid of beat.kind === 'deaths' ? beat.iids : [beat.iid]) {
-        const el = keyEl(`m:${iid}`);
-        move(el, [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.6' }], 260);
-      }
+    case 'deaths':
+      for (const iid of beat.iids) move(keyEl(`m:${iid}`), [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.6' }], 260);
       await pause(250);
       step();
       return;
-    case 'summon':
+    case 'leave': {
+      const m = findMinion(shown, beat.iid);
+      const from = spotOf(keyEl(`m:${beat.iid}`));
+      if (!m || !from) { step(); return; }
+      const size = shown.players[m.owner].hand.length;
+      const tile = minionTile(m, '', 'none');
       step();
-      move(keyEl(`m:${beat.iid}`), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
-      await pause(slow ? 280 : 100);
+      const card = shown.players[m.owner].hand[size];
+      const mine = m.owner === ME;
+      const to = !card ? null : mine ? () => handSpot(card.iid) : () => pileSpot('fan', FOE);
+      if (to) void arrive(mine ? `c:${card!.iid}` : null, lift(inert(tile), cardFace(m.cardId), from, to, innerHeight * 0.1, 680));
+      await pause(250);
       return;
-    case 'draw':
+    }
+    case 'summon': {
+      const from = played?.who === beat.who && played.cardId === beat.cardId ? played : null;
+      if (from) played = null;
       step();
-      if (beat.who === ME) move(app.querySelector('.hand-card:last-child .face'), [{ opacity: 0, translate: '70px -50px' }, { opacity: 1, translate: '0 0' }], 260);
-      else move(app.querySelector('.hero-row.foe .count'), [{ color: '#fff', scale: '1.2' }, { scale: '1' }], 300);
+      const key = `m:${beat.iid}`;
+      const weight = heft(beat.cardId);
+      const m = findMinion(shown, beat.iid);
+      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => thump(keyEl(key), app, weight));
+      else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
+      if (from?.spot) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
+      else await pause(slow ? 280 : 100);
+      return;
+    }
+    case 'draw': {
+      const size = shown.players[beat.who].hand.length;
+      const from = pileSpot('deck', beat.who);
+      step();
+      const card = shown.players[beat.who].hand[size];
+      if (from && beat.who === FOE) void fly(cardBack(), null, from, () => pileSpot('fan', FOE), 380);
+      else if (from && card) void arrive(`c:${card.iid}`, fly(cardFace(card.cardId, effectiveCost(shown, ME, card)), cardBack(), { ...from, turn: 10 }, () => handSpot(card.iid), 430, { lift: innerHeight * 0.08 }));
       await pause(beat.who === ME ? 240 : 180);
       return;
+    }
     case 'steal': case 'transform': case 'weapon': step(); await pause(slow ? 350 : 120); return;
     case 'secretSet': case 'turn': step();
   }
@@ -221,10 +332,11 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
 // Resolves to false if the match was left meanwhile.
 async function perform(action: Action): Promise<boolean> {
   const before = v.game!;
-  rushing = false;
-  pace = action.player === FOE ? SPEEDS[v.settings.speed] : 1;
+  tempo.rushing = false;
+  tempo.pace = action.player === FOE ? SPEEDS[v.settings.speed] : 1;
   const tip = currentTip(v);
   if (tip && action.player === ME) markSeen(tip);
+  played = null;
   v.sel = null;
   v.hint = '';
   const result = apply(before, action);
@@ -245,6 +357,7 @@ async function perform(action: Action): Promise<boolean> {
   v.reveal = null;
   v.busy = after.phase === 'PLAY' && after.active === FOE;
   draw();
+  tempo.rushing = false;
   return true;
 }
 
@@ -294,8 +407,7 @@ const playing = () => v.game?.phase === 'PLAY' && v.game.active === ME && !v.bus
 function matchClick(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) {
     queued = [name, arg];
-    rushing = true;
-    rush?.();
+    skip();
     return;
   }
   if (!playing()) {
@@ -320,6 +432,8 @@ function matchClick(name: string, arg: string): void {
 function finish(winner: 0 | 1 | null): void {
   Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, peek: null, log: [], reveal: null, busy: false });
   queued = null;
+  finishMotions();
+  arriving.clear();
   fx.replaceChildren();
 }
 
@@ -357,7 +471,7 @@ function clickPage(name: string, arg: string): boolean {
 function toggleLog(): void {
   v.logOpen = !v.logOpen;
   draw();
-  if (!still.matches) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+  if (!tempo.calm) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
 function click(name: string, arg: string): void {
@@ -396,6 +510,7 @@ let held = false;
 
 app.addEventListener('click', (e) => {
   if (held) { held = false; return; }
+  if (v.sel && e.detail > 0) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
   if (el?.dataset.act === 'card' && e.detail > 0) readCard(Number(el.dataset.arg));
   else if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
@@ -447,7 +562,7 @@ const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].m
 
 const cancelDrag = watchDrag(app, {
   press() {
-    if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) { rushing = true; rush?.(); }
+    if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) skip();
   },
   begin(el) {
     if (!playing()) return v.busy && v.game?.active === ME ? 'wait' : 'no';
@@ -496,6 +611,9 @@ const cancelDrag = watchDrag(app, {
     const target = at && aims ? targetAt(at.x, at.y)?.dataset.key : undefined;
     const onBoard = at !== null && overBoard(at.y);
     const position = at && minion ? dropPosition(myCenters(), at.x) : undefined;
+    const face = carried.classList.contains('carried') ? carried.querySelector('.face')!.getBoundingClientRect() : null;
+    const spot = face && { x: face.left + face.width / 2, y: face.top + face.height / 2, w: face.width };
+    resting = at;
     carried.remove();
     carried.className = '';
     v.dragging = false;
@@ -508,7 +626,17 @@ const cancelDrag = watchDrag(app, {
       else if (minion && at) { v.sel = sel; draw(); } // keep the minion in place to try again
       else if (onBoard && sel.src === 'card') hint('Release it on a target to play it');
       else draw();
-    } else if (sel?.src === 'card' && onBoard) advance({ ...sel, position }, true);
+    } else if (sel?.src === 'card' && onBoard) {
+      dropped = { iid: sel.iid, spot };
+      advance({ ...sel, position }, true);
+      const waiting = placed();
+      if (waiting && spot) {
+        const key = `m:${waiting.iid}`;
+        dropped = { iid: sel.iid, spot: null };
+        const tile = keyEl(key)!;
+        void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => thump(keyEl(key), app, heft(waiting.cardId)));
+      }
+    }
     else draw();
   },
 });
@@ -527,8 +655,17 @@ function showPreview(el: HTMLElement): void {
 
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');
 
+// After playing a card, the minion that appears under the resting mouse is not previewed until the mouse moves.
+let resting: { x: number; y: number } | null = null;
+const nearRest = (e: PointerEvent) => Math.hypot(e.clientX - resting!.x, e.clientY - resting!.y) < 5;
+app.addEventListener('pointermove', (e) => {
+  if (!resting || nearRest(e)) return;
+  resting = null;
+  const el = cardAt(e);
+  if (e.pointerType !== 'touch' && el && !v.dragging && !v.sel) showPreview(el);
+});
 app.addEventListener('pointerover', (e) => {
-  if (e.pointerType === 'touch' || v.dragging) return;
+  if (e.pointerType === 'touch' || v.dragging || (resting && nearRest(e))) return;
   const el = cardAt(e);
   if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
@@ -553,6 +690,12 @@ app.addEventListener('focusin', (e) => {
   if (el?.matches('button')) showPreview(el);
   else preview.hidden = true;
 });
+// Tapping an empty part of the table skips what is playing: all of your own action, or the opponent's current step.
+app.addEventListener('pointerdown', (e) => {
+  if (!v.busy || v.game?.phase !== 'PLAY' || (e.target as Element).closest('button, [data-card]') || !(e.target as Element).closest('.table')) return;
+  if (v.game.active === ME) skip();
+  else { rush?.(); finishMotions(); }
+});
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
 document.addEventListener('keydown', (e) => {
@@ -564,6 +707,7 @@ document.addEventListener('keydown', (e) => {
 
 watchArt(app);
 watchArt(preview);
+watchArt(fx);
 load();
 draw();
 if (v.game?.phase === 'PLAY' && v.game.active === FOE) void opponentTurn();

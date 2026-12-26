@@ -5,7 +5,7 @@ import { apply, HERO_ATTACKER, newGame, PLAYABLE_CLASSES } from '../src/engine/g
 import { seedFromString } from '../src/engine/rng';
 import { cloneState } from '../src/engine/state';
 import type { Action, GameState, PlayerId } from '../src/engine/types';
-import { applyBeat, isSecretCard, toBeats, type Beat } from '../src/web/playback';
+import { heft, applyBeat, isSecretCard, toBeats, type Beat } from '../src/web/playback';
 import { render, type View } from '../src/web/render';
 import { parseSettings } from '../src/web/settings';
 import { narrate } from '../src/web/text';
@@ -122,3 +122,13 @@ function leaks(b: Beat): boolean {
   if (b.kind === 'draw' || b.kind === 'secretSet') return b.cardId !== null;
   return b.kind === 'card' && b.cardId !== null && isSecretCard(b.cardId);
 }
+
+describe('weight of a landing minion', () => {
+  it('grows with the cost, up to 9', () => {
+    const [wisp, yeti, ogre, giant] = ['VAN_CS2_231', 'VAN_CS2_182', 'VAN_CS2_200', 'VAN_EX1_105'].map(heft);
+    expect(wisp).toBe(0);
+    expect(yeti).toBeCloseTo(3 / 8);
+    expect(ogre).toBeGreaterThan(yeti);
+    expect(giant).toBe(1);
+  });
+});

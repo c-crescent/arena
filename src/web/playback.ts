@@ -22,6 +22,11 @@ export type Beat =
   | { kind: 'draw'; who: PlayerId; cardId: string | null }
   | { kind: 'turn'; who: PlayerId };
 
+// How heavily a minion lands, from 0 for a cost of 1 or less to 1 for a cost of 9 or more.
+export function heft(cardId: string): number {
+  return Math.min(1, Math.max(0, ((cardDef(cardId).cost ?? 0) - 1) / 8));
+}
+
 export const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
 
 // The engine reports a battlecry or hero power's effects before the card or power itself, and an attack
@@ -157,7 +162,14 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       }
       return;
     case 'deaths': beat.iids.forEach((iid) => removeMinion(shown, iid)); return;
-    case 'leave': removeMinion(shown, beat.iid); return;
+    case 'leave': {
+      const m = findMinion(shown, beat.iid);
+      removeMinion(shown, beat.iid);
+      const hand = m && shown.players[m.owner].hand;
+      const card = m && after.players[m.owner].hand.find((h) => h.cardId === m.cardId && !hand!.some((x) => x.iid === h.iid));
+      if (card) hand!.push(structuredClone(card));
+      return;
+    }
     case 'steal': case 'transform': placeMinion(shown, after, beat.iid); return;
     case 'summon': {
       if (placeMinion(shown, after, beat.iid)) { findMinion(shown, beat.iid)!.damage = 0; return; }

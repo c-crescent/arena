@@ -76,7 +76,14 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
   await expect(page.locator('.hand-card')).toHaveCount(hand.length);
 }
 
+// Waits until nothing is moving, so positions can be measured.
+async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() => !document.querySelector('#fx .mover')
+    && !document.getAnimations().some((a) => a.playState === 'running' && (a.effect as KeyframeEffect).target?.closest('#app')));
+}
+
 async function center(page: Page, selector: string, nth = 0): Promise<Point> {
+  await settled(page);
   const b = (await page.locator(selector).nth(nth).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
@@ -108,11 +115,12 @@ async function drag(page: Page, from: Point, to: Point): Promise<void> {
 }
 
 async function layoutProblems(page: Page): Promise<string[]> {
+  await settled(page);
   return page.evaluate(() => {
     const problems: string[] = [];
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
     const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    for (const el of all('.hand-card .face, .hero, .power, .weapon, .minion, .slot, .end-turn, .log-toggle, .menu-button')) {
+    for (const el of all('.hand-card .face, .hero, .power, .weapon, .supply, .pile, .minion, .slot, .end-turn, .log-toggle, .menu-button')) {
       const r = el.getBoundingClientRect();
       const name = `${el.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`off screen: ${name}`);
@@ -124,12 +132,17 @@ async function layoutProblems(page: Page): Promise<string[]> {
     for (const m of all('.minion, .weapon')) for (const h of all('.hero')) {
       if (hit(m.getBoundingClientRect(), h.getBoundingClientRect())) problems.push(`${m.className} covers a hero`);
     }
+    for (const row of all('.hero-row')) {
+      const parts = [...row.querySelectorAll<HTMLElement>('.hero, .power, .weapon, .supply, .pile')];
+      parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (hit(a.getBoundingClientRect(), b.getBoundingClientRect())) problems.push(`${a.className} touches ${b.className}`); }));
+    }
     if (document.documentElement.scrollWidth > innerWidth) problems.push('page scrolls sideways');
     return problems;
   });
 }
 
 async function coveredByReader(page: Page): Promise<number> {
+  await settled(page);
   return page.evaluate(() => {
     const r = document.querySelector('.reader')!.getBoundingClientRect();
     return [...document.querySelectorAll('.targetable, .slot, [data-act="cancel"]')].filter((t) => {
@@ -151,7 +164,7 @@ test('nothing is cut off or covered, from an empty board to a full one', async (
   await quickMatch(page);
   for (const [cards, minions] of [[1, 0], [4, 2], [10, 7]]) {
     const weapon = { cardId: 'VAN_CS2_082', attack: 1, durability: 2 };
-    await setUp(page, Array<string>(cards).fill(YETI), minions, 10, { me: { weapon }, foe: { weapon } });
+    await setUp(page, Array<string>(cards).fill(YETI), minions, 10, { me: { weapon, overloadPending: 2 }, foe: { weapon, maxMana: 10, mana: 10 } });
     await expect(page.locator('.weapon .oval')).toHaveCount(2);
     expect(await layoutProblems(page), `${cards} cards, ${minions} minions`).toEqual([]);
   }
@@ -616,4 +629,92 @@ test('draft cards can be read on a phone held upright', async ({ page, isMobile 
   await page.locator('[data-act="class"]').first().click();
   await expect(page.locator('.pick').last()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.pick-text strong').first()).toBeVisible();
+});
+
+const INTELLECT = 'VAN_CS2_023';
+const SOULFIRE = 'VAN_EX1_308';
+const movers = (page: Page) => page.locator('#fx .mover');
+
+test('decks sit at the far right and drawn cards land in the hand', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [INTELLECT, YETI], 0);
+  for (const row of ['mine', 'foe']) {
+    const deck = (await page.locator(`.hero-row.${row} .deck-pile`).boundingBox())!;
+    expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(20);
+  }
+  const count = Number(await page.locator('.hero-row.mine .deck-pile b').textContent());
+  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await expect(movers(page).first()).toBeAttached();
+  await expect(page.locator('.hand-card')).toHaveCount(3);
+  await settled(page);
+  for (const card of await page.locator('.hand-card').all()) await expect(card).toBeVisible();
+  await expect(page.locator('.hero-row.mine .deck-pile b')).toHaveText(String(count - 2));
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('a card drawn with a full hand burns, and a discarded card is torn', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [INTELLECT, ...Array<string>(9).fill(YETI)], 0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.caption')).toContainText('burned');
+  await expect(page.locator('.ember').first()).toBeAttached();
+  await settled(page);
+  await expect(page.locator('.hand-card')).toHaveCount(10);
+
+  await setUp(page, [SOULFIRE, YETI, YETI], 0, 10, { foe: { hp: 30, armor: 0, secrets: [] } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.caption')).toContainText('discarded');
+  await settled(page);
+  await expect(page.locator('.hand-card')).toHaveCount(1);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('tapping the table skips what the opponent is showing', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, LETHAL);
+  const board = await center(page, '.board.mine');
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.reveal')).toBeVisible();
+  const start = Date.now();
+  while (await page.locator('.reveal').count()) await page.mouse.click(board.x, board.y);
+  expect(Date.now() - start).toBeLessThan(700);
+  await expect(page.locator('.result')).toContainText('Defeat');
+});
+
+test('reduced motion plays the same match without anything flying', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await quickMatch(page);
+  await setUp(page, [YETI, INTELLECT], 1);
+  await page.evaluate(() => {
+    const w = window as unknown as { flew: number };
+    w.flew = 0;
+    new MutationObserver(() => { w.flew = Math.max(w.flew, document.querySelectorAll('#fx .turner, #fx .specks, #fx .orb').length); }).observe(document.getElementById('fx')!, { childList: true });
+  });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  await settled(page);
+  expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);
+});
+
+test('a costly minion lands harder than a cheap one', async ({ page }) => {
+  await quickMatch(page);
+  const shaken = async (cardId: string) => {
+    await setUp(page, [cardId], 1);
+    await page.evaluate(() => {
+      const w = window as unknown as { shakes: number };
+      w.shakes = 0;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) { if (this.id === 'app') w.shakes++; return animate.apply(this, args); };
+    });
+    await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+    await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+    await settled(page);
+    await expect(page.locator('.board.mine button.minion').last()).toBeVisible();
+    await expect(page.locator('#preview')).toBeHidden(); // it would cover the landing
+    return page.evaluate(() => (window as unknown as { shakes: number }).shakes);
+  };
+  expect(await shaken(RAPTOR)).toBe(0);
+  expect(await shaken('VAN_CS2_186')).toBe(1);
 });

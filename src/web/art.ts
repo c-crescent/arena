@@ -9,6 +9,8 @@ const failed = new Set<string>();
 // Our id for The Coin is Avatar of the Coin on the wiki, and the Shadowform powers have made-up ids.
 const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
 
+export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
+
 export function cardUrl(id: string): string {
   const art = ART_ID[id] ?? id;
   return `https://hearthstone.wiki.gg/images/thumb/${art}.png/235px-${art}.png`;

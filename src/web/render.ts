@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, artImg, boardArt, cardUrl, heroUrl } from './art';
+import { artClass, artImg, BACK_URL, boardArt, cardUrl, heroUrl } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -47,6 +47,17 @@ export function cardFace(id: string, cost?: number): string {
   return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
     ${artImg(url)}${changed}</span>`;
+}
+
+export function cardBack(style = ''): string {
+  return `<span class="back art ${artClass(BACK_URL)}" ${style && `style="${style}"`}>${artImg(BACK_URL)}</span>`;
+}
+
+// A deck gets thinner as it empties, one layer for every five cards. A hidden hand is a small fan.
+function pile(kind: 'deck' | 'fan', p: PlayerId, count: number): string {
+  const layers = kind === 'deck' ? Math.ceil(count / 5) : Math.min(3, count);
+  return `<div class="pile ${kind}-pile" data-pile="${kind}-${p}" role="img" aria-label="${p === ME ? 'Your' : 'Enemy'} ${kind === 'deck' ? 'deck' : 'hand'}, ${count} ${count === 1 ? 'card' : 'cards'}">
+    <span class="layers">${Array.from({ length: layers }, (_, i) => cardBack(`--i:${i}`)).join('')}</span><b>${count}</b></div>`;
 }
 
 function deckList(deck: string[]): string {
@@ -140,7 +151,7 @@ function runScreen(run: RunState, tip: string): string {
     </section>${deckList(run.deck)}</main>`;
 }
 
-function minionTile(m: Minion, cls: string, act: string): string {
+export function minionTile(m: Minion, cls: string, act: string): string {
   const art = boardArt(m.cardId);
   const def = cardDef(m.cardId);
   const hp = m.maxHealth - m.damage;
@@ -173,7 +184,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
   const crystals = Array.from({ length: Math.max(pl.maxMana, pl.mana) }, (_, i) => `<i class="${i < pl.mana ? 'on' : ''}"></i>`).join('');
   return `<div class="hero-row ${mine ? 'mine' : 'foe'}">
-    <div class="side left">${weapon}<span class="count">Deck ${pl.deck.length}${mine ? '' : ` · Hand ${pl.hand.length}`}</span></div>
+    <div class="side left">${mine ? '' : pile('fan', p, pl.hand.length)}${weapon}</div>
     <button class="hero ${targeted ? 'targetable' : ''} ${canAttack && !v.sel ? 'ready' : ''} ${selected ? 'selected' : ''} ${pl.heroFrozen ? 'frozen' : ''}"
       data-key="h:${p}" data-act="${targeted ? 'target' : mine ? 'attacker' : 'none'}" data-arg="h:${p}" aria-label="${mine ? 'Your hero' : 'Enemy hero'}, ${pl.hp} health">
       ${portrait(pl.heroClass, pl.heroPowerId)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
@@ -181,7 +192,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
       data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
       aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}</button>
-      <span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</div></div>`;
+      <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
 }
 
 // A minion whose battlecry still needs a target stands on the board while the player chooses.
@@ -248,7 +259,7 @@ function handRow(v: View, legal: Action[], step: Step | null): string {
   return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
-    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
 }
@@ -275,9 +286,12 @@ function mulliganScreen(v: View): string {
     ${button('mulligan', v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all', 'primary')}</main>`;
 }
 
+export function hiddenFace(): string {
+  return '<span class="face"><span class="plain"><strong>Secret</strong><span>Hidden until it triggers.</span></span></span>';
+}
+
 function revealHtml({ cardId, label }: NonNullable<View['reveal']>): string {
-  const hidden = '<span class="face"><span class="plain"><strong>Secret</strong><span>Hidden until it triggers.</span></span></span>';
-  return `<div class="reveal"><em>${label}</em>${cardId ? cardFace(cardId) : hidden}</div>`;
+  return `<div class="reveal"><em>${label}</em>${cardId ? cardFace(cardId) : hiddenFace()}</div>`;
 }
 
 function logPanel(v: View): string {
