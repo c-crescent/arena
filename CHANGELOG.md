@@ -9,6 +9,11 @@ Notable changes to Classic Arena, newest first. The format follows
 ### Added
 - Cards move: they are drawn from the deck, turn over, shrink into minions, flare when cast, return to the hand,
   burn and tear. The more a minion costs, the harder it lands and the longer play waits for it.
+- Attacks have weight: the attacker winds up, strikes the edge of its target and returns. The more damage it deals, the
+  longer the wind-up and the harder the hit. Damage shows on a burst that grows with it, and a big hit on your hero
+  flashes the edges of the screen red.
+- Dying minions crack and fall apart, thrown by the blow that killed them. Weapons spin into their slot, slash, and
+  break on their last charge.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
 - Your own animations have a speed setting too: slow (the default), fast or very fast.
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.

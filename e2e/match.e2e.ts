@@ -51,7 +51,7 @@ async function newMatch(page: Page): Promise<void> {
 }
 
 // Rewrites the saved match into the wanted position on the player's turn, then reloads into it.
-async function setUp(page: Page, hand: string[], minions: number, mana = 10, extra: { me?: object; foe?: object } = {}): Promise<void> {
+async function setUp(page: Page, hand: string[], minions: number, mana = 10, extra: { me?: object; foe?: object; attack?: number } = {}): Promise<void> {
   await page.evaluate(({ key, hand, minions, mana, yeti, extra }) => {
     const saved = JSON.parse(localStorage.getItem(key)!);
     const [me, foe] = saved.game.players;
@@ -65,7 +65,8 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
       summonedTurn: 0, spellDamage: 0, rushOnly: false, soulOfForest: 0, dieAtTurnEnd: false, ancestralSpirit: 0, wisdom: [],
       corruption: false, corruptionBy: -1, tempStealth: false, immuneTurn: false, borrowedFrom: -1,
     };
-    me.board = Array.from({ length: minions }, (_, i) => ({ ...minion, owner: 0, iid: 9100 + i }));
+    const attack = extra.attack ?? 4;
+    me.board = Array.from({ length: minions }, (_, i) => ({ ...minion, baseAttack: attack, attack, owner: 0, iid: 9100 + i }));
     foe.board = Array.from({ length: minions }, (_, i) => ({ ...minion, owner: 1, iid: 9200 + i }));
     Object.assign(me, extra.me);
     Object.assign(foe, extra.foe);
@@ -688,32 +689,39 @@ test('reduced motion plays the same match without anything flying', async ({ pag
   await page.evaluate(() => {
     const w = window as unknown as { flew: number };
     w.flew = 0;
-    new MutationObserver(() => { w.flew = Math.max(w.flew, document.querySelectorAll('#fx .turner, #fx .specks, #fx .orb').length); }).observe(document.getElementById('fx')!, { childList: true });
+    new MutationObserver(() => { w.flew = Math.max(w.flew, document.querySelectorAll('#fx .turner, #fx .specks, #fx .orb, #fx .shard, #fx .hurt-flash').length); }).observe(document.getElementById('fx')!, { childList: true });
   });
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
   await drag(page, await center(page, '.hand-card'), await center(page, '.prompt'));
   await expect(page.locator('.hand-card')).toHaveCount(2);
+  await drag(page, await center(page, '.board.mine button.minion.ready'), await center(page, '.board.foe button.minion'));
+  await expect(page.locator('.board.foe button.minion .hp')).toHaveText('1');
   await settled(page);
   expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);
 });
+
+async function countShakes(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { shakes: number };
+    w.shakes = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) { if (this.id === 'app') w.shakes++; return animate.apply(this, args); };
+  });
+}
+const shakes = (page: Page) => page.evaluate(() => (window as unknown as { shakes: number }).shakes);
 
 test('a costly minion lands harder than a cheap one', async ({ page }) => {
   await quickMatch(page);
   const shaken = async (cardId: string) => {
     await setUp(page, [cardId], 1);
-    await page.evaluate(() => {
-      const w = window as unknown as { shakes: number };
-      w.shakes = 0;
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (...args) { if (this.id === 'app') w.shakes++; return animate.apply(this, args); };
-    });
+    await countShakes(page);
     await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
     await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
     await settled(page);
     await expect(page.locator('.board.mine button.minion').last()).toBeVisible();
     await expect(page.locator('#preview')).toBeHidden(); // it would cover the landing
-    return page.evaluate(() => (window as unknown as { shakes: number }).shakes);
+    return shakes(page);
   };
   expect(await shaken(RAPTOR)).toBe(0);
   expect(await shaken('VAN_CS2_186')).toBe(1);
@@ -747,4 +755,41 @@ test('your own animation speed starts slow, is remembered and changes only your 
   await page.reload();
   await page.locator('.menu-button').click();
   await expect(chosen).toHaveText('Very fast');
+});
+
+test('an attack shakes the board only when it hits hard, and the dead break apart', async ({ page }) => {
+  await quickMatch(page);
+  for (const [attack, left, shaken] of [[2, 3, 0], [7, 0, 1]]) {
+    await setUp(page, [], 1, 10, { attack });
+    await countShakes(page);
+    await drag(page, await center(page, '.board.mine button.minion'), await center(page, '.board.foe button.minion'));
+    await expect(page.locator('.burst b')).toHaveText([`−${attack}`, '−4']);
+    if (!left) await expect(page.locator('.shard').first()).toBeAttached();
+    await settled(page);
+    expect(await shakes(page)).toBe(shaken);
+    await expect(page.locator('.board.foe button.minion')).toHaveCount(left ? 1 : 0);
+    if (left) await expect(page.locator('.board.foe button.minion .hp')).toHaveText(String(left));
+    await expect(page.locator('.board.mine button.minion .hp')).toHaveText('1');
+    await expect(page.locator('#fx > *')).toHaveCount(0);
+  }
+});
+
+test('a weapon is equipped, and breaks on its last charge', async ({ page }) => {
+  const AXE = 'VAN_CS2_106';
+  const weapon = page.locator('.hero-row.mine .weapon:not(.none)');
+  const foe = { hp: 30, armor: 0, board: [], secrets: [] };
+  await quickMatch(page);
+  await setUp(page, [AXE], 0, 10, { foe });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(weapon.locator('.hp')).toHaveText('2');
+  await settled(page);
+  await expect(weapon).toBeVisible();
+
+  await setUp(page, [], 0, 10, { foe, me: { weapon: { cardId: AXE, attack: 3, durability: 1 } } });
+  await drag(page, await center(page, '.hero-row.mine .hero'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.shard').first()).toBeAttached();
+  await expect(weapon).toHaveCount(0);
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('27');
+  await settled(page);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
 });

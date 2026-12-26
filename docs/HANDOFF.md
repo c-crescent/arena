@@ -14,7 +14,7 @@ complete, with a first tuning cycle done.
 
 Verification at handoff:
 - `npx tsc --noEmit` — clean.
-- `npm test` — 170/170 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
+- `npm test` — 171/171 pass: card text audit, secret interactions, UI interaction steps, secret-safe narration, AI policy, tune harness, draft offers/rarity mix, run record, rewards, full simulated runs, rules, combat, keywords, effects/secrets, same-seed determinism
   (byte-identical logs), 20 random AI-vs-AI games + all 9 classes complete with invariants.
 - 300-game stress run (random decks from the full pool, random legal-action policy): zero
   crashes, invariants held every step, avg ~30 turns, range 12–59.
@@ -75,7 +75,7 @@ M2 decisions:
 | `src/ai/planner.ts` | `createPolicy(switches)` and `defaultPolicy`, the GUI opponent: beam search over its own turn, then the best few plans are rescored after a greedy enemy attack reply. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
 | `src/web/playback.ts` | Pure. `toBeats` turns one action's engine events into ordered visible beats, cause first. `applyBeat` steps a display copy of the match through them. Hidden cards must be `null` in a beat. |
-| `src/web/motion.ts` | Card animations. Doubles fly in `#fx` towards a position looked up every frame; `arrive` in `main.ts` hides the real card until then. |
+| `src/web/motion.ts` | Card and combat animations. Doubles fly in `#fx` towards a position looked up every frame; `arrive` in `main.ts` hides the real card until then. An attacker lunges itself; the redraw on impact sends its replacement home (`blow`, `homeward`). The engine reports no weapon breaking, so `breakWeapon` compares the display with the result. |
 | `src/web/settings.ts`, `help.ts` | Your and the opponent's animation speeds, and which tips were seen, saved under `classic-arena:settings` apart from the run. Tip and help text. |
 | `src/web/drag.ts` | Pointer events to drags. `main.ts` decides what a drag means. Pointers cannot play a card by clicking; the click flow in `interaction.ts` remains for keyboards and for targets chosen after a drop. |
 | `src/web/render.ts` | View → HTML string for every screen. |

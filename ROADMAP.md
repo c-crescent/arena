@@ -25,7 +25,6 @@ Everything planned is built. Left before release: a full run on a real phone, an
 *Done when cards, attacks and effects each have their own motion, and play never feels slower for it.*
 
 - **Building on 0.2:** actions already play out in order, with simple moves, fades and damage numbers.
-- **Combat:** weightier attacks and impacts, minion deaths, and weapons being equipped and breaking.
 - **Spells and effects:** projectiles, area damage, healing, buffs, freeze, Divine Shield, silence,
   transforms and secrets.
 - **Match moments:** turn changes, hero powers, and winning or losing.

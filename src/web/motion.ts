@@ -202,11 +202,13 @@ export function thump(el: HTMLElement | null, table: HTMLElement, heft: number):
   const squash = mix(0.07, 0.24, heft);
   const length = Math.min(1, tempo.pace);
   el.animate([{ scale: `${1 + squash * 0.8} ${1 - squash}` }, { scale: `${1 - squash * 0.35} ${1 + squash * 0.5}`, offset: 0.45 }, { scale: '1' }], { duration: mix(220, 340, heft) * length, easing: 'ease-out' });
-  if (heft >= 3 / 8) {
-    const d = mix(1, 11, (heft - 0.25) / 0.75);
-    table.animate([0, 1, -0.7, 0.45, -0.25, 0.1, 0].map((s, i) => ({ transform: `translate(${(i % 2 ? 0.35 : -0.35) * d * s}px, ${d * s}px)` })), { duration: mix(200, 420, heft) * length });
-  }
+  if (heft >= 3 / 8) quake(table, mix(1, 11, (heft - 0.25) / 0.75), mix(200, 420, heft));
   if (heft >= 6 / 8) void shockwave(at, at.w * mix(2.6, 4.6, (heft - 0.75) * 4));
+}
+
+export function quake(table: HTMLElement, distance: number, ms: number): void {
+  if (tempo.calm || tempo.rushing) return;
+  table.animate([0, 1, -0.7, 0.45, -0.25, 0.1, 0].map((s, i) => ({ transform: `translate(${(i % 2 ? 0.35 : -0.35) * distance * s}px, ${distance * s}px)` })), { duration: ms * Math.min(1, tempo.pace) });
 }
 
 async function shockwave(at: Spot, size: number): Promise<void> {
@@ -311,4 +313,210 @@ export async function tear(face: string, back: string | null, from: Spot, at: Sp
     });
   });
   done();
+}
+
+// How hard a blow lands, from 0 for 1 damage to 1 for 9 or more.
+export const force = (damage: number) => Math.min(1, Math.max(0, (damage - 1) / 8));
+
+// An attacker at the end of its lunge. The match is redrawn when the blow lands, so the redrawn attacker travels home from here.
+export interface Blow { from: string; to: string; force: number; angle: number; lean: number; swell: number; at: Spot; }
+
+// The attacker leans back, swells and strikes the near edge of its target.
+export async function lunge(el: HTMLElement, target: HTMLElement, from: string, to: string, f: number): Promise<Blow | null> {
+  const [a, b] = [spotOf(el), spotOf(target)];
+  if (!a || !b || tempo.calm) return null;
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const distance = Math.hypot(b.x - a.x, b.y - a.y);
+  const reach = Math.max(distance - (a.w + b.w) * 0.42, distance * 0.4);
+  const back = -mix(0.1, 0.42, f) * a.w;
+  const swell = mix(1.05, 1.32, f);
+  const lean = (ux >= 0 ? 1 : -1) * mix(3, 12, f);
+  const windUp = mix(80, 290, f);
+  const length = windUp + mix(110, 125, f);
+  el.style.zIndex = '6';
+  await run(length, (t) => {
+    if (!el.isConnected) return false;
+    const drawn = slowing(Math.min(1, t * length / windUp));
+    const thrown = Math.max(0, (t * length - windUp) / (length - windUp)) ** 3;
+    const d = mix(back * drawn, reach, thrown);
+    el.style.transform = `translate(${ux * d}px, ${uy * d}px) scale(${mix(1, swell, drawn)}) rotate(${mix(-lean * drawn, lean, thrown)}deg)`;
+  });
+  return { from, to, force: f, angle, lean, swell, at: { x: a.x + ux * (reach + a.w * 0.45), y: a.y + uy * (reach + a.w * 0.45), w: b.w } };
+}
+
+// The frames that take a redrawn attacker home from (x, y) away. A heavy blow sticks for a moment first.
+export function homeward(el: HTMLElement, blow: Blow, x: number, y: number): void {
+  const stick = mix(0, 70, blow.force);
+  const length = stick + mix(230, 330, blow.force);
+  const start = `translate(${x}px, ${y}px) scale(${blow.swell}) rotate(${blow.lean}deg)`;
+  el.style.zIndex = '6';
+  el.animate([{ transform: start }, { transform: start, offset: stick / length, easing: 'ease-in-out' }, { transform: 'none' }], { duration: length * Math.min(1, tempo.pace) }).finished.then(() => { el.style.zIndex = ''; }, () => undefined);
+}
+
+const chips = (at: Spot, angle: number, f: number, colors: string[]) => scatter(Math.round(mix(8, 46, f)), () => {
+  const a = angle + random(-1, 1);
+  const speed = random(60, mix(170, 460, f));
+  return { x: at.x, y: at.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, pull: 320, r: random(1.5, mix(3, 5.5, f)), life: random(0.25, mix(0.4, 0.75, f)), color: colors[Math.floor(Math.random() * colors.length)] };
+});
+
+async function ripple(at: Spot, size: number, ms: number): Promise<void> {
+  const ring = spawn('', 'ring');
+  ring.style.width = ring.style.height = `${size}px`;
+  await run(ms, (t) => {
+    ring.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px) scale(${mix(0.15, 1, slowing(t))})`;
+    ring.style.opacity = String(0.85 * (1 - t));
+  });
+  ring.remove();
+}
+
+// The blow lands: the target is knocked away, chips fly, and from about 3 damage the board shakes.
+export function impact(target: HTMLElement | null, table: HTMLElement, blow: Blow): void {
+  if (tempo.calm || tempo.rushing) return;
+  const { force: f, angle, at, lean } = blow;
+  chips(at, angle, f, ['#ffe9a8', '#ffb14a', '#fff']);
+  if (f >= 0.25) quake(table, mix(1, 13, f), mix(180, 420, f));
+  if (f >= 0.7) void ripple(at, at.w * mix(1.6, 3.2, f), 380);
+  const kick = mix(5, 34, f);
+  target?.animate([{ translate: '0 0', filter: 'brightness(2.4)' }, { translate: `${Math.cos(angle) * kick}px ${Math.sin(angle) * kick}px`, rotate: `${lean * 0.6}deg`, filter: 'brightness(1.3)', offset: 0.25 }, { translate: '0 0', rotate: '0deg', filter: 'none' }], { duration: mix(220, 380, f) * Math.min(1, tempo.pace) });
+}
+
+export async function slash(at: Spot): Promise<void> {
+  if (tempo.calm || tempo.rushing) return;
+  const size = at.w * 1.7;
+  const arc = spawn('<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M6 72Q40 8 96 22Q52 26 6 72z" fill="#fff"/><path d="M6 72Q40 14 96 22Q50 34 6 72z" fill="#ffc45e" opacity=".8"/></svg>');
+  arc.style.cssText = `width:${size}px;height:${size}px;filter:drop-shadow(0 0 8px #ffb14a)`;
+  await run(280, (t) => {
+    arc.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px) rotate(${mix(-50, 24, slowing(t))}deg) scale(${mix(0.5, 1.2, slowing(t))})`;
+    arc.style.opacity = String(t < 0.35 ? t / 0.35 : 1 - (t - 0.35) / 0.65);
+  });
+  arc.remove();
+}
+
+const STAR = Array.from({ length: 24 }, (_, i) => {
+  const reach = i % 2 ? 31 : i % 4 ? 50 : 43;
+  return `${(50 + Math.cos(i * Math.PI / 12) * reach).toFixed(1)},${(50 + Math.sin(i * Math.PI / 12) * reach).toFixed(1)}`;
+}).join(' ');
+
+// The damage on a burst that stays on its target. It is information, so skipping does not remove it.
+export function burst(amount: number, place: Place): void {
+  let at = place();
+  if (!at) return;
+  const f = force(amount);
+  const size = Math.min(110, Math.max(58, at.w)) * mix(0.72, 1.35, f);
+  const [outer, inner] = f > 0.6 ? ['#ff3d1c', '#ffb52e'] : ['#e2571f', '#f0983a'];
+  const el = document.createElement('div');
+  el.className = 'burst';
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${size * 0.4}px`;
+  el.innerHTML = `<div><svg viewBox="0 0 100 100"><polygon points="${STAR}" fill="${outer}"/><polygon points="${STAR}" fill="${inner}" transform="translate(16 16) scale(.68)"/></svg><b>−${amount}</b></div>`;
+  layer.append(el);
+  const follow = () => {
+    if (!el.isConnected) return;
+    at = place() ?? at!;
+    el.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px)`;
+    requestAnimationFrame(follow);
+  };
+  follow();
+  const frames = tempo.calm ? [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }] : [
+    { transform: 'scale(.2) rotate(-20deg)', opacity: 1 }, { transform: 'scale(1.25) rotate(5deg)', opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1, offset: 0.22 },
+    { transform: 'scale(1)', opacity: 1, offset: 0.75 }, { transform: 'scale(.85)', opacity: 0 }];
+  const gone = () => el.remove();
+  el.firstElementChild!.animate(frames, mix(760, 1000, f)).finished.then(gone, gone);
+}
+
+// The edges of the screen flash red when the player's hero is hurt badly.
+export function hurtFlash(amount: number): void {
+  const f = force(amount);
+  if (f <= 0.3 || tempo.calm || tempo.rushing) return;
+  const el = document.createElement('div');
+  el.className = 'hurt-flash';
+  layer.append(el);
+  const gone = () => el.remove();
+  el.animate([{ opacity: f }, { opacity: 0 }], 450).finished.then(gone, gone);
+}
+
+type Point = [number, number];
+// The part of a square nearest to seed i: the whole square, cut halfway towards every other seed.
+function shardShape(seeds: Point[], i: number): Point[] {
+  const [a, b] = seeds[i];
+  return seeds.reduce<Point[]>((shape, [x, y], j) => {
+    if (j === i) return shape;
+    const beyond = ([px, py]: Point) => px * (x - a) + py * (y - b) - (x * x + y * y - a * a - b * b) / 2;
+    return shape.flatMap((p, n) => {
+      const q = shape[(n + 1) % shape.length];
+      const [s, t] = [beyond(p), beyond(q)];
+      const cut: Point = [p[0] + (q[0] - p[0]) * s / (s - t), p[1] + (q[1] - p[1]) * s / (s - t)];
+      return [...(s <= 0 ? [p] : []), ...(s * t < 0 ? [cut] : [])];
+    });
+  }, [[-9, -9], [109, -9], [109, 109], [-9, 109]]);
+}
+
+const STONE = ['#8d7b5e', '#5f5140', '#c9b48a'];
+export const STEEL = ['#dfe6ec', '#8d99a3', '#ffb14a'];
+
+// A minion or weapon stays whole for `delay`, cracks into uneven shards, and they are thrown along the blow and fall.
+export async function shatter(html: string, at: Spot, ratio: number, { angle = -Math.PI / 2, f = 0.3, count = 11, delay = 0, colors = STONE } = {}): Promise<void> {
+  const [w, h] = [at.w, at.w * ratio];
+  const whole = actor(html, w, ratio);
+  whole.put(at);
+  if (tempo.calm) {
+    await run(250, (t) => whole.put(at, 1 - t));
+    whole.el.remove();
+    return;
+  }
+  if (delay) await run(delay, () => undefined);
+  whole.el.remove();
+  if (tempo.rushing) return;
+  const [cx, cy] = [50 - Math.cos(angle) * 18, 50 - Math.sin(angle) * 18];
+  const seeds = Array.from({ length: count }, (_, i): Point => {
+    const a = i * 2.4 + random(-0.4, 0.4);
+    const reach = 7.6 + 38 * Math.sqrt((i + 0.3) / count);
+    return [cx + Math.cos(a) * reach, cy + Math.sin(a) * reach];
+  });
+  const shards = seeds.map((seed, i) => {
+    const el = spawn(html, 'shard');
+    el.style.cssText = `width:${w}px;height:${h}px;--m:${w}px;transform-origin:${seed[0]}% ${seed[1]}%;clip-path:polygon(${shardShape(seeds, i).map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join()})`;
+    const out = Math.atan2(seed[1] - cy, seed[0] - cx);
+    const spread = mix(10, 26, f) + random(0, 12);
+    const push = mix(4, 60, f) * random(0.6, 1.2);
+    return { el, x: Math.cos(out) * spread + Math.cos(angle) * push, y: Math.sin(out) * spread + Math.sin(angle) * push * 0.6, turn: random(-70, 70) };
+  });
+  let open = false;
+  await run(620, (t) => {
+    const far = t < 0.28 ? 0.16 * slowing(t / 0.28) : mix(0.16, 1, slowing((t - 0.28) / 0.72));
+    const fall = Math.max(0, (t - 0.28) / 0.72) ** 2;
+    if (t >= 0.18 && t < 1 && !open) { open = true; chips(at, angle, mix(0.2, 0.7, f), colors); }
+    for (const s of shards) {
+      s.el.style.transform = `translate(${at.x - w / 2 + s.x * far}px, ${at.y - h / 2 + s.y * far + w * 0.75 * fall}px) rotate(${s.turn * far}deg)`;
+      s.el.style.filter = `grayscale(${Math.min(1, t * 2)}) brightness(${t < 0.28 ? mix(1.8, 1, t / 0.28) : mix(1, 0.5, (t - 0.28) / 0.72)})`;
+      s.el.style.opacity = String(1 - part(t, 0.55, 1));
+    }
+  });
+  for (const s of shards) s.el.remove();
+}
+
+// A weapon card shrinks away as the weapon spins out of it into its slot.
+export async function equip(face: string, tile: string, from: Spot, to: Place): Promise<void> {
+  const goal = to();
+  if (!goal || tempo.calm) return;
+  const card = actor(face, from.w, CARD);
+  const weapon = actor(tile, Math.max(goal.w, from.w * 0.8), 1);
+  await run(380, (raw) => {
+    const end = to();
+    if (!end || !card.el.isConnected) return false;
+    const t = inOut(raw);
+    const top = Math.min(from.y, end.y) - from.w * 0.5;
+    card.put({ ...from, w: from.w * mix(1, 0.7, part(raw, 0, 0.45)) }, 1 - part(raw, 0, 0.45));
+    weapon.put({ x: mix(from.x, end.x, t), y: (1 - t) ** 2 * from.y + 2 * t * (1 - t) * top + t * t * end.y, w: mix(from.w * 0.8, end.w, t), turn: 360 * t }, part(raw, 0, 0.3));
+  });
+  card.el.remove();
+  weapon.el.remove();
+}
+
+export function clang(el: HTMLElement | null): void {
+  const at = spotOf(el);
+  if (!el || !at || tempo.calm || tempo.rushing) return;
+  el.animate([{ scale: '1.3', filter: 'brightness(2.4)' }, { scale: '.94', filter: 'brightness(1.2)', offset: 0.5 }, { scale: '1', filter: 'none' }], 260 * Math.min(1, tempo.pace));
+  chips(at, -Math.PI / 2, 0.45, STEEL);
+  void ripple(at, at.w * 1.9, 320);
 }

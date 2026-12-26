@@ -176,7 +176,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const atk = g.active === p ? heroAttackValue(g, p) : pl.heroAttack;
   const weaponArt = pl.weapon && boardArt(pl.weapon.cardId);
   const weapon = pl.weapon && weaponArt
-    ? `<div class="weapon" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
+    ? `<div class="weapon" data-key="w:${p}" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
       <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk">${weaponAttack(g, p)}</b><b class="hp">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);

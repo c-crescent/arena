@@ -84,7 +84,17 @@ describe('playback order', () => {
     const s = startGame('hero', ['WARRIOR', 'MAGE']);
     s.players[0].weapon = { cardId: 'VAN_CS2_106', attack: 3, durability: 2 };
     const r = play(s, { type: 'ATTACK', player: 0, attacker: HERO_ATTACKER, target: { kind: 'hero', player: 1 } });
-    expect(r.beats).toContainEqual({ kind: 'attack', who: 0, from: 'h:0', to: 'h:1' });
+    expect(r.beats).toContainEqual({ kind: 'attack', who: 0, from: 'h:0', to: 'h:1', damage: 3 });
+  });
+
+  it('strikes only after what the attack sets off first', () => {
+    const s = startGame('wisdom', ['PALADIN', 'MAGE']);
+    s.players[0].weapon = { cardId: 'VAN_CS2_097', attack: 4, durability: 2 };
+    s.players[0].hp = 20;
+    const target = putMinion(s, 1, YETI);
+    const r = play(s, { type: 'ATTACK', player: 0, attacker: HERO_ATTACKER, target: { kind: 'minion', iid: target.iid } });
+    expect(r.kinds.indexOf('attack')).toBe(r.beats.findIndex((b) => b.kind === 'hits' && b.hits.some((h) => h.key === `m:${target.iid}`)) - 1);
+    expect(r.beats.find((b) => b.kind === 'attack')).toMatchObject({ damage: 4 });
   });
 });
 

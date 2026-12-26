@@ -10,7 +10,8 @@ export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'a
 export type Beat =
   | { kind: 'card'; who: PlayerId; iid: number; cardId: string | null; target?: string }
   | { kind: 'power'; who: PlayerId; target?: string }
-  | { kind: 'aim' | 'attack'; who: PlayerId; from: string; to: string; battlecry?: true }
+  | { kind: 'aim'; who: PlayerId; from: string; to: string; battlecry?: true }
+  | { kind: 'attack'; who: PlayerId; from: string; to: string; damage: number }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
   | { kind: 'secret'; who: PlayerId; cardId: string }
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' }
@@ -65,9 +66,11 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         beats.push({ kind: 'card', who, iid: action.iid, cardId: isSecretCard(cardId) ? hidden(cardId) : cardId, target: battlecry ? undefined : target });
         break;
       case 'heroPower': beats.push({ kind: 'power', who, target }); break;
-      case 'attackDeclared': case 'attack':
-        beats.push({ kind: e.type === 'attack' ? 'attack' : 'aim', who, from: e.attacker === 'hero' ? `h:${who}` : `m:${String(e.attacker)}`, to: target! });
+      case 'attackDeclared': case 'attack': {
+        const line = { who, from: e.attacker === 'hero' ? `h:${who}` : `m:${String(e.attacker)}`, to: target! };
+        beats.push(e.type === 'attack' ? { kind: 'attack', ...line, damage: 0 } : { kind: 'aim', ...line });
         break;
+      }
       case 'secretPlayed': beats.push({ kind: 'secretSet', who, cardId: hidden(cardId) }); break;
       case 'secretRevealed': beats.push({ kind: 'secret', who, cardId }); break;
       case 'burn': beats.push({ kind: 'lost', who, cardId, how: 'burned' }); break;
@@ -92,7 +95,18 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
   }
-  return beats;
+  return strikeLast(beats);
+}
+
+// Cards drawn or health gained by attacking come before the blow, so the attacker moves only once it can land.
+function strikeLast(beats: Beat[]): Beat[] {
+  const i = beats.findIndex((b) => b.kind === 'attack');
+  const attack = beats[i];
+  if (attack?.kind !== 'attack') return beats;
+  const struck = (b: Beat) => (b.kind === 'hits' ? b.hits.find((h) => h.key === attack.to && (h.type === 'damage' || h.type === 'shield')) : undefined);
+  const j = beats.findIndex((b, n) => n > i && struck(b));
+  if (j < 0) return beats;
+  return [...beats.slice(0, i), ...beats.slice(i + 1, j), { ...attack, damage: struck(beats[j])!.amount }, ...beats.slice(j)];
 }
 
 function removeMinion(shown: GameState, iid: number): void {

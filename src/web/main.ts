@@ -9,7 +9,7 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import { applyBeat, heft, toBeats, type Beat, type Hit } from './playback';
-import { burn, dropHold, finishMotions, flare, fly, lift, settle, spotOf, tear, tempo, thump, type Spot } from './motion';
+import { burn, burst, clang, dropHold, equip, finishMotions, flare, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardBack, cardFace, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, type View } from './render';
 import { MY_SPEEDS, parseSettings, SPEEDS, type MySpeed, type Settings, type Speed, type Tip } from './settings';
 import { narrate, type LogLine } from './text';
@@ -48,15 +48,19 @@ function load(): void {
 
 // Cards and minions slide to their new places instead of jumping there.
 function places(): Map<string, DOMRect> {
-  return new Map([...app.querySelectorAll<HTMLElement>('.table .minion[data-key], .table .hand-card')].filter((el) => el.style.visibility !== 'hidden').map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
+  return new Map([...app.querySelectorAll<HTMLElement>('.table .minion[data-key], .table .hand-card, .table .hero')].filter((el) => el.style.visibility !== 'hidden').map((el) => [el.dataset.key!, el.getBoundingClientRect()]));
 }
+let blow: Blow | null = null;
+let lunging = false;
 function slide(before: Map<string, DOMRect>): void {
   const moves = [...before].flatMap(([key, a]) => {
     const el = keyEl(key);
     const b = el?.getBoundingClientRect();
-    return el && b && Math.hypot(a.left - b.left, a.top - b.top) > 2 ? [{ el, x: a.left - b.left, y: a.top - b.top }] : [];
+    const [x, y] = b ? [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2] : [0, 0];
+    return el && Math.hypot(x, y) > 2 ? [{ el, key, x, y }] : [];
   });
-  for (const { el, x, y } of moves) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 260 * Math.min(1, tempo.pace), easing: 'ease-out' });
+  for (const { el, key, x, y } of moves) if (lunging && blow?.from === key) homeward(el, blow, x, y);
+  else el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 260 * Math.min(1, tempo.pace), easing: 'ease-out' });
 }
 
 function draw(): void {
@@ -67,6 +71,7 @@ function draw(): void {
   app.innerHTML = render(v);
   hideArriving();
   if (before) slide(before);
+  lunging = false;
   if (!v.dragging && !placed()) carried.remove();
   const list = app.querySelector('.deck ul');
   if (list) list.scrollTop = scroll;
@@ -135,11 +140,12 @@ function move(el: Element | null | undefined, frames: Keyframe[], duration: numb
 
 function floats(hits: Hit[]): void {
   for (const h of hits) {
+    if (h.type === 'damage') { burst(h.amount, () => { const el = keyEl(h.key); return el?.style.visibility === 'hidden' ? null : spotOf(el); }); continue; }
     const box = keyEl(h.key)?.getBoundingClientRect();
     if (!box) continue;
     const el = document.createElement('div');
     el.className = `float ${h.type}`;
-    el.textContent = h.type === 'shield' ? 'Blocked' : `${h.type === 'damage' ? '−' : '+'}${h.amount}`;
+    el.textContent = h.type === 'shield' ? 'Blocked' : `+${h.amount}`;
     el.style.left = `${box.left + box.width / 2}px`;
     el.style.top = `${box.top + box.height / 2}px`;
     el.addEventListener('animationend', () => el.remove());
@@ -220,7 +226,7 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
     v.reveal = null;
     draw();
   }
-  if (minion) { played = { who: beat.who, cardId, spot: at }; return; }
+  if (minion || (cardId && cardDef(cardId).type === 'WEAPON')) { played = { who: beat.who, cardId: cardId!, spot: at }; return; }
   if (cardId && !slow) {
     const hero = beat.target ? spotOf(keyEl(`h:${ME}`)) : null;
     at = hero ? { ...hero, w: hero.w * 0.8 } : at;
@@ -228,6 +234,16 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
   if (at && cardId) void flare(face, at);
   if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 220);
   else await pause(slow ? 100 : 220);
+}
+
+// The engine does not report a weapon breaking. It has when the result no longer holds the weapon on show.
+function breakWeapon(who: number, shown: GameState, after: GameState, replaced = false): void {
+  const { weapon } = shown.players[who];
+  if (!weapon || (!replaced && after.players[who].weapon?.cardId === weapon.cardId)) return;
+  const el = keyEl(`w:${who}`);
+  const at = spotOf(el);
+  shown.players[who].weapon = null;
+  if (at) void shatter(`<div class="weapon">${el!.querySelector('.oval')!.outerHTML}</div>`, at, 1, { f: 0.15, count: 7, colors: STEEL });
 }
 
 // Plays one beat. The opponent's beats are slower, since the player already knows what they did themselves.
@@ -246,12 +262,12 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       else if (slow) await aim(beat.from, beat.to, 450);
       return;
     case 'attack': {
+      if (v.game === shown) draw(); // clears the aiming marks
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
-      if (!from || !to || tempo.calm) return;
-      const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
-      from.style.zIndex = '5';
-      move(from, [{ translate: '0 0' }, { translate: `${(b.left - a.left) * 0.8}px ${(b.top - a.top) * 0.8}px` }], 170);
-      await pause(165);
+      if (!from || !to) return;
+      blow = await lunge(from, to, beat.from, beat.to, force(beat.damage));
+      lunging = blow !== null;
+      await menuClosed();
       return;
     }
     case 'secret':
@@ -275,17 +291,43 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (v.game === shown) draw();
       return;
     }
-    case 'hits':
+    case 'hits': {
+      const landing = lunging && beat.hits.some((h) => h.key === blow?.to) ? blow : null;
+      const hero = landing?.from.startsWith('h:');
+      if (hero && v.game === shown) breakWeapon(Number(landing!.from.slice(2)), shown, after);
       step();
+      if (v.game !== shown) return;
       floats(beat.hits);
-      for (const h of beat.hits) if (h.type === 'damage') move(keyEl(h.key), [{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], 220);
+      const damaged = beat.hits.filter((h) => h.type === 'damage');
+      if (landing) impact(keyEl(landing.to), app, landing);
+      if (hero) void slash(spotOf(keyEl(landing!.to)) ?? landing!.at);
+      const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
+      if (!landing && damaged.length > 2) quake(app, 1 + 12 * worst, 180 + 240 * worst);
+      for (const h of damaged) {
+        if (h.key === `h:${ME}`) hurtFlash(h.amount);
+        if (h.key !== landing?.to) move(keyEl(h.key), [{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], 220);
+      }
       await pause(slow ? 450 : 220);
       return;
-    case 'deaths':
-      for (const iid of beat.iids) move(keyEl(`m:${iid}`), [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.6' }], 260);
+    }
+    case 'deaths': {
+      const keys = beat.iids.map((iid) => `m:${iid}`);
+      const gap = Math.min(50, 200 / keys.length);
+      keys.forEach((key, i) => {
+        const el = keyEl(key);
+        const at = spotOf(el);
+        if (!el || !at) return;
+        const thrown = blow?.to === key ? { angle: blow.angle, f: Math.max(0.3, blow.force) } : blow?.from === key ? { angle: blow.angle + Math.PI, f: 0.3 } : {};
+        const states = ['taunt', 'shield', 'stealth', 'frozen'].filter((s) => el.classList.contains(s)).join(' ');
+        void shatter(`<div class="minion ${states}">${el.querySelector('.oval')!.outerHTML}</div>`, { ...at, turn: 0 }, 1.18, { ...thrown, delay: i * gap, count: keys.length > 5 ? 7 : 11 });
+        arriving.add(key);
+      });
+      hideArriving();
       await pause(250);
+      keys.forEach((key) => arriving.delete(key));
       step();
       return;
+    }
     case 'leave': {
       const m = findMinion(shown, beat.iid);
       const from = spotOf(keyEl(`m:${beat.iid}`));
@@ -323,7 +365,19 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       await pause(beat.who === ME ? 240 : 180);
       return;
     }
-    case 'steal': case 'transform': case 'weapon': step(); await pause(slow ? 350 : 120); return;
+    case 'weapon': {
+      const from = played?.who === beat.who && played.cardId === beat.cardId ? played.spot : null;
+      played = null;
+      if (v.game === shown) breakWeapon(beat.who, shown, after, true);
+      step();
+      const key = `w:${beat.who}`;
+      const el = keyEl(key);
+      if (from && el) void arrive(key, equip(cardFace(beat.cardId), inert(el.outerHTML), from, () => spotOf(keyEl(key)))).then(() => clang(keyEl(key)));
+      else clang(el);
+      await pause((slow ? 350 : 120) + (!from ? 0 : slow ? 100 : 220));
+      return;
+    }
+    case 'steal': case 'transform': step(); await pause(slow ? 350 : 120); return;
     case 'secretSet': case 'turn': step();
   }
 }
@@ -337,6 +391,7 @@ async function perform(action: Action): Promise<boolean> {
   const tip = currentTip(v);
   if (tip && action.player === ME) markSeen(tip);
   played = null;
+  blow = null;
   v.sel = null;
   v.hint = '';
   const result = apply(before, action);
@@ -350,6 +405,7 @@ async function perform(action: Action): Promise<boolean> {
       await show(beat, shown, after, action.player === FOE);
       if (v.game !== shown) return false;
     }
+    for (const who of [ME, FOE]) breakWeapon(who, shown, after);
   }
   v.game = after;
   v.log.push(...lines);
