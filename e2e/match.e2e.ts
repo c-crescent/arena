@@ -8,6 +8,7 @@ const YETI = 'VAN_CS2_182';
 const FIREBALL = 'VAN_CS2_029';
 const RAPTOR = 'VAN_CS2_172';
 const ARCHER = 'VAN_CS2_189';
+const BREWMASTER = 'VAN_EX1_057';
 const WRATH = 'VAN_EX1_154';
 // The opponent holds only a Fireball, and it wins.
 const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, costMod: 0 }], maxMana: 9, secrets: [] } };
@@ -271,6 +272,58 @@ test('a battlecry asks for its target after the minion is dropped', async ({ pag
   await page.locator('.hero-row.foe .hero').click();
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
   await expect(page.locator('.board.mine button.minion')).toHaveCount(7);
+});
+
+// Where the arrow starts: the middle of the two ends of its tail.
+const arrowStart = (page: Page) => page.locator('#fx .aim path').first().evaluate((el) => {
+  const path = el as SVGPathElement;
+  const [a, b] = [path.getPointAtLength(0), path.getPointAtLength(path.getTotalLength())];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+});
+
+test('a battlecry is aimed from the minion that was dropped', async ({ page, isMobile }) => {
+  await quickMatch(page);
+  await setUp(page, [BREWMASTER], 2);
+  const mine = page.locator('.board.mine button.minion');
+  const gap = async () => ({ x: ((await center(page, '.board.mine button.minion')).x + (await center(page, '.board.mine button.minion', 1)).x) / 2, y: (await center(page, '.board.mine button.minion')).y });
+  await drag(page, await center(page, '.hand-card'), await gap());
+  await expect(page.locator('.board.mine > .minion').nth(1)).toHaveClass(/placed/);
+  await expect(page.locator('.hand-card')).toBeHidden();
+  expect(await layoutProblems(page)).toEqual([]);
+
+  const source = await center(page, '.minion.placed');
+  const target = await center(page, '.board.mine button.minion', 1);
+  const nowhere = await center(page, '.prompt');
+  const finger = isMobile ? await press(page, source) : { move: (to: Point) => page.mouse.move(to.x, to.y, { steps: 5 }), up: () => page.mouse.click(target.x, target.y) };
+  await finger.move(nowhere);
+  const start = await arrowStart(page);
+  expect(Math.hypot(start.x - source.x, start.y - source.y)).toBeLessThan(12);
+  if (isMobile) {
+    await finger.up();
+    await expect(page.locator('.minion.placed')).toHaveCount(1);
+    await expect(page.locator('#fx .aim')).toHaveCount(0);
+    await drag(page, source, target);
+  } else {
+    await finger.move(target);
+    await expect(page.locator('.hovered')).toHaveCount(1);
+    await expect(page.locator('#preview')).toBeHidden(); // it would cover the arrow
+    await finger.up();
+  }
+  await expect(page.locator('.hand-card')).toHaveAttribute('data-card', YETI);
+  await expect(mine).toHaveCount(2);
+  await expect(mine.nth(1)).toHaveAttribute('data-card', BREWMASTER);
+  await expect(page.locator('#fx .aim')).toHaveCount(0);
+});
+
+test('cancelling a battlecry returns the minion to the hand', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [BREWMASTER], 2);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine button.minion', 1));
+  await expect(page.locator('.minion.placed')).toHaveCount(1);
+  await page.locator('[data-act="cancel"]').click();
+  await expect(page.locator('.minion.placed')).toHaveCount(0);
+  await expect(page.locator('.hand-card')).toBeVisible();
+  await expect(page.locator('#fx .aim')).toHaveCount(0);
 });
 
 test('minions attack by dragging', async ({ page }) => {

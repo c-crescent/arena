@@ -6,7 +6,7 @@ export interface DragHooks {
   end(at: { x: number; y: number } | null): void;
 }
 
-const SOURCES = '.hand-card, .board.mine button.minion, .hero-row.mine .hero, .hero-row.mine .power';
+const SOURCES = '.hand-card, .minion.placed, .board.mine button.minion, .hero-row.mine .hero, .hero-row.mine .power';
 
 // Turns pointer events into drags. The board is redrawn while dragging, so `root` holds the pointer, not the source.
 export function watchDrag(root: HTMLElement, hooks: DragHooks): () => void {

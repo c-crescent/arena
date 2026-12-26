@@ -56,14 +56,14 @@ describe('interaction steps', () => {
 });
 
 describe('dragging', () => {
-  it('aims spells and attacks, but drops minions on the board', () => {
+  it('aims spells and attacks, but minions only once they have a place on the board', () => {
     const s = ready();
     const m = putMinion(s, 0, YETI);
     const spell = { src: 'card', iid: giveCard(s, 0, FIREBALL) } as const;
-    const archer = { src: 'card', iid: giveCard(s, 0, 'VAN_CS2_189'), position: 0 } as const;
+    const archer = { src: 'card', iid: giveCard(s, 0, 'VAN_CS2_189') } as const;
     const attack = { src: 'attack', attacker: m.iid } as const;
     const aims = (sel: Parameters<typeof nextStep>[3]) => dragAims(s, 0, sel, nextStep(s, 0, legalActions(s, 0), sel));
-    expect([aims(spell), aims(attack), aims({ src: 'power' }), aims(archer)]).toEqual([true, true, true, false]);
+    expect([aims(spell), aims(attack), aims({ src: 'power' }), aims(archer), aims({ ...archer, position: 0 })]).toEqual([true, true, true, false, true]);
   });
 
   it('finds the board position under the pointer', () => {

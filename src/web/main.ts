@@ -9,7 +9,7 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import { applyBeat, toBeats, type Beat, type Hit } from './playback';
-import { cardFace, currentTip, FOE, ME, render, type View } from './render';
+import { cardFace, currentTip, FOE, ME, placedMinion, render, type View } from './render';
 import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
 import { narrate, type LogLine } from './text';
 
@@ -51,6 +51,7 @@ function draw(): void {
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
+  if (!v.dragging && !placed()) carried.remove();
   const list = app.querySelector('.deck ul');
   if (list) list.scrollTop = scroll;
   const menu = app.querySelector('.menu-panel');
@@ -163,7 +164,10 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 200);
       else await pause(slow ? 450 : 100);
       return;
-    case 'aim': if (slow) await aim(beat.from, beat.to, 450); return;
+    case 'aim':
+      if (beat.battlecry) await aim(keyEl(beat.from) ? beat.from : `h:${beat.who}`, beat.to, slow ? 600 : 200);
+      else if (slow) await aim(beat.from, beat.to, 450);
+      return;
     case 'attack': {
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
       if (!from || !to || still.matches) return;
@@ -414,6 +418,30 @@ function dragStep(): { aims: boolean; minion: boolean } {
   return { aims: dragAims(v.game!, ME, v.sel!, step), minion: id !== null && cardDef(id).type === 'MINION' };
 }
 
+const placed = () => (v.sel?.src === 'card' && playing() ? placedMinion(v, nextStep(v.game!, ME, legalActions(v.game!, ME), v.sel)) : null);
+
+function aimAt(x: number, y: number): void {
+  const sel = v.sel!;
+  const minion = sel.src === 'attack' && sel.attacker !== HERO_ATTACKER ? sel.attacker : placed()?.iid;
+  const from = keyEl(minion === undefined ? `h:${ME}` : `m:${minion}`)!.getBoundingClientRect();
+  const over = targetAt(x, y);
+  app.querySelectorAll('.targetable').forEach((el) => el.classList.toggle('hovered', el === over));
+  carried.className = 'aim';
+  carried.removeAttribute('style');
+  carried.innerHTML = arrowSvg(from.left + from.width / 2, from.top + from.height / 2, x, y);
+  fx.append(carried);
+}
+
+// A mouse aims a placed minion without holding a button. A finger drags from the minion or taps the target.
+addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' || v.dragging || v.menu) return;
+  const minion = placed();
+  if (!minion) return;
+  const b = keyEl(`m:${minion.iid}`)!.getBoundingClientRect();
+  if (e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom) carried.remove();
+  else aimAt(e.clientX, e.clientY);
+});
+
 const overBoard = (y: number) => y < app.querySelector('.hand')!.getBoundingClientRect().top;
 const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].map((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
 
@@ -423,6 +451,14 @@ const cancelDrag = watchDrag(app, {
   },
   begin(el) {
     if (!playing()) return v.busy && v.game?.active === ME ? 'wait' : 'no';
+    if (el.matches('.placed')) {
+      if (v.sel?.src !== 'card') return 'no';
+      v.sel = { ...v.sel, position: v.sel.position ?? 0 };
+      v.dragging = true;
+      draw();
+      return 'yes';
+    }
+    if (placed() && !el.matches('.hand-card')) return 'no'; // a shaky click on a target is still a click
     const arg = el.dataset.arg ?? '';
     const sel: Selection = el.classList.contains('hand-card') ? { src: 'card', iid: Number(arg) }
       : el.classList.contains('power') ? { src: 'power' }
@@ -442,16 +478,9 @@ const cancelDrag = watchDrag(app, {
   move(x, y, touch) {
     const sel = v.sel!;
     const { aims, minion } = dragStep();
+    if (aims && (sel.src !== 'card' || minion || overBoard(y))) { aimAt(x, y); return; }
+    app.querySelectorAll('.hovered').forEach((el) => el.classList.remove('hovered'));
     fx.append(carried);
-    const over = aims ? targetAt(x, y) : undefined;
-    app.querySelectorAll('.targetable').forEach((el) => el.classList.toggle('hovered', el === over));
-    if (aims && (sel.src !== 'card' || overBoard(y))) {
-      const from = keyEl(sel.src === 'attack' && sel.attacker !== HERO_ATTACKER ? `m:${sel.attacker}` : `h:${ME}`)!.getBoundingClientRect();
-      carried.className = 'aim';
-      carried.removeAttribute('style');
-      carried.innerHTML = arrowSvg(from.left + from.width / 2, from.top + from.height / 2, x, y);
-      return;
-    }
     if (!carried.classList.contains('carried') && sel.src === 'card') {
       const card = v.game!.players[ME].hand.find((h) => h.iid === sel.iid)!;
       carried.className = 'carried';
@@ -476,6 +505,7 @@ const cancelDrag = watchDrag(app, {
     if (sel && aims) {
       const action = target ? withTarget(legalActions(v.game!, ME), sel, target) : undefined;
       if (action) void act(action);
+      else if (minion && at) { v.sel = sel; draw(); } // keep the minion in place to try again
       else if (onBoard && sel.src === 'card') hint('Release it on a target to play it');
       else draw();
     } else if (sel?.src === 'card' && onBoard) advance({ ...sel, position }, true);
@@ -500,7 +530,7 @@ const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-c
 app.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch' || v.dragging) return;
   const el = cardAt(e);
-  if (el && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
+  if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
 });
 app.addEventListener('pointerleave', () => { preview.hidden = true; });

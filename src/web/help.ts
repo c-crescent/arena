@@ -39,7 +39,7 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     <section><h2 id="speed-label">Opponent speed</h2><div class="speeds" role="group" aria-labelledby="speed-label">${speeds}</div></section>
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. More wins earn better rewards. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
-      <li>Drag a minion to its place on the board. If its Battlecry needs a target, choose it afterwards.</li>
+      <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>
       <li>Drag a spell that needs a target onto that target. Drag anything else onto the board.</li>
       <li>To change your mind, let go over your hand.</li>
       <li>${READ}</li></ul></section>

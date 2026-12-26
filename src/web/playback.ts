@@ -10,7 +10,7 @@ export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'a
 export type Beat =
   | { kind: 'card'; who: PlayerId; iid: number; cardId: string | null; target?: string }
   | { kind: 'power'; who: PlayerId; target?: string }
-  | { kind: 'aim' | 'attack'; who: PlayerId; from: string; to: string }
+  | { kind: 'aim' | 'attack'; who: PlayerId; from: string; to: string; battlecry?: true }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
   | { kind: 'secret'; who: PlayerId; cardId: string }
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' }
@@ -40,6 +40,7 @@ export function arrange(events: GameEvent[], action: Action): GameEvent[] {
 
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
   const beats: Beat[] = [];
+  let battlecry: { iid: number; to: string } | null = null;
   const hit = (h: Hit) => {
     const last = beats.at(-1);
     if (last?.kind === 'hits' && !last.hits.some((x) => x.key === h.key)) last.hits.push(h);
@@ -53,7 +54,10 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     const hidden = (id: string) => (who === human ? id : null);
     switch (e.type) {
       case 'cardPlayed':
-        if (action.type === 'PLAY') beats.push({ kind: 'card', who, iid: action.iid, cardId: isSecretCard(cardId) ? hidden(cardId) : cardId, target });
+        if (action.type !== 'PLAY') break;
+        // A battlecry is aimed by the minion, so its arrow waits until the minion is on the board.
+        if (target && cardDef(cardId).type === 'MINION') battlecry = { iid, to: target };
+        beats.push({ kind: 'card', who, iid: action.iid, cardId: isSecretCard(cardId) ? hidden(cardId) : cardId, target: battlecry ? undefined : target });
         break;
       case 'heroPower': beats.push({ kind: 'power', who, target }); break;
       case 'attackDeclared': case 'attack':
@@ -74,7 +78,10 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       }
       case 'return': beats.push({ kind: 'leave', iid }); break;
       case 'steal': case 'transform': beats.push({ kind: e.type, iid }); break;
-      case 'minionSummoned': beats.push({ kind: 'summon', who, iid, cardId }); break;
+      case 'minionSummoned':
+        beats.push({ kind: 'summon', who, iid, cardId });
+        if (battlecry?.iid === iid) beats.push({ kind: 'aim', who, from: `m:${iid}`, to: battlecry.to, battlecry: true });
+        break;
       case 'weapon': beats.push({ kind: 'weapon', who, cardId }); break;
       case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId) }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;

@@ -184,6 +184,21 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
       <span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</div></div>`;
 }
 
+// A minion whose battlecry still needs a target stands on the board while the player chooses.
+export function placedMinion(v: View, step: Step | null): { iid: number; cardId: string; position: number } | null {
+  if (step?.need !== 'target' || v.sel?.src !== 'card' || (v.dragging && v.sel.position === undefined)) return null;
+  const { iid, position = 0 } = v.sel;
+  const card = v.game!.players[ME].hand.find((h) => h.iid === iid);
+  return card && cardDef(card.cardId).type === 'MINION' ? { iid, cardId: card.cardId, position } : null;
+}
+
+function placedTile({ iid, cardId }: { iid: number; cardId: string }): string {
+  const art = boardArt(cardId);
+  const def = cardDef(cardId);
+  return `<div class="minion placed" data-key="m:${iid}" aria-hidden="true"><span class="oval art ${art.cls}"><span class="plain">${cardName(cardId)}</span>${art.img}</span>
+    <b class="atk">${def.attack ?? 0}</b><b class="hp">${def.health ?? 0}</b></div>`;
+}
+
 function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
   const targets = new Set(step?.need === 'target' ? step.targets.map(targetKey) : []);
   const slots = p === ME && step?.need === 'slot';
@@ -194,6 +209,8 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
     const selected = v.sel?.src === 'attack' && v.sel.attacker === m.iid;
     return slot(i) + minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
   });
+  const placed = p === ME ? placedMinion(v, step) : null;
+  if (placed) tiles.splice(placed.position, 0, placedTile(placed));
   return `<div class="board ${p === ME ? 'mine' : 'foe'} ${slots && tiles.length >= 5 ? 'crowded' : ''}">${tiles.join('')}${tiles.length ? slot(tiles.length) : ''}</div>`;
 }
 
@@ -223,14 +240,15 @@ function choiceModal(v: View, step: Step): string {
     ${tracking ? '' : button('cancel', 'Cancel', 'small')}</div>`;
 }
 
-function handRow(v: View, legal: Action[]): string {
+function handRow(v: View, legal: Action[], step: Step | null): string {
+  const placed = placedMinion(v, step)?.iid;
   const g = v.game!;
   const hand = g.players[ME].hand;
   const mid = (hand.length - 1) / 2;
   return `<div class="hand" style="--n:${hand.length}">${hand.map((h, i) => {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
-    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
+    return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
       aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
   }).join('')}</div>`;
 }
@@ -282,7 +300,7 @@ function matchScreen(v: View): string {
     <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
       <div class="prompt">${promptBar(v, step)}</div>
       <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
-    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal)}${reader(v, step)}
+    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal, step)}${reader(v, step)}
     ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
     ${step ? choiceModal(v, step) : ''}
     ${over ? resultModal(v) : ''}</main>`;

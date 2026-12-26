@@ -44,7 +44,9 @@ describe('playback order', () => {
   it('shows a battlecry minion before its effect', () => {
     const s = foeTurn();
     const r = play(s, { type: 'PLAY', player: 1, iid: giveCard(s, 1, 'VAN_CS2_189'), target: { kind: 'hero', player: 0 } });
-    expect(r.kinds).toEqual(['card', 'summon', 'hits']);
+    expect(r.kinds).toEqual(['card', 'summon', 'aim', 'hits']);
+    expect(r.beats[0]).toMatchObject({ target: undefined });
+    expect(r.beats[2]).toMatchObject({ from: `m:${(r.beats[1] as { iid: number }).iid}`, to: 'h:0' });
     expect(r.log[0]).toBe('Opponent plays Elven Archer on your hero');
   });
 

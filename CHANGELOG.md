@@ -12,6 +12,8 @@ Notable changes to Classic Arena, newest first. The format follows
   towards its point shows what you and the opponent are aiming at.
 - On touch screens, tapping a card in your hand shows it large. This works for cards you can't play and
   during the opponent's turn.
+- A minion whose Battlecry needs a target waits on the board while you choose, and the arrow comes from it. The
+  opponent's Battlecry arrows come from their minion too.
 - New look for the start, match, result and reward screens. The result shows your updated record.
 - On a phone held upright, each draft card has its rules beside it in readable text. Sideways, your deck stays in view.
 - Keyboard: focus moves to the next useful card or target after each action, and focused cards show their large picture.
