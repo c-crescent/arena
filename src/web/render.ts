@@ -72,6 +72,9 @@ function manaCurve(deck: string[]): string {
     ${curve.map((n, i) => `<div><em>${n || ''}</em><i style="height:calc(var(--bar) * ${(n / max).toFixed(3)})"></i><span>${i}${i === 7 ? '+' : ''}</span></div>`).join('')}</div>`;
 }
 
+// The hero and the mana curve keep their place from the first pick to the end of the run.
+const summary = ({ deck, heroClass }: RunState) => `<div class="summary"><i aria-hidden="true">${portrait(heroClass!)}</i>${manaCurve(deck)}</div>`;
+
 function deckTile(id: string, n: number): string {
   const { cost, rarity = 'FREE' } = cardDef(id);
   const art = boardArt(id);
@@ -121,7 +124,7 @@ function pickLabel(id: string): string {
 function draftScreen(run: RunState, tip: string): string {
   return `<main class="screen with-deck"><section class="picking"><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
     ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}</button>`).join('')}
-    </div><div class="summary"><i aria-hidden="true">${portrait(run.heroClass!)}</i>${manaCurve(run.deck)}</div></section>${deckList(run)}</main>`;
+    </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 
 function rewardHtml(r: Reward): string {
@@ -135,7 +138,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 function recordHtml(wins: number, losses: number, ties: number, latest = ''): string {
   const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''} ${latest === (cls === 'win' ? 'won' : 'lost') && i === n - 1 ? 'fresh' : ''}"></i>`).join('');
   return `<p class="score">${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}</p>
-    <div class="pips" aria-hidden="true">${pips(wins, MAX_WINS, 'win')}</div><div class="pips" aria-hidden="true">${pips(losses, MAX_LOSSES, 'loss')}</div>`;
+    <div class="marks" aria-hidden="true"><div class="pips">${pips(wins, MAX_WINS, 'win')}</div><div class="pips">${pips(losses, MAX_LOSSES, 'loss')}</div></div>`;
 }
 
 function resultModal(v: View): string {
@@ -151,14 +154,13 @@ function resultModal(v: View): string {
 
 function runScreen(run: RunState, tip: string): string {
   const done = run.phase === 'DONE';
-  return `<main class="screen with-deck"><section class="record">
-    ${portrait(run.heroClass!)}
+  return `<main class="screen with-deck"><section class="picking"><div class="progress">
     <h1>${done ? `${REWARD_TIERS[run.wins].key} key` : HERO_NAMES[run.heroClass!]}</h1>
     ${recordHtml(run.wins, run.losses, run.ties)}
     ${done
-      ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}${manaCurve(run.deck)}`
-      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${manaCurve(run.deck)}${tip}`}
-    </section>${deckList(run)}</main>`;
+      ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
+      : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
+    </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 
 // Green above what the card says, and red once damaged, even if it is still above it.

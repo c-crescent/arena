@@ -662,8 +662,7 @@ function animateDraft(name: string, arg: string): (() => void) | null {
     const cards = all('.draft .face').map(shownAt);
     const rows = new Map(all('.deck li').map((el) => [el.dataset.card!, el.getBoundingClientRect().top + el.parentElement!.scrollTop]));
     const bars = all('.curve i').map((el) => el.offsetHeight);
-    const hero = shownAt(draftHero()!);
-    return () => void moveDraft((live) => addCard(cards, Number(arg), rows, bars, hero, live));
+    return () => void moveDraft((live) => addCard(cards, Number(arg), rows, bars, live));
   }
   return null;
 }
@@ -727,17 +726,14 @@ function deckSpot(id: string): Spot | null {
   return at && { x: at.x - at.w * 0.3, y: Math.min(at.y, innerHeight - 12), w: 34 };
 }
 
-async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>, bars: number[], hero: Shown, live: () => boolean): Promise<void> {
+async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>, bars: number[], live: () => boolean): Promise<void> {
   const { deck } = v.run!;
   const id = deck[deck.length - 1];
   const copies = deck.filter((c) => c === id).length;
   const last = v.run!.phase !== 'DRAFT';
   const row = () => deckRow(id);
-  // With the last card the hero moves on to the finished run, whose other parts wait.
-  const big = () => one('.record .portrait');
-  let home = false;
   const holdOffer = () => {
-    hide(!last ? '.offer' : home ? '.record > :not(.portrait)' : '.record > *');
+    hide(last ? '.progress' : '.offer');
     if (!last) one('h1')!.textContent = `Pick ${deck.length} of 30`;
   };
   hold = () => {
@@ -750,7 +746,6 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
     total.textContent = Number(total.textContent) > 1 ? String(Number(total.textContent) - 1) : '';
   };
   hold();
-  const moved = last && !tempo.calm ? sendHero(hero.html, hero.at, () => spotOf(big()), 440).then(() => { home = true; if (live()) big()!.style.visibility = ''; }) : null;
   const list = one('.deck ul')!;
   const [line, frame] = [row()!.getBoundingClientRect(), list.getBoundingClientRect()];
   if (line.top < frame.top || line.bottom > frame.bottom) list.scrollTop += line.top - frame.top - frame.height / 2;
@@ -779,7 +774,7 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
   }
   await pause(tempo.calm ? 200 : 110);
   if (!live()) return;
-  if (last) { await moved; await finishDeck(live); return; }
+  if (last) { await finishDeck(live); return; }
   arriveDraft();
   all('.pick').forEach((el) => appear(el.dataset.id!, el));
 }
@@ -789,8 +784,8 @@ async function finishDeck(live: () => boolean): Promise<void> {
   if (!tempo.calm) await shine(one('.deck')!);
   if (!live()) return;
   arriveDraft();
-  if (tempo.calm) fadeIn(() => one('.record'));
-  else presentHero(one('.record .portrait')!, all('.record > *').slice(1));
+  if (tempo.calm) fadeIn(() => one('.progress'));
+  else presentHero(draftHero()!, all('.progress > *'));
 }
 
 const faceSpot = (iid: number) => spotOf(keyEl(`o:${iid}`)?.querySelector('.face'));

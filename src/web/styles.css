@@ -84,12 +84,13 @@ button.pick:hover { transform: translateY(-6px); }
 
 /* On desktop the picks stay in one row at the top, and the hero and mana curve grow into the height that is left. */
 @media (min-width: 861px) and (min-height: 501px) {
-  .picking { --pick: clamp(98px, min((100vw - 440px) / 3, (100dvh - 280px) * .72, max(235px, 26dvh)), 288px); align-self: start; } .draft .pick { --w: var(--pick); }
+  .picking { --title: 41.4px; --gap: 24px; --pick: clamp(98px, min((100vw - 440px) / 3, (100dvh - 280px) * .72, max(235px, 26dvh)), 288px); align-self: start; } .draft .pick { --w: var(--pick); }
   .picking .summary, .picking .curve { --bar: clamp(48px, min(100dvh - 210px - var(--pick) * 1.38, 30vw - 100px, max(220px, 30dvh)), 340px); } .picking .curve { flex: 0 1 480px; min-width: 0; font-size: 14px; }
   .picking:has(.tip) .summary, .picking:has(.tip) .curve { --bar: 48px; }
 }
 
-.record { gap: 14px !important; } .score { font-size: 20px; color: var(--text) !important; }
+.progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: calc(var(--title) + var(--gap) + var(--pick) * 324 / 235); } /* as tall as a title and picks */
+.marks { display: flex; flex-direction: column; align-items: center; gap: 14px; } .score { font-size: 20px; color: var(--text) !important; }
 .pips { display: flex; gap: 7px; } .pips i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
 .pips .win.on { background: radial-gradient(circle at 35% 30%, #fff6c8, #f0b53a); border-color: #ffe27a; } .pips .loss { border-radius: 3px; } .pips .loss.on { border-color: #e2452f; background: linear-gradient(45deg, #0000 42%, #ff6a50 42% 58%, #0000 58%), linear-gradient(-45deg, #3a0d08 42%, #ff6a50 42% 58%, #3a0d08 58%); }
 .rewards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -274,10 +275,11 @@ button.pick:hover { transform: translateY(-6px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-height: 500px) and (orientation: landscape) {
-  .screen { padding: 14px 52px; gap: 10px; justify-content: center; } .record { --p: 92px; gap: 6px 16px !important; } .record .btn { padding-block: 6px; }
-  .with-deck > .record { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; } .record > * { grid-column: 1 / -1; } .record > .portrait { grid-area: 1 / 1; } .record > .curve { grid-area: 1 / 2; align-self: center; width: 230px; }
+  .screen { padding: 14px 52px; gap: 10px; justify-content: center; }
   .with-deck { grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding-left: 14px; } .deck { height: calc(100dvh - 28px); padding: 7px 10px; gap: 5px; } .with-deck > section { gap: 10px; }
-  .offer.draft { --w: min(17vw, (100dvh - 170px) * .72); flex-wrap: nowrap; } .draft .pick { --w: inherit; }
+  .picking { --title: calc(clamp(24px, 4vw, 36px) * 1.15); --gap: 10px; --pick: min(17vw, (100dvh - 170px) * .72); }
+  .progress { gap: 6px; } .progress .btn { padding-block: 6px; } .progress .marks { flex-direction: row; gap: 14px; } .progress .pips { gap: 6px; }
+  .offer.draft { --w: var(--pick); flex-wrap: nowrap; } .draft .pick { --w: inherit; }
   .curve, .summary { --bar: 26px; } .curve { width: min(100%, 250px); }
   .mulligan { flex-wrap: nowrap; } .mulligan .pick { --w: min(16vw, (100dvh - 170px) * .72); }
   .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 34px; }

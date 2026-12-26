@@ -62,7 +62,7 @@ export async function swellHero(portrait: string, at: Spot): Promise<void> {
   hero.el.remove();
 }
 
-// The portrait travels between the hero choice, the place beside the mana curve and the finished run.
+// The portrait travels from the hero choice to its place beside the mana curve.
 export async function sendHero(portrait: string, from: Spot, to: Place, ms: number, swollen = false): Promise<void> {
   const goal = to();
   if (!goal) return;
