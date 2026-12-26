@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroUrl } from './art';
+import { artClass, BUBBLE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -76,8 +76,8 @@ function deckList({ deck, heroClass }: RunState): string {
 }
 
 export function portrait(cls: CardClass, heroPowerId?: string): string {
-  const url = heroUrl(cls, heroPowerId);
-  return `<span class="portrait art cls-${cls} ${artClass(url)}"><span class="plain">${HERO_NAMES[cls][0]}</span>${artImg(url)}</span>`;
+  const art = heroArt(cls, heroPowerId);
+  return `<span class="portrait art cls-${cls} ${art.cls}"><span class="plain">${HERO_NAMES[cls][0]}</span>${art.img}</span>`;
 }
 
 function startScreen(): string {

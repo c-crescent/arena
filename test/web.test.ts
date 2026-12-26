@@ -3,7 +3,7 @@ import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
 import { arrowPath, arrowSvg } from '../src/web/arrow';
-import { cardUrl, fullArtUrl, heroUrl } from '../src/web/art';
+import { cardUrl, fullArtUrl, HERO_ART, heroArt } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { parseSettings } from '../src/web/settings';
 import { cardLabel, choiceTexts, narrate } from '../src/web/text';
@@ -133,8 +133,16 @@ describe('card art', () => {
     expect(cardUrl('SHADOWFORM_1')).toContain('/EX1_625t.png/');
     expect(cardUrl('SHADOWFORM_2')).toContain('/EX1_625t2.png/');
     expect(cardUrl('VAN_EX1_tk33')).toContain('/VAN_EX1_tk33.png/');
-    expect(heroUrl('WARLOCK')).toContain('/HERO_07.png/');
-    expect(heroUrl('WARLOCK', 'VAN_EX1_tk33')).toContain('/EX1_323h.png/');
+    expect(heroArt('WARLOCK').img).toContain('Mistress_Nagmara_full.jpg');
+    expect(heroArt('WARLOCK', 'VAN_EX1_tk33').img).toContain('Lord_Jaraxxus_full.jpg');
+  });
+
+  it('cuts every hero portrait from inside its picture', () => {
+    for (const { file, x, y, size } of Object.values(HERO_ART)) {
+      expect(Math.min(x, y) - size / 2, file).toBeGreaterThanOrEqual(-0.0001);
+      expect(x + size / 2, file).toBeLessThanOrEqual(1.0001);
+    }
+    expect(heroArt('PALADIN').img).toContain('/HERO_04bq.png'); // its backup
   });
 
   it('has art for the frog that Hex makes', () => {

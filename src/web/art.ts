@@ -1,4 +1,4 @@
-import { cardDef, HERO_POWER_BY_CLASS } from '../engine/data';
+import { cardDef } from '../engine/data';
 import type { CardClass } from '../engine/types';
 import { esc } from './text';
 
@@ -35,7 +35,7 @@ export function preloadArt(id: string): void {
   const url = fullArtUrl(id);
   if (cardDef(id).type === 'SPELL' || requested.has(url) || loaded.has(url) || failed.has(url)) return;
   requested.add(url);
-  if (id === 'VAN_EX1_323') new Image().src = cardUrl('EX1_323h'); // the hero he becomes
+  if (id === 'VAN_EX1_323') new Image().src = heroFile(HERO_ART.JARAXXUS); // the hero he becomes
   const img = new Image();
   img.referrerPolicy = 'no-referrer';
   img.onload = () => loaded.add(url);
@@ -43,9 +43,32 @@ export function preloadArt(id: string): void {
   img.src = url;
 }
 
-export function heroUrl(cls: CardClass, heroPowerId?: string): string {
-  if (heroPowerId === 'VAN_EX1_tk33') return cardUrl('EX1_323h'); // Lord Jaraxxus has replaced the hero
-  return cardUrl(HERO_POWER_BY_CLASS[cls].replace('VAN_', '').replace('bp', ''));
+// Each hero's full art, and the square of it that the portrait shows: its middle and its size, all in widths of the picture.
+// `px` is the width to ask for, left out where the original is needed. If it fails, the framed card is cut instead.
+interface HeroArt { card?: string; file: string; px?: number; x: number; y: number; size: number; }
+export const HERO_ART: Record<string, HeroArt> = {
+  WARRIOR: { card: 'HERO_01e', file: 'Annhylde', x: 0.5, y: 0.17, size: 0.34 },
+  SHAMAN: { file: 'Disidra_Stormglory', px: 1400, x: 0.505, y: 0.19, size: 0.3 },
+  ROGUE: { card: 'HERO_03', file: 'Valeera', px: 900, x: 0.475, y: 0.36, size: 0.5 },
+  PALADIN: { card: 'HERO_04bq', file: 'High_Commander_Beatrix', x: 0.495, y: 0.2, size: 0.3 },
+  HUNTER: { card: 'HERO_05c', file: 'Sylvanas_Windrunner_(hero)', px: 1500, x: 0.495, y: 0.14, size: 0.28 },
+  DRUID: { card: 'HERO_06b', file: 'Elise_Starseeker_(hero)', px: 1500, x: 0.615, y: 0.215, size: 0.28 },
+  WARLOCK: { card: 'HERO_07br', file: 'Mistress_Nagmara', px: 1200, x: 0.39, y: 0.17, size: 0.34 },
+  MAGE: { card: 'HERO_08', file: 'Jaina', x: 0.47, y: 0.38, size: 0.72 },
+  PRIEST: { card: 'HERO_09a', file: 'Tyrande_Whisperwind', px: 1700, x: 0.645, y: 0.18, size: 0.24 },
+  JARAXXUS: { card: 'EX1_323h', file: 'Lord_Jaraxxus', x: 0.5, y: 0.25, size: 0.46 },
+};
+const IMAGES = 'https://hearthstone.wiki.gg/images/';
+const heroFile = ({ file, px }: HeroArt) => `${IMAGES}${px ? `thumb/${file}_full.jpg/${px}px-` : ''}${file}_full.jpg`;
+
+export function heroArt(cls: CardClass, heroPowerId?: string): { cls: string; img: string } {
+  const art = HERO_ART[heroPowerId === 'VAN_EX1_tk33' ? 'JARAXXUS' : cls]; // Lord Jaraxxus has replaced the hero
+  const card = art.card ? `${IMAGES}${art.card}.png` : '';
+  const full = heroFile(art);
+  if (failed.has(full)) return { cls: card && artClass(card), img: card && artImg(card) };
+  const { x, y, size } = art;
+  const cut = [['width', 1 / size], ['left', 0.5 - x / size], ['top', 0.5 - y / size]].map(([side, share]) => `${side}:${(Number(share) * 100).toFixed(1)}%`).join(';');
+  return { cls: artClass(full), img: artImg(full).replace('<img ', `<img class="full" style="${cut}" data-backup="${card}" `) };
 }
 
 export function artClass(url: string): string {
@@ -69,6 +92,7 @@ export function watchArt(root: HTMLElement): void {
     if (!backup || failed.has(backup)) { e.target.remove(); return; }
     delete e.target.dataset.backup;
     e.target.classList.remove('full');
+    e.target.removeAttribute('style');
     e.target.src = backup;
   }, true);
 }

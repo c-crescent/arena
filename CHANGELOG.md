@@ -39,6 +39,8 @@ Notable changes to Classic Arena, newest first. The format follows
   finished deck lights up and sends your hero forward. A tap hurries any of it along.
 - Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
   still higher than the card's. Weapons follow the same rule.
+- New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.
+  Portraits are cut from full art, so they stay sharp at their new size.
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.

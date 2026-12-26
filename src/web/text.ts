@@ -8,8 +8,8 @@ const PSEUDO: Record<string, { name: string; text: string }> = {
 };
 
 export const HERO_NAMES: Record<string, string> = {
-  WARRIOR: 'Garrosh', SHAMAN: 'Thrall', ROGUE: 'Valeera', PALADIN: 'Uther', HUNTER: 'Rexxar',
-  DRUID: 'Malfurion', WARLOCK: "Gul'dan", MAGE: 'Jaina', PRIEST: 'Anduin',
+  WARRIOR: 'Annhylde', SHAMAN: 'Disidra', ROGUE: 'Valeera', PALADIN: 'Beatrix', HUNTER: 'Sylvanas',
+  DRUID: 'Elise', WARLOCK: 'Nagmara', MAGE: 'Jaina', PRIEST: 'Tyrande',
 };
 
 export function esc(s: string): string {
