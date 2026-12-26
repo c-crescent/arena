@@ -23,7 +23,19 @@ the opponent does.*
 - **Board and screens:** give the match, draft and reward screens a more finished look.
 - **Accessibility:** check keyboard play, screen readers and contrast through a full run.
 
-## 0.3: fair difficulty
+## 0.3: animations
+
+*Done when cards, attacks and effects each have their own motion, and play never feels slower for it.*
+
+- **Building on 0.2:** actions already play out in order, with simple moves, fades and damage numbers.
+- **Cards:** draw from the deck, play from the hand to the board, and burn or discard.
+- **Combat:** weightier attacks and impacts, minion deaths, and weapons being equipped and breaking.
+- **Spells and effects:** projectiles, area damage, healing, buffs, freeze, Divine Shield, silence,
+  transforms and secrets.
+- **Match moments:** turn changes, hero powers, and winning or losing.
+- Keep animations skippable, follow the opponent speed setting, and respect reduced motion.
+
+## 0.4: fair difficulty
 
 *Done when early matches feel winnable and later ones feel earned.*
 
@@ -33,7 +45,7 @@ the opponent does.*
 - Settle the open `moreReplies` experiment: make it the default or delete it.
 - Try holding removal for bigger targets.
 
-## 0.4: card accuracy
+## 0.5: card accuracy
 
 *Done when every card with an effect has its own test.*
 
