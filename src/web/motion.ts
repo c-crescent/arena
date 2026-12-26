@@ -31,15 +31,15 @@ export function spotOf(el: Element | null | undefined): Spot | null {
 }
 
 // Animations of the match's own elements that must outlast a redraw. draw() calls resume to carry them over.
-interface Lasting { find: () => HTMLElement | null | undefined; frames: Keyframe[]; ms: number; start: number; }
+interface Lasting { find: () => HTMLElement | null | undefined; frames: Keyframe[]; ms: number; easing: string; start: number; }
 let lasting: Lasting[] = [];
-function begin({ find, frames, ms, start }: Lasting): void {
-  const motion = find()?.animate(frames, { duration: ms, easing: 'ease-out' });
+function begin({ find, frames, ms, easing, start }: Lasting): void {
+  const motion = find()?.animate(frames, { duration: ms, easing });
   if (motion) motion.currentTime = performance.now() - start;
 }
-export function sustain(find: Lasting['find'], frames: Keyframe[], ms: number): void {
+export function sustain(find: Lasting['find'], frames: Keyframe[], ms: number, easing = 'ease-out'): void {
   if (tempo.calm || tempo.rushing) return;
-  const item = { find, frames, ms: ms * Math.min(1, tempo.pace), start: performance.now() };
+  const item = { find, frames, easing, ms: ms * Math.min(1, tempo.pace), start: performance.now() };
   lasting.push(item);
   begin(item);
 }
@@ -209,7 +209,7 @@ export function scatter(count: number, make: (i: number) => Speck): void {
 }
 
 // A minion lands with a squash and dust to both sides. From a cost of 4 the whole board shakes, and from 7 a shockwave spreads.
-export function thump(el: HTMLElement | null, table: HTMLElement, heft: number): void {
+export function thump(el: HTMLElement | null, heft: number): void {
   const at = spotOf(el);
   if (!el || !at || tempo.calm || tempo.rushing) return;
   const force = (1 + 1.3 * heft) * at.w / 100;
@@ -220,13 +220,13 @@ export function thump(el: HTMLElement | null, table: HTMLElement, heft: number):
   const squash = mix(0.07, 0.24, heft);
   const length = Math.min(1, tempo.pace);
   el.animate([{ scale: `${1 + squash * 0.8} ${1 - squash}` }, { scale: `${1 - squash * 0.35} ${1 + squash * 0.5}`, offset: 0.45 }, { scale: '1' }], { duration: mix(220, 340, heft) * length, easing: 'ease-out' });
-  if (heft >= 3 / 8) quake(table, mix(1, 11, (heft - 0.25) / 0.75), mix(200, 420, heft));
+  if (heft >= 3 / 8) quake(mix(1, 11, (heft - 0.25) / 0.75), mix(200, 420, heft));
   if (heft >= 6 / 8) void shockwave(at, at.w * mix(2.6, 4.6, (heft - 0.75) * 4));
 }
 
-export function quake(table: HTMLElement, distance: number, ms: number): void {
-  if (tempo.calm || tempo.rushing) return;
-  table.animate([0, 1, -0.7, 0.45, -0.25, 0.1, 0].map((s, i) => ({ transform: `translate(${(i % 2 ? 0.35 : -0.35) * distance * s}px, ${distance * s}px)` })), { duration: ms * Math.min(1, tempo.pace) });
+// Only the board shakes. The heroes, the hand and the rest of the screen stay still.
+export function quake(distance: number, ms: number): void {
+  sustain(() => document.querySelector<HTMLElement>('.field'), [0, 1, -0.7, 0.45, -0.25, 0.1, 0].map((s, i) => ({ transform: `translate(${(i % 2 ? 0.35 : -0.35) * distance * s}px, ${distance * s}px)` })), ms, 'linear');
 }
 
 async function shockwave(at: Spot, size: number): Promise<void> {
@@ -356,11 +356,11 @@ export async function ripple(at: Spot, size: number, ms: number): Promise<void> 
 }
 
 // The blow lands: the target is knocked away, chips fly, and from about 3 damage the board shakes.
-export function impact(target: HTMLElement | null, table: HTMLElement, blow: Blow): void {
+export function impact(target: HTMLElement | null, blow: Blow): void {
   if (tempo.calm || tempo.rushing) return;
   const { force: f, angle, at, lean } = blow;
   chips(at, angle, f, ['#ffe9a8', '#ffb14a', '#fff']);
-  if (f >= 0.25) quake(table, mix(1, 13, f), mix(180, 420, f));
+  if (f >= 0.25) quake(mix(1, 13, f), mix(180, 420, f));
   if (f >= 0.7) void ripple(at, at.w * mix(1.6, 3.2, f), 380);
   const kick = mix(5, 34, f);
   target?.animate([{ translate: '0 0', filter: 'brightness(2.4)' }, { translate: `${Math.cos(angle) * kick}px ${Math.sin(angle) * kick}px`, rotate: `${lean * 0.6}deg`, filter: 'brightness(1.3)', offset: 0.25 }, { translate: '0 0', rotate: '0deg', filter: 'none' }], { duration: mix(220, 380, f) * Math.min(1, tempo.pace) });

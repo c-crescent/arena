@@ -278,11 +278,11 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   step();
   if (v.game !== shown) return;
   for (const m of shown.players.flatMap((pl) => pl.board)) if (m.frozen && !frozen.has(m.iid)) growIce(() => keyEl(`m:${m.iid}`)?.querySelector<HTMLElement>('.ice'));
-  if (landing) impact(keyEl(landing.to), app, landing);
+  if (landing) impact(keyEl(landing.to), landing);
   if (hero) void slash(spotOf(keyEl(landing!.to)) ?? landing!.at);
   const damaged = harm.filter((h) => h.type === 'damage');
   const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
-  if (!landing && damaged.length > 2) quake(app, 1 + 12 * worst, 180 + 240 * worst);
+  if (!landing && damaged.length > 2) quake(1 + 12 * worst, 180 + 240 * worst);
   for (const h of beat.hits) later(shown, delays.get(h.key) ?? 0, () => showHit(h, origin && thrown.includes(h) ? origin.look : null, h.key === landing?.to, shields.get(h.key) ?? null));
   if (rest && !tempo.calm) await pause(rest);
   if (!beat.more) await pause(slow ? 450 : 220);
@@ -293,7 +293,7 @@ function showHit(h: Hit, look: ReturnType<typeof lookOf> | null, struck: boolean
   const at = spotOf(find());
   if (h.type === 'heal') { mend(find, h.amount); return; }
   if (h.type === 'armor') { if (at) armorUp(at, h.amount); return; }
-  if (look) boom(find(), app, force(h.amount), look);
+  if (look) boom(find(), force(h.amount), look);
   else if (!struck) move(find(), [{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], 220);
   if (h.type === 'shield') { if (shield) { rise('Blocked', 'word', shield); burstBubble(shield); } return; }
   burst(h.amount, placeOf(h.key));
@@ -342,9 +342,9 @@ async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boo
   }
   await Promise.all(whole.map(async (key) => {
     const at = placeOf(key)();
-    if (at && origin.look === 'slash') return crossCuts(at, app);
+    if (at && origin.look === 'slash') return crossCuts(at);
     await strike(origin.look, origin.from!, placeOf(key), 0.5);
-    boom(keyEl(key), app, 0.5, origin.look);
+    boom(keyEl(key), 0.5, origin.look);
   }));
   return false;
 }
@@ -453,7 +453,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const key = `m:${beat.iid}`;
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
-      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => thump(keyEl(key), app, weight));
+      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => thump(keyEl(key), weight));
       else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
       if (from?.spot) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
       else await pause(slow ? 280 : 100);
@@ -496,7 +496,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       await seize(keyEl(key));
       step();
       const m = findMinion(shown, beat.iid);
-      if (from && m) void arrive(key, carry(inert(minionTile(m, '', 'none')), from, () => spotOf(keyEl(key)))).then(() => thump(keyEl(key), app, 0));
+      if (from && m) void arrive(key, carry(inert(minionTile(m, '', 'none')), from, () => spotOf(keyEl(key)))).then(() => thump(keyEl(key), 0));
       await pause(tempo.calm ? 120 : 520);
       return;
     }
@@ -516,7 +516,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (!from || !at || tempo.calm) step();
       else {
         const pl = shown.players[beat.who];
-        await becomeHero(cardFace(beat.cardId), portrait(pl.heroClass, after.players[beat.who].heroPowerId), portrait(pl.heroClass, pl.heroPowerId), from, at, app, step);
+        await becomeHero(cardFace(beat.cardId), portrait(pl.heroClass, after.players[beat.who].heroPowerId), portrait(pl.heroClass, pl.heroPowerId), from, at, step);
         void turnOver(keyEl(`p:${beat.who}`));
         pop(() => keyEl(`h:${beat.who}`)?.querySelector<HTMLElement>('b.hp'));
       }
@@ -845,7 +845,7 @@ const cancelDrag = watchDrag(app, {
         const key = `m:${waiting.iid}`;
         dropped = { iid: sel.iid, spot: null };
         const tile = keyEl(key)!;
-        void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => thump(keyEl(key), app, heft(waiting.cardId)));
+        void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => thump(keyEl(key), heft(waiting.cardId)));
       }
     }
     else draw();
@@ -859,9 +859,16 @@ function showPreview(el: HTMLElement): void {
   const w = preview.offsetWidth;
   const h = preview.offsetHeight;
   const above = el.classList.contains('hand-card');
-  const left = above ? box.left + box.width / 2 - w / 2 : box.right + 12 + w > innerWidth ? box.left - w - 12 : box.right + 12;
+  let left = above ? box.left + box.width / 2 - w / 2 : box.right + 12 + w > innerWidth ? box.left - w - 12 : box.right + 12;
+  let top = above ? box.top - h - 12 : box.top + box.height / 2 - h / 2;
+  // A hero power's card must not cover the mana, so where there is no room beside the power it goes over the board.
+  const supply = el.classList.contains('power') ? el.parentElement!.querySelector('.supply')!.getBoundingClientRect() : null;
+  if (supply && left + w > supply.left - 6) {
+    left = box.left + box.width / 2 - w / 2;
+    top = el.closest('.foe') ? box.bottom + 12 : box.top - h - 12;
+  }
   preview.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, left))}px`;
-  preview.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, above ? box.top - h - 12 : box.top + box.height / 2 - h / 2))}px`;
+  preview.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, top))}px`;
 }
 
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');

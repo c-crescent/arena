@@ -690,6 +690,31 @@ const INTELLECT = 'VAN_CS2_023';
 const SOULFIRE = 'VAN_EX1_308';
 const movers = (page: Page) => page.locator('#fx .mover');
 
+test('the board is as wide as seven minions and the mana stays readable beside the deck', async ({ page, isMobile }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 7);
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  const [field, first, last] = [await box('.field'), await box('.board.mine button.minion'), (await page.locator('.board.mine button.minion').last().boundingBox())!];
+  expect(first.x).toBeGreaterThanOrEqual(field.x);
+  expect(last.x + last.width).toBeLessThanOrEqual(field.x + field.width);
+  if (!isMobile) expect(field.width - (last.x + last.width - first.x)).toBeLessThan(first.width);
+  for (const row of ['mine', 'foe']) {
+    const [mana, deck] = [await box(`.hero-row.${row} .supply`), await box(`.hero-row.${row} .deck-pile`)];
+    expect(deck.x - mana.x - mana.width).toBeGreaterThanOrEqual(0);
+    expect(deck.x - mana.x - mana.width).toBeLessThan(20);
+    if (isMobile) continue;
+    for (const width of [1366, 1000]) {
+      await page.setViewportSize({ width, height: 768 });
+      await page.mouse.move(5, 300);
+      await page.locator(`.hero-row.${row} .power`).hover();
+      await expect(page.locator('#preview')).toBeVisible();
+      const [card, now] = [await box('#preview'), await box(`.hero-row.${row} .supply`)];
+      expect(card.x + card.width <= now.x || card.y + card.height <= now.y || card.y >= now.y + now.height).toBe(true);
+    }
+  }
+  expect(await layoutProblems(page)).toEqual([]);
+});
+
 test('decks sit at the far right and drawn cards land in the hand', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [INTELLECT, YETI], 0);
@@ -757,10 +782,13 @@ test('reduced motion plays the same match without anything flying', async ({ pag
 
 async function countShakes(page: Page): Promise<void> {
   await page.evaluate(() => {
+    // A shake goes on after a redraw with the same frames, so equal ones count once.
+    const seen = new Set<string>();
     const w = window as unknown as { shakes: number };
     w.shakes = 0;
     const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) { if (this.id === 'app') w.shakes++; return animate.apply(this, args); };
+    Element.prototype.animate = function (...args) { if (this.classList.contains('field')) w.shakes = seen.add(JSON.stringify(args[0])).size; else if (this.contains(document.querySelector('.field'))) w.shakes = NaN; // only the board may shake
+      return animate.apply(this, args); };
   });
 }
 const shakes = (page: Page) => page.evaluate(() => (window as unknown as { shakes: number }).shakes);

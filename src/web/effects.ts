@@ -261,14 +261,14 @@ async function hallow(row: Spot[]): Promise<void> {
 }
 
 // Magic bursts on its target, harder for more damage.
-export function boom(el: HTMLElement | null | undefined, table: HTMLElement, f: number, look: Look): void {
+export function boom(el: HTMLElement | null | undefined, f: number, look: Look): void {
   const at = spotOf(el);
   if (!el || !at || quiet()) return;
   const colors = COLORS[look];
   const w = Math.min(at.w, 110);
   void glow(at, w * mix(1.2, 3, f), colors, mix(240, 420, f));
   puff(at, Math.round(mix(12, 60, f)), colors, { speed: mix(170, 520, f), r: mix(3, 6.5, f), pull: 140, life: mix(0.4, 0.8, f) });
-  if (f >= 0.25) quake(table, mix(1, 13, f), mix(180, 420, f));
+  if (f >= 0.25) quake(mix(1, 13, f), mix(180, 420, f));
   if (f >= 0.5) void ripple(at, w * mix(1.6, 3.6, f), 400);
   if (look === 'fel') void run(520, (t) => { if (t < 0.9) scatter(2, () => ({ x: at.x + random(-0.4, 0.4) * w, y: at.y + random(-0.1, 0.5) * w, vx: random(-12, 12), vy: -random(60, 190), r: random(3, 7), life: random(0.25, 0.5), color: pick(colors) })); });
   if (look === 'shadow') puff(at, 18, colors, { speed: 110, r: 9, grows: true, life: 0.7 });
@@ -468,7 +468,7 @@ export async function unveil(face: string, back: string, from: Spot, at: Spot, l
 
 const CUT = '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M94 72Q60 8 4 22 48 26 94 72z" fill="#fff"/></svg>';
 // Two crossing cuts for a minion that is killed outright.
-export async function crossCuts(at: Spot, table: HTMLElement): Promise<void> {
+export async function crossCuts(at: Spot): Promise<void> {
   if (quiet()) return;
   void slash(at);
   await run(90, () => undefined);
@@ -480,7 +480,7 @@ export async function crossCuts(at: Spot, table: HTMLElement): Promise<void> {
     cut.style.opacity = String(t < 0.35 ? t / 0.35 : 1 - (t - 0.35) / 0.65);
   }).then(() => cut.remove());
   await run(30, () => undefined);
-  quake(table, 8.2, 324);
+  quake(8.2, 324);
 }
 
 // Twisting Nether: a whirlpool swallows both sides.
@@ -507,12 +507,12 @@ export async function vortex(minions: { html: string; at: Spot }[], table: HTMLE
   void glow(mid, size * 0.7, COLORS.shadow, 360);
   puff(mid, 40, COLORS.shadow, { speed: 340, r: 5 });
   void ripple(mid, size * 1.1, 420);
-  quake(table, 10.6, 370);
+  quake(10.6, 370);
 }
 
 // Lord Jaraxxus in one movement: his card rises, burns away around him while it hangs, and he falls once onto the hero.
 // `land` shows the new hero underneath. His double stays in front until the old portrait has flown apart behind him.
-export async function becomeHero(face: string, portrait: string, old: string, from: Spot, hero: Spot, table: HTMLElement, land: () => void): Promise<void> {
+export async function becomeHero(face: string, portrait: string, old: string, from: Spot, hero: Spot, land: () => void): Promise<void> {
   const IN = 0.66;
   const UP = 0.21 * CARD;
   const RISE = 0.45;
@@ -540,13 +540,12 @@ export async function becomeHero(face: string, portrait: string, old: string, fr
   land();
   if (tempo.rushing) { man.el.remove(); return; }
   man.el.style.filter = '';
-  man.el.animate([0, 1, -0.7, 0.45, -0.25, 0.1, 0].map((s, i) => ({ translate: `${(i % 2 ? 0.35 : -0.35) * 13 * s}px ${13 * s}px` })), 420 * Math.min(1, tempo.pace));
   void shatter(old, hero, 1, { f: 0.95, count: 12, colors: HELL, gray: 0.5 }).then(() => man.el.remove());
   void glow(hero, hero.w * 4, HELL, 460);
   puff(hero, 60, HELL, { speed: 480, r: 5.5, pull: 160, life: 0.8 });
   motes(hero, 40, HELL);
   void ripple(hero, hero.w * 4.2, 480);
-  quake(table, 13, 420);
+  quake(13, 420);
 }
 export async function turnOver(el: HTMLElement | null): Promise<void> {
   if (!el || quiet()) return;

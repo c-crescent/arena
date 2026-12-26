@@ -192,7 +192,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
       data-key="p:${p}" data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
       aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}</button>
-      <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
+      <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana"><span>${pl.mana}/${pl.maxMana}</span>${crystals}</span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
 }
 
 // A minion whose battlecry still needs a target stands on the board while the player chooses.
@@ -310,11 +310,12 @@ function matchScreen(v: View): string {
   const myTurn = g.active === ME && !over;
   const idle = myTurn && legal.length === 1;
   return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || step?.need === 'choice' ? 'inert' : ''}><h1 class="sr-only">Match</h1>
-    ${heroRow(v, FOE, legal, step)}${boardRow(v, FOE, legal, step)}
+    ${heroRow(v, FOE, legal, step)}
+    <div class="field">${boardRow(v, FOE, legal, step)}
     <div class="middle"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
       <div class="prompt">${promptBar(v, step)}</div>
       <button class="end-turn ${idle ? 'idle' : ''}" data-act="end" ${myTurn && !waiting(v) ? '' : 'disabled'}>${myTurn ? 'End turn' : 'Enemy turn'}</button></div>
-    ${boardRow(v, ME, legal, step)}${heroRow(v, ME, legal, step)}${handRow(v, legal, step)}${reader(v, step)}
+    ${boardRow(v, ME, legal, step)}</div>${heroRow(v, ME, legal, step)}${handRow(v, legal, step)}${reader(v, step)}
     ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
     ${step ? choiceModal(v, step) : ''}
     ${over ? resultModal(v) : ''}</main>`;
