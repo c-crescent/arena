@@ -6,14 +6,14 @@ export const TIPS = ['class', 'draft', 'record', 'match'] as const;
 export type Tip = (typeof TIPS)[number];
 
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
-export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; seen: Tip[]; }
+export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; muted: boolean; seen: Tip[]; }
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
 const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
 
 export function parseSettings(raw: string | null): Settings {
   let saved: Partial<Record<keyof Settings, unknown>> | null = null;
   try { saved = JSON.parse(raw ?? 'null'); } catch { /* damaged settings: use the defaults */ }
-  const { scale, speed, mySpeed, seen } = saved ?? {};
+  const { scale, speed, mySpeed, volume, muted, seen } = saved ?? {};
   const read = (value: unknown, old: Record<string, Speed>, otherwise: Speed): Speed => {
     if (typeof value !== 'string') return otherwise;
     if (scale !== 2) return Object.hasOwn(old, value) ? old[value] : otherwise;
@@ -23,6 +23,8 @@ export function parseSettings(raw: string | null): Settings {
     scale: 2,
     speed: read(speed, OLD_SPEED, 'fast'),
     mySpeed: read(mySpeed, OLD_MINE, 'normal'),
+    volume: typeof volume === 'number' && volume >= 0 && volume <= 100 ? volume : 70,
+    muted: muted === true,
     seen: Array.isArray(seen) ? TIPS.filter((t) => seen.includes(t)) : [],
   };
 }

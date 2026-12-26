@@ -1226,3 +1226,49 @@ test('numbers on the board are green above the card and red once damaged', async
   expect(g1).toBeGreaterThan(r1 + 80);
   expect(r2).toBeGreaterThan(g2 + 80);
 });
+
+// Notes the name of every sound that starts.
+async function listen(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const names = new WeakMap<object, string>();
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    const [load, decode, start] = [Response.prototype.arrayBuffer, AudioContext.prototype.decodeAudioData, AudioBufferSourceNode.prototype.start];
+    Response.prototype.arrayBuffer = async function () { const data = await load.call(this); names.set(data, /(\w+)\.mp3/.exec(this.url)?.[1] ?? ''); return data; };
+    AudioContext.prototype.decodeAudioData = async function (data: ArrayBuffer) { const name = names.get(data)!; const sound = await decode.call(this, data); names.set(sound, name); return sound; };
+    AudioBufferSourceNode.prototype.start = function (...when) { heard.push(names.get(this.buffer!)!); start.apply(this, when); };
+  });
+  await page.reload();
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+}
+
+test('a poisonous kill sounds like a dropped flask, and mute is remembered', async ({ page }) => {
+  const heard = await listen(page);
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 10, { attack: 2 });
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(saved.game.players[0].board[0], { cardId: 'VAN_EX1_170', baseAttack: 2, baseHealth: 3, maxHealth: 3 });
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, SAVE_KEY);
+  await page.reload();
+  await page.locator('.menu-button').click(); // the first click allows sound
+  await page.waitForTimeout(700);
+  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.board.foe .targetable').click();
+  await expect(page.locator('.board.foe > .minion')).toHaveCount(0);
+  await expect.poll(heard).toEqual(expect.arrayContaining(['button', 'hit', 'poison', 'death']));
+  await page.locator('.menu-button').click();
+  await page.locator('[data-act="mute"]').click();
+  await expect(page.locator('[data-act="mute"]')).toHaveAttribute('aria-pressed', 'true');
+  const before = (await heard()).length;
+  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.end-turn').click();
+  await page.waitForTimeout(1500);
+  expect((await heard()).length).toBe(before);
+  await page.locator('.menu-button').click();
+  await page.locator('.volume input').fill('30');
+  await expect(page.locator('[data-act="mute"]')).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']))).toMatchObject({ volume: 30, muted: false });
+});

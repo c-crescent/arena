@@ -12,11 +12,12 @@ import {
   armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, mend, pop, rise, seize,
   settleMark, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
-import { hitsAll, lookOf, splits } from './looks';
+import { hitsAll, lookOf, poisons, splits } from './looks';
+import { setVolume, sound, watchSound, type Sound } from './sound';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
-import { burn, burst, CARD, clang, dropHold, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
+import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardBack, cardFace, COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, resultKind, type View } from './render';
 import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
 import { className, narrate, type LogLine } from './text';
@@ -59,6 +60,7 @@ function places(): Map<string, DOMRect> {
 }
 let blow: Blow | null = null;
 let lunging = false;
+let duel: { from: string; to: string } | null = null; // the last attack, also when nothing moves
 let lunger: string | null = null; // on its way to its target, also across redraws
 function slide(before: Map<string, DOMRect>): void {
   const moves = [...before].flatMap(([key, a]) => {
@@ -87,8 +89,15 @@ function watchTable(): void {
     sides: g.players.map((pl, p) => ({ side: { mana: pl.mana, max: pl.maxMana, locked: pl.overloadLocked, owed: pl.overloadPending, used: pl.heroPowerUsed && firing !== p, power: pl.heroPowerId }, power: inert(keyEl(`p:${p}`)!.outerHTML) })),
     atk: g.players.map((_, p) => keyEl(`h:${p}`)?.querySelector('b.atk')?.textContent ?? ''),
   };
-  if (!old || !table || tempo.calm) return;
+  if (!old || !table) return;
   const turned = old.active !== table.active;
+  table.sides.forEach(({ side: now }, p) => {
+    const { side: was } = old.sides[p];
+    if (now.owed > was.owed) sound('overload');
+    if (!turned && was.max && (now.max > was.max || now.mana > was.mana) && shownCard !== COIN) sound('mana');
+  });
+  if (turned && table.active === ME) for (let i = 0; i < Math.min(3, table.sides[ME].side.mana); i++) sound('refill', { delay: 500 + i * 100 });
+  if (tempo.calm) return;
   if (turned || (table.idle && !old.idle)) turnAround(old.end, endTurn, 'X');
   table.sides.forEach(({ side: now }, p) => {
     const { side: was, power } = old.sides[p];
@@ -222,6 +231,16 @@ function hideArriving(): void {
   for (const key of arriving) keyEl(key)?.style.setProperty('visibility', 'hidden');
 }
 
+// A minion lands with the weight of its cost.
+function land(key: string, cardId: string): void {
+  thump(keyEl(key), heft(cardId));
+  const { cost } = cardDef(cardId);
+  sound(cost >= 7 ? 'heavy' : cost >= 4 ? 'medium' : 'light');
+}
+const MAGIC: Record<ReturnType<typeof lookOf>, Sound> = {
+  fire: 'fire', frost: 'frost', arcane: 'arcane', holy: 'holy', shadow: 'shadow', nature: 'nature', lightning: 'storm', fel: 'fel', arrow: 'arrow', knife: 'arrow', slash: 'slash',
+};
+
 const handSpot = (iid: number) => spotOf(keyEl(`c:${iid}`)?.querySelector('.face'));
 const pileSpot = (kind: 'deck' | 'fan', who: number) => spotOf(app.querySelector(`[data-pile="${kind}-${who}"]`));
 const inert = (html: string) => html.replace(/data-(key|act|arg|card)="[^"]*"/g, '').replace('<button', '<div').replace('</button>', '</div>');
@@ -264,6 +283,7 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
     v.reveal = null;
     draw();
   }
+  if (cardId === COIN) sound('coin');
   if (!cardId || minion || isSecretCard(cardId) || cardDef(cardId).type === 'WEAPON') { played = { who: beat.who, cardId, spot: at }; return; }
   if (!slow) {
     const hero = beat.target ? spotOf(keyEl(`h:${ME}`)) : null;
@@ -297,6 +317,7 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   const thrown = harm.filter((h) => h.key !== beat.cause?.from && !(beat.cause?.from.startsWith('p:') && h.key === `h:${beat.cause.who}`));
   const delays = new Map<string, number>();
   let rest = 0;
+  if (origin && thrown.length) sound(MAGIC[origin.look]);
   if (origin?.from && thrown.length && !tempo.calm) {
     if (hitsAll(origin.cardId)) {
       const row = (key: string) => { const m = key.startsWith('m:') ? findMinion(shown, Number(key.slice(2))) : null; return m ? String(m.owner) : null; };
@@ -320,10 +341,17 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   const frozen = new Set(iced(shown));
   step();
   if (v.game !== shown) return;
+  if (iced(shown).some((key) => !frozen.has(key))) sound('frozen');
   for (const key of iced(shown)) if (!frozen.has(key)) growIce(() => keyEl(key)?.querySelector<HTMLElement>('.ice'));
   if (landing) impact(keyEl(landing.to), landing);
   if (hero) void slash(spotOf(keyEl(landing!.to)) ?? landing!.at);
   const damaged = harm.filter((h) => h.type === 'damage');
+  if (landing) sound(hero ? 'slash' : landing.force >= 0.5 ? 'smash' : 'hit');
+  else if (damaged.length && !(origin && thrown.length)) sound('hit');
+  if (shields.size) sound('pop');
+  if (healed.length) sound('heal');
+  if (beat.hits.some((h) => h.type === 'armor')) sound('armor');
+  if (damaged.some((h) => h.key === `h:${ME}` && force(h.amount) > 0.3)) sound('hurt');
   const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
   if (!landing && damaged.length > 2) quake(1 + 12 * worst, 180 + 240 * worst);
   for (const h of beat.hits) later(shown, delays.get(h.key) ?? 0, () => showHit(h, origin && thrown.includes(h) ? origin.look : null, h.key === landing?.to, shields.get(h.key) ?? null));
@@ -364,6 +392,10 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
   }));
   if (v.game !== shown) return;
   const cold = [ME, FOE].filter((who) => shown.players[who].heroFrozen);
+  if (found.some((c) => c.frozen) || [ME, FOE].some((who) => after.players[who].heroFrozen && !cold.includes(who))) sound('frozen');
+  if (found.some((c) => c.shielded)) sound('bubble');
+  if (found.some((c) => c.bared && !c.silenced)) sound('pop');
+  if (shown.players.some((pl) => pl.board.some((m) => !m.taunt && findMinion(after, m.iid)?.taunt))) sound('taunt');
   apply();
   for (const who of [ME, FOE]) {
     const at = heroSpot(who);
@@ -394,6 +426,7 @@ let shownCard: string | null = null;
 async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boolean> {
   const origin = originOf(cause, shown);
   const whole = keys.filter((key) => { const m = findMinion(shown, Number(key.slice(2))); return m && m.maxHealth > m.damage && key !== cause.from; });
+  if (origin && whole.length) sound(MAGIC[origin.look]);
   if (!origin?.from || !whole.length || tempo.calm) return false;
   if (origin.cardId === 'VAN_EX1_312') {
     const all = keys.flatMap((key) => { const el = keyEl(key); const at = spotOf(el); return el && at ? [{ html: inert(el.outerHTML), at }] : []; });
@@ -418,6 +451,7 @@ function breakWeapon(who: number, shown: GameState, after: GameState, replaced =
   const el = keyEl(`w:${who}`);
   const at = spotOf(el);
   shown.players[who].weapon = null;
+  if (!replaced) sound('break');
   if (at) void shatter(`<div class="weapon">${el!.querySelector('.oval')!.outerHTML}</div>`, at, 1, { f: 0.15, count: 7, colors: STEEL });
 }
 
@@ -441,6 +475,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'attack': {
       if (v.game === shown) draw(); // clears the aiming marks
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
+      duel = beat;
       if (!from || !to) return;
       lunger = beat.from;
       blow = await lunge(() => keyEl(beat.from), to, beat.from, beat.to, force(beat.damage));
@@ -453,6 +488,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const label = beat.who === ME ? 'Your secret triggers' : 'Enemy secret triggers';
       const mark = spotOf(keyEl(`s:${beat.who}-${Math.max(0, shown.players[beat.who].secrets.indexOf(beat.cardId))}`));
       step();
+      sound('reveal');
       if (tempo.calm || !mark) await showCard(beat.cardId, label, 1400);
       else await unveil(cardFace(beat.cardId), cardBack(), mark, centreSpot(), label, () => spotOf(keyEl(`h:${beat.who}`)));
       await menuClosed();
@@ -466,6 +502,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const spots = new Map(hand.map((iid) => [iid, handSpot(iid)]));
       const from = beat.how === 'burned' ? pileSpot('deck', beat.who) : beat.who === FOE ? pileSpot('fan', FOE) : null;
       step();
+      if (beat.how === 'burned') sound('burn', { delay: tempo.calm ? 0 : 440 * tempo.pace });
       const gone = hand.find((iid) => !held().includes(iid));
       const start = from ?? (gone === undefined ? null : spots.get(gone));
       if (tempo.calm || !start) await showCard(beat.cardId, label, 1000);
@@ -480,6 +517,12 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const keys = beat.iids.map((iid) => `m:${iid}`);
       const swallowed = beat.cause ? await doom(keys, beat.cause, shown) : false;
       if (v.game !== shown) return;
+      // A poisonous minion destroys what the blow alone would have left alive.
+      const foeOf: Record<string, string> = duel ? { [duel.from]: duel.to, [duel.to]: duel.from } : {};
+      const idOf = (key = '') => (key.startsWith('m:') ? findMinion(shown, Number(key.slice(2)))?.cardId ?? gone.get(key)?.cardId : undefined);
+      const poisoned = keys.some((key) => { const m = findMinion(shown, Number(key.slice(2))); const by = idOf(foeOf[key]); return m && m.maxHealth > m.damage && by && poisons(by); });
+      if (poisoned) sound('poison');
+      for (let i = 0; i < Math.min(3, keys.length); i++) sound('death', { delay: (poisoned ? 160 : 0) + i * 70, volume: i ? 0.6 : 1 });
       const gap = Math.min(50, 200 / keys.length);
       keys.forEach((key, i) => {
         const el = keyEl(key);
@@ -520,10 +563,14 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
-      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => thump(keyEl(key), weight));
+      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (power.startsWith('VAN_HERO_04')) void arrive(key, callDown(spotOf(keyEl(key))!)).then(() => arriveInLight(() => keyEl(key)));
       else if (power.startsWith('VAN_HERO_02')) rootUp(() => keyEl(key));
       else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
+      if (!from) sound('light', { volume: 0.7 });
+      const settled = from?.spot ? dropTime(weight) * tempo.pace + 120 : 100;
+      if (m?.taunt) sound('taunt', { delay: settled });
+      if (m?.divineShield) sound('bubble', { delay: settled });
       if (from?.spot) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
       else await pause(power || slow ? 280 : 100);
       return;
@@ -533,6 +580,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const from = pileSpot('deck', beat.who);
       step();
       const card = shown.players[beat.who].hand[size];
+      sound('draw', { volume: beat.who === ME ? 1 : 0.6 });
       if (from && beat.who === FOE) void fly(cardBack(), null, from, () => pileSpot('fan', FOE), 380);
       else if (from && card) void arrive(`c:${card.iid}`, fly(cardFace(card.cardId, effectiveCost(shown, ME, card)), cardBack(), { ...from, turn: 10 }, () => handSpot(card.iid), 430, { lift: innerHeight * 0.08 }));
       await pause(beat.who === ME ? 240 : 180);
@@ -545,9 +593,10 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       step();
       const key = `w:${beat.who}`;
       const el = keyEl(key);
-      if (from && el) void arrive(key, equip(cardFace(beat.cardId), inert(el.outerHTML), from, () => spotOf(keyEl(key)))).then(() => clang(keyEl(key)));
+      if (from && el) void arrive(key, equip(cardFace(beat.cardId), inert(el.outerHTML), from, () => spotOf(keyEl(key)))).then(() => { clang(keyEl(key)); sound('equip'); });
       else if (action.type === 'POWER') spinDagger(() => keyEl(key), spotOf(keyEl(`p:${beat.who}`)));
       else clang(el);
+      if (!from || !el) sound('equip');
       await pause((slow ? 350 : 120) + (!from ? 0 : slow ? 100 : 220));
       return;
     }
@@ -566,7 +615,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       await seize(keyEl(key));
       step();
       const m = findMinion(shown, beat.iid);
-      if (from && m) void arrive(key, carry(inert(minionTile(m, '', 'none')), from, () => spotOf(keyEl(key)))).then(() => thump(keyEl(key), 0));
+      if (from && m) void arrive(key, carry(inert(minionTile(m, '', 'none')), from, () => spotOf(keyEl(key)))).then(() => { thump(keyEl(key), 0); sound('light'); });
       await pause(tempo.calm ? 120 : 520);
       return;
     }
@@ -574,6 +623,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const from = played?.spot;
       played = null;
       step();
+      sound('secret');
       const key = `s:${beat.who}-${shown.players[beat.who].secrets.length - 1}`;
       if (from) void arrive(key, fold(beat.cardId ? cardFace(beat.cardId) : hiddenFace(), from, () => spotOf(keyEl(key)))).then(() => settleMark(keyEl(key)));
       await pause(slow ? 100 : 220);
@@ -583,10 +633,11 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const at = spotOf(keyEl(`h:${beat.who}`)?.querySelector('.portrait'));
       const from = played?.spot;
       played = null;
-      if (!from || !at || tempo.calm) step();
+      const arrived = () => { step(); sound('heavy'); sound('fel'); };
+      if (!from || !at || tempo.calm) arrived();
       else {
         const pl = shown.players[beat.who];
-        await becomeHero(cardFace(beat.cardId), portrait(pl.heroClass, after.players[beat.who].heroPowerId), portrait(pl.heroClass, pl.heroPowerId), from, at, step);
+        await becomeHero(cardFace(beat.cardId), portrait(pl.heroClass, after.players[beat.who].heroPowerId), portrait(pl.heroClass, pl.heroPowerId), from, at, arrived);
         void turnOver(keyEl(`p:${beat.who}`));
         pop(() => keyEl(`h:${beat.who}`)?.querySelector<HTMLElement>('b.hp'));
       }
@@ -596,6 +647,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'changes': return showChanges(shown, after, action, step);
     case 'turn':
       step();
+      if (beat.who === ME) sound('turn');
       if (beat.who === ME) void banner('Your turn', bannerSpot());
       else lightUp(() => keyEl(`h:${FOE}`));
   }
@@ -812,6 +864,7 @@ function openMatch(): void {
       await run(i * 90, () => undefined);
       const from = pileSpot('deck', ME);
       const card = game.players[ME].hand.find((h) => h.iid === iid)!;
+      if (live()) sound('draw');
       if (live() && from) await arrive(`o:${iid}`, fly(cardFace(card.cardId), cardBack(), from, () => faceSpot(iid), 420, { lift: innerHeight * 0.05 }));
     }));
   });
@@ -837,6 +890,7 @@ async function takeHand(before: GameState, after: GameState, replace: number[]):
     return from && fly(cardBack(), cardFace(cardId), from, deck, 300);
   });
   hideArriving();
+  if (replace.length) sound('shuffle');
   await Promise.all(back);
   await menuClosed();
   if (!live()) return null;
@@ -845,6 +899,7 @@ async function takeHand(before: GameState, after: GameState, replace: number[]):
   v.mulligan = [];
   replace.forEach((i, n) => { mine[i] = structuredClone(taken[kept + n]); arriving.add(`o:${mine[i].iid}`); });
   draw();
+  replace.forEach((_, i) => sound('draw', { delay: i * 60 }));
   await Promise.all(replace.map((i) => arrive(`o:${mine[i].iid}`, fly(cardFace(mine[i].cardId), cardBack(), deck()!, () => faceSpot(mine[i].iid), 340, { lift: innerHeight * 0.05 }))));
   if (replace.length) await pause(280);
   if (!live()) return null;
@@ -853,6 +908,7 @@ async function takeHand(before: GameState, after: GameState, replace: number[]):
     arriving.add(`o:${coins[0].iid}`);
     draw();
     await arrive(`o:${coins[0].iid}`, spinIn(cardFace(COIN), () => faceSpot(coins[0].iid), CARD));
+    sound('coin');
     await pause(450);
   }
   await menuClosed();
@@ -931,6 +987,7 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   telling = lines;
   played = null;
   blow = null;
+  duel = null;
   castAt = null;
   gone.clear();
   missiles = 0;
@@ -1023,7 +1080,7 @@ function matchClick(name: string, arg: string): void {
   else if (name === 'target' && v.sel) {
     const action = withTarget(legalActions(now(), ME), v.sel, arg);
     if (action) act(action);
-  } else if (name === 'end') act({ type: 'END_TURN', player: ME });
+  } else if (name === 'end') { sound('end'); act({ type: 'END_TURN', player: ME }); }
 }
 
 function finish(winner: 0 | 1 | null): void {
@@ -1051,7 +1108,8 @@ function clickPage(name: string, arg: string): boolean {
   if (name === 'log') toggleLog();
   else if (name === 'menu') toggleMenu();
   else {
-    if (name === 'speed') v.settings.speed = arg as Speed;
+    if (name === 'mute') { v.settings.muted = !v.settings.muted; setVolume(v.settings.volume, v.settings.muted); }
+    else if (name === 'speed') v.settings.speed = arg as Speed;
     else if (name === 'my-speed') v.settings.mySpeed = arg as Speed;
     else if (name === 'tips-again') v.settings.seen = [];
     else if (name === 'tip') markSeen(arg as Tip);
@@ -1070,8 +1128,11 @@ function toggleLog(): void {
 
 function click(name: string, arg: string): void {
   v.peek = null;
-  if (clickPage(name, arg)) return;
+  if (clickPage(name, arg)) { sound('button'); return; }
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
+  if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
+  else if (['class', 'pick', 'choice'].includes(name)) sound('select');
+  else if (['new-run', 'fight', 'abandon', 'mulligan', 'concede', 'finish'].includes(name)) sound('button');
   const animate = animateDraft(name, arg);
   if (['new-run', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
   if (name === 'new-run') v.run = newRun(crypto.randomUUID());
@@ -1127,7 +1188,7 @@ let holdTimer = 0;
 let held = false;
 
 app.addEventListener('click', (e) => {
-  if (counted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
+  if (counted && e.isTrusted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
   if (v.sel) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
@@ -1257,7 +1318,7 @@ watchDrag(app, {
         const key = `m:${waiting.iid}`;
         letGo = { iid: sel.iid, spot: null };
         const tile = keyEl(key)!;
-        void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => thump(keyEl(key), heft(waiting.cardId)));
+        void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => land(key, waiting.cardId));
       }
     }
     else update();
@@ -1305,6 +1366,15 @@ app.addEventListener('pointerover', (e) => {
   if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
 });
+// A card rustles when the mouse comes to it, but not when a redraw only replaces the card already under it.
+let rustled = '';
+app.addEventListener('pointerover', (e) => {
+  if (e.pointerType === 'touch') return;
+  const el = (e.target as Element).closest<HTMLElement>('[data-card], .pick');
+  const card = el ? `${el.dataset.card ?? el.dataset.id} ${el.dataset.key ?? el.dataset.arg ?? ''}` : '';
+  if (card && card !== rustled && !v.dragging && !v.sel && !scene && !v.menu) sound('hover');
+  rustled = card;
+});
 app.addEventListener('pointerleave', () => { preview.hidden = true; });
 app.addEventListener('pointerdown', (e) => {
   held = false;
@@ -1319,6 +1389,16 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 }
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
+app.addEventListener('input', (e) => {
+  const slider = e.target as HTMLInputElement;
+  if (!slider.matches('.volume input')) return;
+  Object.assign(v.settings, { volume: Number(slider.value), muted: false });
+  setVolume(v.settings.volume, false);
+});
+app.addEventListener('change', (e) => { if ((e.target as Element).matches('.volume input')) { saveSettings(); draw(); sound('select'); } });
+
+setVolume(v.settings.volume, v.settings.muted);
+watchSound();
 watchArt(app);
 watchArt(preview);
 watchArt(fx);

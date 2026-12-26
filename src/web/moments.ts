@@ -2,6 +2,8 @@
 import { COLORS, GOLD, glow, pick, pillar, pop, puff, quiet, type Colors, type Find } from './effects';
 import { actor, inOut, layer, mix, quake, random, ripple, run, scatter, shatter, slowing, spawn, spotOf, sustain, tempo, type Place, type Spot } from './motion';
 
+import { sound } from './sound';
+
 const BLOOD: Colors = ['#ffd0c8', '#e2452f', '#6d0f14'];
 const EARTH: Colors = ['#e8dcc0', '#b59a6e', '#6d5a43'];
 const { fire: FIRE, holy: HOLY, lightning: STORM, slash: METAL, nature: LEAVES, fel: FEL } = COLORS;
@@ -27,6 +29,7 @@ export async function clash(foe: Fighter, me: Fighter): Promise<void> {
   const sign = () => { const el = spawn(`<span>${foe.name}</span><b>VS</b><span>${me.name}</span>`, 'versus'); el.style.transform = `translate(${W / 2 - 170}px, ${H * 0.47 - 30}px)`; return el; };
   const clear = () => { for (const el of [veil, a.el, b.el]) el.remove(); };
   if (tempo.calm) {
+    sound('clash');
     const words = sign();
     await run(1000, (t) => { const o = Math.min(1, t * 6, (1 - t) * 6); veil.style.opacity = words.style.opacity = String(o); a.put(there, o); b.put(here, o); });
     words.remove();
@@ -40,6 +43,7 @@ export async function clash(foe: Fighter, me: Fighter): Promise<void> {
     b.put({ x: mix(-w, here.x, z), y: mix(here.y, H * 0.62, z), w });
   });
   if (!veil.isConnected) return;
+  sound('clash');
   void glow(middle, w * 2.2, GOLD, 420);
   puff(middle, 70, FIRE, { speed: 560, r: 5, pull: 160, life: 0.8 });
   if (!quiet()) void ripple(middle, w * 2.6, 460);
@@ -269,7 +273,7 @@ export async function hammer(find: Find): Promise<void> {
 const CRACKS = 'M48 50 38 34 44 20 34 2M48 50l22-14 6-16 18-8M48 50l26 12 8 20 16 6M48 50 42 72l8 14-6 22M48 50 24 56 14 72 2 74M48 50 26 38 4 36';
 // A hero falls: light breaks through the cracks, then the portrait bursts. `hide` takes the real one away.
 export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: boolean, hide: () => void): Promise<void> {
-  if (quiet()) { hide(); return; }
+  if (quiet()) { sound('shatter'); hide(); return; }
   const colors = mine ? BLOOD : GOLD;
   const cracks = pictured(`<path pathLength="1" d="${CRACKS}" stroke="${colors[0]}" stroke-width="2.6" stroke-dasharray="0 1"/>`, at.w, at.w * 1.1);
   cracks.style.transform = `translate(${at.x - at.w / 2}px, ${at.y - at.w * 0.55}px)`;
@@ -282,6 +286,7 @@ export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: 
   cracks.remove();
   hide();
   if (quiet()) return;
+  sound('shatter');
   void shatter(portrait, at, 1, { f: 0.95, count: 15, angle: mine ? Math.PI / 2 : -Math.PI / 2, colors, gray: mine ? 1 : 0.6 });
   void glow(at, at.w * 4.5, colors, 520);
   puff(at, 64, colors, { speed: 520, r: 5.5, pull: 180, life: 0.9 });
@@ -292,7 +297,8 @@ export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: 
 
 // The result rises over the darkened table: portrait, title, then this match's mark joins the record.
 export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie', home: Spot | null): Promise<void> {
-  if (quiet()) { if (tempo.calm) modal.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
+  const sting = () => { if (kind !== 'tie') sound(kind === 'won' ? 'victory' : 'defeat'); };
+  if (quiet()) { sting(); if (tempo.calm) modal.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
   const pace = tempo.pace;
   const find = (selector: string) => modal.querySelector<HTMLElement>(selector);
   const show = (el: HTMLElement | null, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') => { el?.animate(frames, { duration: duration * pace, delay: delay * pace, easing, fill: 'backwards' }); };
@@ -314,7 +320,7 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
   show(fresh, [{ scale: 4, opacity: 0 }, { scale: 0.8, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], 260, stamp);
   const here = () => modal.isConnected;
   const stage = (ms: number, then: () => void) => run(ms, () => undefined).then(() => { if (here()) then(); });
-  await stage(landed, () => { if (won && face) void glow(face, face.w * 3, GOLD, 480); });
+  await stage(landed, () => { sting(); if (won && face) void glow(face, face.w * 3, GOLD, 480); });
   await stage(won ? 180 : 250, () => {
     if (!words || kind === 'tie') return;
     quake(won ? 8.2 : 6.4, 320);
@@ -327,6 +333,7 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
 
 // The end of a run: the laurel grows leaf by leaf, the wins are stamped into it, and fireworks go up, more of them for more wins.
 export async function celebrate(box: HTMLElement, wins: number): Promise<void> {
+  sound('laurel');
   if (quiet()) { box.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
   const pace = tempo.pace;
   const show = (el: Element | null, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') => { el?.animate(frames, { duration: duration * pace, delay: delay * pace, easing, fill: 'backwards' }); };
@@ -356,6 +363,7 @@ export async function celebrate(box: HTMLElement, wins: number): Promise<void> {
 
 function firework(at: Spot, colors: Colors): void {
   const size = Math.min(1, at.w / 180);
+  sound('firework');
   void glow(at, 70 * size, colors, 260);
   scatter(54, (i) => {
     const a = (i / 54) * Math.PI * 2;

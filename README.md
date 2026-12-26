@@ -42,4 +42,4 @@ e2e/         browser tests (npm run test:ui)
 ## Attribution & license
 Fan project for personal/educational use. Card art is hotlinked from the
 [Hearthstone Wiki](https://hearthstone.wiki.gg/) (CC BY-NC-SA); Hearthstone is a trademark of
-Blizzard Entertainment. No Blizzard assets are redistributed in this repository.
+Blizzard Entertainment. The sounds are public domain recordings, listed in [`SOUNDS.md`](docs/SOUNDS.md). No Blizzard assets are redistributed in this repository.

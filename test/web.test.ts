@@ -5,6 +5,8 @@ import { powerTargets } from '../src/engine/resolve';
 import { arrowPath, arrowSvg } from '../src/web/arrow';
 import { cardUrl, fullArtUrl, HERO_ART, heroArt } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
+import { poisons } from '../src/web/looks';
+import { soundFile, SOUNDS } from '../src/web/sound';
 import { parseSettings } from '../src/web/settings';
 import { cardLabel, choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -174,11 +176,23 @@ describe('targeting arrow', () => {
   });
 });
 
+describe('sounds', () => {
+  it('have a file each', () => {
+    expect(SOUNDS.filter((name) => !soundFile(name))).toEqual([]);
+  });
+
+  it('know a poisonous minion by its text', () => {
+    expect(['VAN_EX1_170', 'VAN_EX1_522', 'VAN_CS2_182', 'VAN_CS2_074'].map(poisons)).toEqual([true, true, false, false]);
+  });
+});
+
 describe('settings', () => {
   it('falls back to defaults for missing or damaged values', () => {
-    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', seen: [] };
+    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', volume: 70, muted: false, seen: [] };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
-    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', seen: ['draft'] });
+    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', volume: 70, muted: false, seen: ['draft'] });
+    expect(parseSettings('{"scale":2,"volume":25,"muted":true}')).toMatchObject({ volume: 25, muted: true });
+    expect(parseSettings('{"volume":900,"muted":"no"}')).toMatchObject({ volume: 70, muted: false });
     expect(parseSettings('{"scale":2,"mySpeed":"slow"}').mySpeed).toBe('normal');
   });
 

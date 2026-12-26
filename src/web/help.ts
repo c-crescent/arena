@@ -35,12 +35,16 @@ function speedChoice(title: string, act: string, names: string[], chosen: string
     `<button class="btn small" data-act="${act}" data-arg="${s}" aria-pressed="${s === chosen}">${s[0].toUpperCase()}${s.slice(1)}</button>`).join('')}</div></section>`;
 }
 
+const soundChoice = ({ volume, muted }: Settings) => `<section><h2>Sound</h2><div class="speeds volume">
+    <input type="range" min="0" max="100" step="5" value="${volume}" aria-label="Volume"><button class="btn small" data-act="mute" data-arg="" aria-pressed="${muted}">${muted ? 'Muted' : 'Mute'}</button></div></section>`;
+
 export function menuHtml(settings: Settings, inMatch: boolean): string {
   return `<div class="menu" role="dialog" aria-modal="true" aria-label="Help and settings"><div class="menu-panel">
     <header><h1>Help and settings</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     ${inMatch ? '<p class="note">The match is paused.</p>' : ''}
     ${speedChoice('Your animation speed', 'my-speed', Object.keys(SPEEDS), settings.mySpeed)}
     ${speedChoice('Opponent speed', 'speed', Object.keys(SPEEDS), settings.speed)}
+    ${soundChoice(settings)}
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>

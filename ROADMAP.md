@@ -5,14 +5,12 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 0.4: fair difficulty and audio
 
-*Done when early matches feel winnable, later ones feel earned, and the game can be heard.*
+*Done when early matches feel winnable, later ones feel earned, and the game can be heard. The sounds are in.*
 
 - Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
   Today only its draft improves with your wins; it plays at full strength from the first match.
 - Tune how the AI mulligans and rates cards in the draft.
 - Try holding removal for bigger targets.
-- Add sound for cards, attacks, spells, turns and results, with volume and mute in the menu.
-  Effects only, no music. They are free-licensed recordings, credited where the license asks for it.
 
 ## 0.5 to 0.7: card pools
 

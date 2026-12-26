@@ -4,6 +4,12 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - Unreleased
+
+### Added
+- Sound effects for cards, coins, mana, attacks, spells, weapons, secrets, turns, results and more. A minion lands harder
+  the more it costs, and a poisonous kill sounds like a dropped flask. Volume and mute are behind the ? button.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

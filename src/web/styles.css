@@ -207,6 +207,8 @@ button.pick:hover { transform: translateY(-6px); }
 .menu-panel header { position: sticky; top: 0; z-index: 1; padding: 16px 0 10px; background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 12px; } .menu-panel h1 { font-size: 24px; }
 .menu-panel section { margin: 16px 0; } .menu-panel ul { list-style: disc; padding-left: 20px; } .menu-panel li { margin-top: 4px; } .menu-panel .note { color: var(--muted); }
 .speeds { display: flex; gap: 8px; margin-top: 8px; } .speeds .btn { flex: 1; padding-block: 9px; } .speeds [aria-pressed="true"] { background: var(--gold); color: #241804; font-weight: bold; }
+
+.volume { align-items: center; gap: 14px; } .volume .btn { flex: 0 0 96px; } .volume input { flex: 1; min-width: 0; height: 36px; accent-color: var(--gold); cursor: pointer; }
 .btn:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
 .tip { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 560px; padding: 14px 20px; text-align: center; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; font-size: 15px; line-height: 1.35; }
 .tip p { color: var(--text); max-width: none; } .tip .btn { margin-top: 4px; }

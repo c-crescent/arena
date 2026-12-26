@@ -26,6 +26,7 @@ const LIFE_TAP = 'VAN_HERO_07bp';
 export const lookOf = (id: string): Look => LOOKS.get(id) ?? (id.startsWith('SHADOWFORM') ? 'shadow' : 'slash');
 export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !== LIFE_TAP && /damage/i.test(text(id)));
 export const destroys = (id: string) => /destroy/i.test(text(id));
+export const poisons = (id: string) => /destroy any minion damaged by/i.test(text(id));
 export const hitsAll = (id: string) => /damage to all/i.test(text(id));
 // Arcane Missiles and the like: every missile is seen on its own.
 export const splits = (id: string) => /randomly split/i.test(text(id));
