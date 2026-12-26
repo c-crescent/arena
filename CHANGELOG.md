@@ -4,7 +4,7 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-26
 
 ### Added
 - Cards move: they are drawn from the deck, turn over, shrink into minions, flare when cast, return to the hand,
@@ -74,7 +74,9 @@ Notable changes to Classic Arena, newest first. The format follows
 ### Removed
 - Phones held upright. They are asked to turn sideways, and the match waits until they do.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-26
+
+Released together with 0.3.0.
 
 ### Added
 - Drag cards from your hand to play them: minions to their place on the board, spells onto their target.

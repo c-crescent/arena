@@ -1,17 +1,13 @@
 # Roadmap
 
-Where Classic Arena goes after **0.1-beta**. Versions show order, not dates, and may change with
+Where Classic Arena goes after **0.3**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 0.2 and 0.3: UI/UX and animations
-
-Everything planned is built. Left before release: a full run on a real phone, and one by a new player
-without help.
 
 ## 0.4: fair difficulty
 
 *Done when early matches feel winnable and later ones feel earned.*
 
+- Watch a full run on a real phone, and one by a new player without help. Neither was done before 0.3.
 - Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
   Today only its draft improves with your wins; it plays at full strength from the first match.
 - Tune how the AI mulligans and rates cards in the draft.
