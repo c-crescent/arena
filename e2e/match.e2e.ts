@@ -183,6 +183,28 @@ test('a whole turn can be played from a new run', async ({ page }) => {
   await expect(page.locator('.end-turn')).toBeEnabled({ timeout: 25_000 });
 });
 
+test('no screen is taller or wider than the window, so the page never scrolls', async ({ page }) => {
+  const overflow = () => page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);
+  await hurry(page);
+  expect(await overflow(), 'title').toEqual([0, 0]);
+  await page.locator('[data-act="new-run"]').click();
+  expect(await overflow(), 'class').toEqual([0, 0]);
+  await page.locator('[data-act="class"]').first().click();
+  for (let i = 1; i <= 30; i++) {
+    await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
+    expect(await overflow(), `pick ${i}`).toEqual([0, 0]);
+    await page.locator('[data-act="pick"]').first().click();
+  }
+  await expect(page.locator('[data-act="fight"]')).toBeVisible();
+  expect(await overflow(), 'record').toEqual([0, 0]);
+  await page.locator('[data-act="fight"]').click();
+  await expect(page.locator('[data-act="mulligan"]')).toBeVisible();
+  expect(await overflow(), 'mulligan').toEqual([0, 0]);
+  await page.locator('[data-act="mulligan"]').click();
+  await expect(page.locator('.end-turn')).toBeVisible();
+  expect(await overflow(), 'match').toEqual([0, 0]);
+});
+
 test('nothing is cut off or covered, from an empty board to a full one', async ({ page }) => {
   await quickMatch(page);
   for (const [cards, minions] of [[1, 0], [4, 2], [10, 7]]) {
