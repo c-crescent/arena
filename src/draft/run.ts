@@ -49,9 +49,10 @@ export function pickCard(run: RunState, index: number): RunState {
   return next;
 }
 
-// Approximates record-based matchmaking: opponents further into a run drafted better decks.
-export function opponentSkill(wins: number): number {
-  return wins / (MAX_WINS - 1);
+// Approximates record-based matchmaking. The score is wins minus losses, from 0-2 to 11-0.
+export function opponentSkill(wins: number, losses: number): number {
+  const worst = 1 - MAX_LOSSES;
+  return (wins - losses - worst) / (MAX_WINS - 1 - worst);
 }
 
 export function nextMatch(run: RunState): NewGameOptions {
@@ -59,7 +60,7 @@ export function nextMatch(run: RunState): NewGameOptions {
   const seed = `${run.seed}:match${run.wins + run.losses + run.ties}`;
   const rng = { rngState: seedFromString(`${seed}:opponent`) };
   const cls = pick(rng, PLAYABLE_CLASSES);
-  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins))] };
+  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins, run.losses))] };
 }
 
 export function recordResult(run: RunState, winner: PlayerId | null): RunState {
