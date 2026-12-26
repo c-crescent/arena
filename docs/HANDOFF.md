@@ -48,7 +48,7 @@ Decisions:
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
-- Opponent draft skill is `wins / 11`. With the default AI on both sides (4000 games each, ±1.5 points), skill 1 decks
+- Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games each, ±1.5 points), skill 1 decks
   beat skill 0 decks 71%, and beat the skill 1 decks of the earlier stats-and-keywords heuristic 67%. That heuristic only
   beat skill 0 decks 55%. Measure again after changing how picks are valued.
 

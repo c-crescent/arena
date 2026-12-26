@@ -62,9 +62,10 @@ describe('run record', () => {
     expect(nextMatch(run).decks[1]).toHaveLength(30);
   });
 
-  it('scales opponents from unskilled at 0 wins to full skill at 11', () => {
-    expect(opponentSkill(0)).toBe(0);
-    expect(opponentSkill(11)).toBe(1);
+  it('scales opponents from unskilled at 0-2 to full skill at 11-0', () => {
+    expect(opponentSkill(0, 2)).toBe(0);
+    expect(opponentSkill(11, 0)).toBe(1);
+    expect(opponentSkill(3, 1)).toBe(opponentSkill(2, 0));
   });
 });
 
