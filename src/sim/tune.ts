@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { chooseMulligan } from '../ai/evaluate';
+import { chooseMulligan } from '../ai/mulligan';
 import { createPolicy } from '../ai/planner';
 import { parseSwitches, SWITCHES } from '../ai/switches';
 import { draftDeck } from '../draft/drafter';

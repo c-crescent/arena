@@ -1,0 +1,100 @@
+import { cardPool, draftRarity } from '../draft/cardPool';
+import { cardWeight, RARITY_MIX } from '../draft/arena';
+import { cardDef } from '../engine/data';
+import type { CardClass } from '../engine/types';
+
+export const COIN = 'VAN_GAME_002';
+
+export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
+  MAGE: ['VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010'],
+  HUNTER: ['VAN_EX1_533', 'VAN_EX1_554', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611'],
+  PALADIN: ['VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379'],
+};
+
+export const HARD_REMOVAL = new Set([
+  'VAN_CS2_022', 'VAN_EX1_246', 'VAN_CS2_076', 'VAN_EX1_622', 'VAN_CS2_234', 'VAN_CS2_108', 'VAN_EX1_309',
+  'VAN_EX1_617', 'VAN_EX1_161', 'VAN_CS1_113', 'VAN_EX1_581',
+]);
+
+export const AREA_DAMAGE = new Set([
+  'VAN_CS2_032', 'VAN_CS2_028', 'VAN_CS2_025', 'VAN_CS2_093', 'VAN_CS1_112', 'VAN_CS2_062', 'VAN_EX1_259',
+  'VAN_CS2_012', 'VAN_NEW1_007', 'VAN_EX1_129', 'VAN_EX1_400', 'VAN_CS2_233', 'VAN_EX1_407', 'VAN_EX1_312',
+  'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114',
+]);
+
+// Buffs for one turn that only pay off with a board ready to attack.
+export const TEAM_BUFFS = new Set(['VAN_CS2_011', 'VAN_CS2_046']);
+
+// Damage a card can put on a hero, straight or through the bot's own hero attacking.
+export const BURN: Record<string, number> = {
+  VAN_CS2_029: 6, VAN_EX1_279: 10, VAN_CS2_024: 3, VAN_EX1_277: 3, VAN_CS2_031: 4, VAN_DS1_185: 2, VAN_EX1_539: 3,
+  VAN_EX1_124: 4, VAN_CS2_075: 3, VAN_EX1_137: 2, VAN_EX1_241: 5, VAN_EX1_238: 3, VAN_CS2_037: 1, VAN_CS2_008: 1,
+  VAN_EX1_173: 5, VAN_CS2_012: 4, VAN_CS2_094: 3, VAN_EX1_384: 8, VAN_DS1_233: 5, VAN_CS1_130: 2, VAN_EX1_624: 5,
+  VAN_EX1_308: 4, VAN_CS2_061: 2, VAN_EX1_320: 3, VAN_EX1_408: 4, VAN_EX1_278: 1, VAN_CS2_093: 2, VAN_CS1_112: 2,
+  VAN_EX1_570: 4, VAN_CS2_105: 4, VAN_CS2_005: 2, VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
+};
+
+// Burn with no other target. Nothing is gained by holding it once the mana is there.
+export const FACE_ONLY = new Set(['VAN_CS2_075', 'VAN_EX1_137', 'VAN_DS1_233']);
+
+// What each class can plausibly do to a board: the mana it needs and the damage it deals to every minion.
+export const CLASS_SWEEPS: Record<string, [mana: number, damage: number][]> = {
+  MAGE: [[2, 1], [6, 2], [7, 4]], PALADIN: [[4, 2]], PRIEST: [[5, 2]], WARLOCK: [[4, 3]], DRUID: [[4, 1], [5, 2]],
+  SHAMAN: [[3, 2]], ROGUE: [[3, 1]], WARRIOR: [[1, 1]], HUNTER: [],
+};
+
+// Damage from hand each class can plausibly aim at a hero: the mana it needs and the damage.
+export const CLASS_BURST: Record<string, [mana: number, damage: number][]> = {
+  MAGE: [[2, 3], [4, 6]], HUNTER: [[1, 2], [3, 5]], ROGUE: [[1, 3], [2, 4]], SHAMAN: [[1, 3], [3, 5]],
+  WARLOCK: [[0, 4]], DRUID: [[3, 4]], WARRIOR: [[2, 3], [5, 5]], PALADIN: [[4, 4]], PRIEST: [[2, 5]],
+};
+
+export const POWER_DAMAGE: Record<string, number> = {
+  VAN_HERO_03bp: 1, VAN_HERO_05bp: 2, VAN_HERO_06bp: 1, VAN_HERO_08bp: 1, SHADOWFORM_1: 2, SHADOWFORM_2: 3,
+};
+
+export const best = (table: [number, number][] | undefined, mana: number): number =>
+  Math.max(0, ...(table ?? []).filter(([cost]) => cost <= mana).map(([, n]) => n));
+
+// Minions that grow, or make others grow or pay off, for as long as they live.
+export const ENGINES: Record<string, number> = {
+  VAN_EX1_565: 3, VAN_EX1_162: 2, VAN_CS2_222: 3, VAN_CS2_122: 3, VAN_NEW1_033: 2, VAN_EX1_507: 3, VAN_DS1_175: 2,
+  VAN_NEW1_012: 3, VAN_EX1_044: 3, VAN_CS2_235: 3, VAN_NEW1_019: 3, VAN_EX1_095: 4, VAN_NEW1_026: 4, VAN_EX1_001: 2,
+  VAN_EX1_604: 2, VAN_EX1_402: 2, VAN_EX1_575: 4, VAN_EX1_004: 2, VAN_NEW1_037: 2, VAN_EX1_614: 5, VAN_EX1_298: 7,
+  VAN_EX1_572: 6, VAN_EX1_559: 6, VAN_EX1_597: 3, VAN_EX1_102: 3, VAN_NEW1_038: 4, VAN_EX1_249: 5, VAN_EX1_509: 2,
+  VAN_EX1_531: 2, VAN_tt_004: 2, VAN_CS2_237: 3, VAN_EX1_084: 3, VAN_DS1_178: 3, VAN_EX1_608: 3, VAN_EX1_315: 3,
+  VAN_EX1_076: 1, VAN_EX1_055: 1, VAN_EX1_080: 1, VAN_EX1_341: 2, VAN_EX1_557: 3, VAN_NEW1_009: 1, VAN_CS2_051: 0,
+  VAN_EX1_350: 5, VAN_EX1_563: 4, VAN_EX1_058: 0, VAN_CS2_059: 2, VAN_EX1_274: 2, VAN_NEW1_040: 4,
+};
+
+// Minions that react to what is played after them.
+export const PLAY_TRIGGERS = new Set([
+  'VAN_NEW1_019', 'VAN_EX1_044', 'VAN_NEW1_026', 'VAN_EX1_095', 'VAN_NEW1_012', 'VAN_EX1_614', 'VAN_CS2_237', 'VAN_EX1_084',
+  'VAN_EX1_080', 'VAN_EX1_258', 'VAN_EX1_055', 'VAN_EX1_608', 'VAN_EX1_559', 'VAN_EX1_509',
+]);
+
+// Minions whose place in the line changes what they or their neighbours do.
+export const ADJACENCY_AURAS = new Set(['VAN_EX1_162', 'VAN_EX1_565']);
+export const ADJACENCY_BATTLECRIES = new Set(['VAN_EX1_584', 'VAN_EX1_093', 'VAN_EX1_058', 'VAN_EX1_304']);
+
+export const WEAPON_CLASSES = new Set<CardClass>(['WARRIOR', 'PALADIN', 'ROGUE', 'SHAMAN', 'HUNTER']);
+export const FLOOD_CLASSES = new Set<CardClass>(['PALADIN', 'SHAMAN', 'WARLOCK', 'HUNTER']);
+
+const pools = new Map<CardClass, { id: string; upTo: number }[]>();
+
+// A card a member of this class could plausibly hold, drawn with the odds the draft offers it.
+export function likelyCard(cls: CardClass, roll: number): string {
+  let pool = pools.get(cls);
+  if (!pool) {
+    const cards = cardPool(cls);
+    const perRarity = new Map<string, number>();
+    for (const c of cards) perRarity.set(draftRarity(c), (perRarity.get(draftRarity(c)) ?? 0) + cardWeight(c));
+    let total = 0;
+    pool = cards.map((c) => ({ id: c.id, upTo: (total += cardWeight(c) * RARITY_MIX[draftRarity(c)] / perRarity.get(draftRarity(c))!) }));
+    pools.set(cls, pool);
+  }
+  const at = roll * pool[pool.length - 1].upTo;
+  return (pool.find((c) => at < c.upTo) ?? pool[pool.length - 1]).id;
+}
+
+export const isSecretCard = (id: string): boolean => (cardDef(id).mechanics ?? []).includes('SECRET');

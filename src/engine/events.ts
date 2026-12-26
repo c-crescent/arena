@@ -75,8 +75,16 @@ function dispatchSecrets(state: GameState, ev: GameEvent): void {
 export function revealSecret(state: GameState, p: PlayerId, id: string): void {
   const s = state.players[p].secrets;
   const i = s.indexOf(id);
-  if (i >= 0) s.splice(i, 1);
+  if (i >= 0) { s.splice(i, 1); state.players[p].ruledOut?.splice(i, 1); }
   emit(state, { type: 'secretRevealed', player: p, cardId: id });
+}
+
+// A chance to trigger that passed shows every secret still set is not one of these.
+export function noteUntriggered(state: GameState, p: PlayerId, ids: string[]): void {
+  const pl = state.players[p];
+  if (!pl.secrets.length) return;
+  const known = pl.ruledOut ??= [];
+  pl.secrets.forEach((_, i) => { known[i] = [...new Set([...(known[i] ?? []), ...ids])]; });
 }
 
 export function log(state: GameState, type: string, data: Record<string, unknown> = {}): void {

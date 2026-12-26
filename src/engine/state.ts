@@ -91,6 +91,7 @@ function clonePlayer(pl: PlayerState): PlayerState {
     board: pl.board.map((m) => ({ ...m, wisdom: [...m.wisdom] })),
     weapon: pl.weapon && { ...pl.weapon },
     secrets: [...pl.secrets],
+    ...(pl.ruledOut && { ruledOut: pl.ruledOut.map((r) => [...r]) }),
   };
 }
 

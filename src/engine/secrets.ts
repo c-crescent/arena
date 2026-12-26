@@ -1,4 +1,4 @@
-import { emit, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
+import { emit, noteUntriggered, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
 import { allMinions, findMinion, health, other, sameTarget, velenMult } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
@@ -47,7 +47,9 @@ export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacke
     proposed = target;
     const at: Target = target;
     const snakes = at.kind === 'minion' && findMinion(state, at.iid)?.owner === owner;
-    const queue = state.players[owner].secrets.filter((id) => (id === 'VAN_EX1_554' ? snakes : attackSecretQueues(id, attacker, at, owner)));
+    const meets = (id: string) => (id === 'VAN_EX1_554' ? snakes : attackSecretQueues(id, attacker, at, owner));
+    const queue = state.players[owner].secrets.filter(meets);
+    noteUntriggered(state, owner, [...SECRET_IDS].filter((id) => meets(id) && (hasRoom(state, owner) || (id !== 'VAN_EX1_130' && id !== 'VAN_EX1_554'))));
     for (const id of queue) {
       switch (id) {
         case 'VAN_EX1_130': {
@@ -99,6 +101,7 @@ export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacke
 export function counterSpell(state: GameState, caster: PlayerId): boolean {
   const defender = other(caster);
   const s = state.players[defender].secrets;
+  if (!s.includes('VAN_EX1_287')) noteUntriggered(state, defender, ['VAN_EX1_287']);
   if (s.includes('VAN_EX1_287')) {
     revealSecret(state, defender, 'VAN_EX1_287');
     return true;
@@ -110,6 +113,7 @@ export function redirectSpellTarget(state: GameState, caster: PlayerId, target: 
   if (target?.kind !== 'minion') return target;
   const defender = other(caster);
   const s = state.players[defender].secrets;
+  if (!s.includes('VAN_tt_010') && hasRoom(state, defender)) noteUntriggered(state, defender, ['VAN_tt_010']);
   if (s.includes('VAN_tt_010') && hasRoom(state, defender)) {
     revealSecret(state, defender, 'VAN_tt_010');
     const m = P.summon(state, defender, 'VAN_tt_010a');
@@ -123,6 +127,8 @@ export function afterMinionPlayed(state: GameState, player: PlayerId, m: Minion)
   const defender = other(player);
   // Repentance and Snipe reach Lord Jaraxxus after he has become the hero.
   const hero = m.cardId === 'VAN_EX1_323' && state.players[player].heroPowerId === 'VAN_EX1_tk33' && !findMinion(state, m.iid);
+  const played = findMinion(state, m.iid);
+  if (played && !doomed(played)) noteUntriggered(state, defender, ['VAN_EX1_379', 'VAN_EX1_609', ...(hasRoom(state, defender) ? ['VAN_EX1_294'] : [])]);
   for (const id of [...state.players[defender].secrets]) {
     const live = findMinion(state, m.iid);
     if (live && live.owner !== player) return;
@@ -151,6 +157,7 @@ export function afterMinionPlayed(state: GameState, player: PlayerId, m: Minion)
 
 registerHeroDamageHook((state, p, amount) => {
   const pl = state.players[p];
+  if (p !== state.active) noteUntriggered(state, p, ['VAN_EX1_132']);
   if (p !== state.active && amount >= pl.hp + pl.armor && pl.secrets.includes('VAN_EX1_295')) {
     revealSecret(state, p, 'VAN_EX1_295');
     pl.heroImmune = true;
@@ -184,6 +191,7 @@ export function secretPlayed(state: GameState, player: PlayerId, cardId: string)
   const pl = state.players[player];
   if (pl.secrets.includes(cardId) || pl.secrets.length >= 5) return;
   pl.secrets.push(cardId);
+  if (pl.ruledOut) pl.ruledOut[pl.secrets.length - 1] = [];
   emit(state, { type: 'secretPlayed', player, cardId });
 }
 

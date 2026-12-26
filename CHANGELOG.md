@@ -15,6 +15,9 @@ Notable changes to Classic Arena, newest first. The format follows
   a loss makes the next one weaker.
 - A gear in the bottom right corner of every screen opens the settings as a small popup. Conceding moved there from the log,
   and the help has its own page behind How to play.
+- The opponent thinks differently. It looks for lethal before anything else, mulligans by its curve and your class,
+  saves removal and area damage, places minions where adjacency counts, plays around your secrets and likely cards,
+  and no longer knows which cards are in your hand or deck.
 
 ## [0.3.0] - 2026-12-26
 

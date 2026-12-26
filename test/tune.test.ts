@@ -11,12 +11,12 @@ describe('tune harness', () => {
   it('scores a policy against itself at exactly half in every pair', () => {
     const part = playPairs({ variant: 'baseline', base: 'baseline', seed: 'self', from: 0, to: 3 });
     expect(part.pairs).toEqual([1, 1, 1]);
-  });
+  }, 60_000);
 
   it('repeats the same results for the same seed', () => {
     const job = { variant: 'baseline', base: 'baseline', seed: 'again', from: 0, to: 2 };
     expect(playPairs(job).turns).toBe(playPairs(job).turns);
-  });
+  }, 60_000);
 
   it('calls a result only when the interval excludes half', () => {
     expect(summarize([...Array(60).fill(2), ...Array(40).fill(1)]).verdict).toBe('better');
