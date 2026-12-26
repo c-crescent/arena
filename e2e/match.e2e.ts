@@ -329,6 +329,20 @@ test('a battlecry is aimed from the minion that was dropped', async ({ page, isM
   await expect(page.locator('#fx .aim')).toHaveCount(0);
 });
 
+test('a hero power is aimed from the hero power', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroClass: 'MAGE', heroPowerId: 'VAN_HERO_08bp' }, foe: { hp: 30, armor: 0, secrets: [] } });
+  const power = await center(page, '.hero-row.mine .power');
+  const fromPower = async () => { const start = await arrowStart(page); return Math.hypot(start.x - power.x, start.y - power.y); };
+  const finger = await press(page, power);
+  await finger.move(await center(page, '.prompt'));
+  expect(await fromPower()).toBeLessThan(12);
+  await finger.move(await center(page, '.hero-row.foe .hero'));
+  await finger.up();
+  expect(await fromPower()).toBeLessThan(12); // and again while it is played out
+  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
+});
+
 test('cancelling a battlecry returns the minion to the hand', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [BREWMASTER], 2);

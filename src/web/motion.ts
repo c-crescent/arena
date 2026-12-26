@@ -104,10 +104,10 @@ export async function fly(face: string, back: string | null, from: Spot, to: Pla
 }
 
 // How long a minion takes to land, and how long play waits for it, by its heft.
-export const dropTime = (heft: number) => mix(210, 430, heft);
+export const dropTime = (heft: number) => mix(140, 290, heft);
 export const dropHold = (heft: number) => (heft ? dropTime(heft) + 260 * heft : 100);
 
-// A card shrinks into its minion as it drops. Heavy minions rise first, hang, and come down harder.
+// A card gives way to its minion's art at once and drops. Heavy minions rise first, hang, and come down harder.
 export async function settle(face: string, tile: string, from: Spot, to: Place, heft: number): Promise<void> {
   const goal = to();
   if (!goal || tempo.calm) return;
@@ -120,8 +120,8 @@ export async function settle(face: string, tile: string, from: Spot, to: Place, 
     const rise = Math.sin(Math.PI * Math.min(1, raw * 1.1)) * heft;
     const at = { x: mix(from.x, end.x, inOut(raw)), y: mix(from.y, end.y, t) - rise * from.w * 0.3 };
     const swell = 1 + rise * 0.3;
-    card.put({ ...at, w: mix(from.w, end.w * 1.25, t) * swell }, 1 - part(raw, 0.4, 0.85));
-    minion.put({ ...at, w: mix(from.w * 0.8, end.w, t) * swell }, part(raw, 0.25, 0.7));
+    card.put({ ...at, w: mix(from.w, end.w * 1.25, t) * swell }, 1 - part(raw, 0.05, 0.35));
+    minion.put({ ...at, w: mix(from.w * 0.8, end.w, t) * swell }, part(raw, 0, 0.25));
   });
   card.el.remove();
   minion.el.remove();

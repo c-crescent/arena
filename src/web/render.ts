@@ -190,7 +190,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
       ${portrait(pl.heroClass, pl.heroPowerId)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
       <b class="hp ${pl.hp < pl.maxHp ? 'hurt' : ''}">${pl.hp}</b><span class="secrets">${secrets}</span></button>
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
-      data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
+      data-key="p:${p}" data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
       aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}</button>
       <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana">${crystals}<span>${pl.mana}/${pl.maxMana}</span></span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
 }

@@ -29,6 +29,19 @@ export function boardArt(id: string): { cls: string; img: string } {
   return { cls: artClass(full), img: artImg(full).replace('<img ', `<img class="full" data-backup="${esc(card)}" `) };
 }
 
+// Fetches a card's board art before it is played, so it is there the moment the minion appears.
+const requested = new Set<string>();
+export function preloadArt(id: string): void {
+  const url = fullArtUrl(id);
+  if (cardDef(id).type === 'SPELL' || requested.has(url) || loaded.has(url) || failed.has(url)) return;
+  requested.add(url);
+  const img = new Image();
+  img.referrerPolicy = 'no-referrer';
+  img.onload = () => loaded.add(url);
+  img.onerror = () => failed.add(url);
+  img.src = url;
+}
+
 export function heroUrl(cls: CardClass, heroPowerId?: string): string {
   if (heroPowerId === 'VAN_EX1_tk33') return cardUrl('EX1_323h'); // Lord Jaraxxus has replaced the hero
   return cardUrl(HERO_POWER_BY_CLASS[cls].replace('VAN_', '').replace('bp', ''));

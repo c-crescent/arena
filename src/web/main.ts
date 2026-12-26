@@ -4,7 +4,7 @@ import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState }
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
 import type { Action, CardClass, GameState } from '../engine/types';
-import { watchArt } from './art';
+import { preloadArt, watchArt } from './art';
 import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
@@ -69,6 +69,7 @@ function draw(): void {
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
+  v.game?.players[ME].hand.forEach((card) => preloadArt(card.cardId));
   hideArriving();
   if (before) slide(before);
   lunging = false;
@@ -211,6 +212,7 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
   const from = slow ? pileSpot('fan', FOE) : null;
   step();
   if (slow) {
+    if (cardId) preloadArt(cardId);
     v.reveal = { cardId, label: 'Opponent plays' };
     draw();
     const shownFace = () => app.querySelector<HTMLElement>('.reveal .face');
@@ -253,8 +255,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'card': return showPlay(beat, step, slow);
     case 'power':
       step();
-      move(app.querySelector(`.hero-row.${beat.who === ME ? 'mine' : 'foe'} .power`), [{ scale: '1.25' }, { scale: '1' }], 350);
-      if (beat.target) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 200);
+      move(keyEl(`p:${beat.who}`), [{ scale: '1.25' }, { scale: '1' }], 350);
+      if (beat.target) await aim(`p:${beat.who}`, beat.target, slow ? 600 : 200);
       else await pause(slow ? 450 : 100);
       return;
     case 'aim':
@@ -574,7 +576,7 @@ app.addEventListener('click', (e) => {
   if (v.peek !== null && !el?.matches('.hand-card')) { v.peek = null; draw(); }
 });
 
-// The card that follows the pointer, or the line from the attacker or hero to it.
+// The card that follows the pointer, or the line to it from the attacker, hero power or hero.
 const carried = document.createElement('div');
 
 function targetAt(x: number, y: number): HTMLElement | undefined {
@@ -595,7 +597,7 @@ const placed = () => (v.sel?.src === 'card' && playing() ? placedMinion(v, nextS
 function aimAt(x: number, y: number): void {
   const sel = v.sel!;
   const minion = sel.src === 'attack' && sel.attacker !== HERO_ATTACKER ? sel.attacker : placed()?.iid;
-  const from = keyEl(minion === undefined ? `h:${ME}` : `m:${minion}`)!.getBoundingClientRect();
+  const from = keyEl(minion !== undefined ? `m:${minion}` : `${sel.src === 'power' ? 'p' : 'h'}:${ME}`)!.getBoundingClientRect();
   const over = targetAt(x, y);
   app.querySelectorAll('.targetable').forEach((el) => el.classList.toggle('hovered', el === over));
   carried.className = 'aim';

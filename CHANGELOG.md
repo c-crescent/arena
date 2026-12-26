@@ -14,6 +14,8 @@ Notable changes to Classic Arena, newest first. The format follows
   flashes the edges of the screen red.
 - Dying minions crack and fall apart, thrown by the blow that killed them. Weapons spin into their slot, slash, and
   break on their last charge.
+- The arrow of a hero power starts at the hero power instead of the portrait, for you and the opponent.
+- A played minion shows its full art almost at once.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
 - Your own animations have a speed setting too: slow (the default), fast or very fast.
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
