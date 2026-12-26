@@ -1,22 +1,28 @@
-export const SPEEDS = { slow: 1.6, normal: 1, fast: 0.5 } as const;
+// How long animations take, for the player's own and the opponent's alike.
+export const SPEEDS = { normal: 1.6, fast: 1, 'very fast': 0.5 } as const;
 export type Speed = keyof typeof SPEEDS;
-
-// The player's own animations.
-export const MY_SPEEDS = { slow: 1.6, fast: 0.5, 'very fast': 0.25 } as const;
-export type MySpeed = keyof typeof MY_SPEEDS;
 
 export const TIPS = ['class', 'draft', 'record', 'match'] as const;
 export type Tip = (typeof TIPS)[number];
 
-export interface Settings { speed: Speed; mySpeed: MySpeed; seen: Tip[]; }
+// `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
+export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; seen: Tip[]; }
+const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
+const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
 
 export function parseSettings(raw: string | null): Settings {
   let saved: Partial<Record<keyof Settings, unknown>> | null = null;
   try { saved = JSON.parse(raw ?? 'null'); } catch { /* damaged settings: use the defaults */ }
-  const { speed, mySpeed, seen } = saved ?? {};
+  const { scale, speed, mySpeed, seen } = saved ?? {};
+  const read = (value: unknown, old: Record<string, Speed>, otherwise: Speed): Speed => {
+    if (typeof value !== 'string') return otherwise;
+    if (scale !== 2) return Object.hasOwn(old, value) ? old[value] : otherwise;
+    return Object.hasOwn(SPEEDS, value) ? value as Speed : otherwise;
+  };
   return {
-    speed: typeof speed === 'string' && Object.hasOwn(SPEEDS, speed) ? speed as Speed : 'normal',
-    mySpeed: typeof mySpeed === 'string' && Object.hasOwn(MY_SPEEDS, mySpeed) ? mySpeed as MySpeed : 'slow',
+    scale: 2,
+    speed: read(speed, OLD_SPEED, 'fast'),
+    mySpeed: read(mySpeed, OLD_MINE, 'normal'),
     seen: Array.isArray(seen) ? TIPS.filter((t) => seen.includes(t)) : [],
   };
 }

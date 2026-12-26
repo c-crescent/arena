@@ -1,4 +1,4 @@
-import { MY_SPEEDS, SPEEDS, type Settings, type Tip } from './settings';
+import { SPEEDS, type Settings, type Tip } from './settings';
 
 const touch = (onTouch: string, onMouse: string) => `<span class="on-touch">${onTouch}</span><span class="on-mouse">${onMouse}</span>`;
 
@@ -39,7 +39,7 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
   return `<div class="menu" role="dialog" aria-modal="true" aria-label="Help and settings"><div class="menu-panel">
     <header><h1>Help and settings</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     ${inMatch ? '<p class="note">The match is paused.</p>' : ''}
-    ${speedChoice('Your animation speed', 'my-speed', Object.keys(MY_SPEEDS), settings.mySpeed)}
+    ${speedChoice('Your animation speed', 'my-speed', Object.keys(SPEEDS), settings.mySpeed)}
     ${speedChoice('Opponent speed', 'speed', Object.keys(SPEEDS), settings.speed)}
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. More wins earn better rewards. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>

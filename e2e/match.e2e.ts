@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/hearthstone\.wiki\.gg/, (route) => route.abort());
   await page.addInitScript(() => { crypto.randomUUID = () => '00000000-0000-4000-8000-000000000002'; });
   await page.addInitScript(() => {
-    localStorage['classic-arena:settings'] ??= JSON.stringify({ speed: 'normal', seen: ['class', 'draft', 'record', 'match'] });
+    localStorage['classic-arena:settings'] ??= JSON.stringify({ scale: 2, speed: 'fast', seen: ['class', 'draft', 'record', 'match'] });
   });
   await page.goto('/');
 });
@@ -598,9 +598,9 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
     await expect(page.locator('.result')).toBeVisible({ timeout: 10_000 });
     return Date.now() - start;
   };
-  const fast = await time('fast');
-  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).speed)).toBe('fast');
-  const slow = await time('slow');
+  const fast = await time('very fast');
+  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).speed)).toBe('very fast');
+  const slow = await time('normal');
   expect(slow).toBeGreaterThan(fast * 1.6);
 });
 
@@ -1003,19 +1003,19 @@ test('a costly minion lands harder than a cheap one', async ({ page }) => {
   expect(await shaken('VAN_CS2_186')).toBe(1);
 });
 
-test('your own animation speed starts slow, is remembered and changes only your actions', async ({ page }) => {
+test('your own animation speed starts at normal, is remembered and changes only your actions', async ({ page }) => {
   await quickMatch(page);
   const chosen = page.locator('[data-act="my-speed"][aria-pressed="true"]');
   await page.locator('.menu-button').click();
-  await expect(chosen).toHaveText('Slow');
-  await expect(page.locator('[data-act="my-speed"]')).toHaveText(['Slow', 'Fast', 'Very fast']);
+  await expect(chosen).toHaveText('Normal');
+  for (const act of ['speed', 'my-speed']) await expect(page.locator(`[data-act="${act}"]`)).toHaveText(['Normal', 'Fast', 'Very fast']);
   await page.keyboard.press('Escape');
   const time = async (speed: string) => {
     await setUp(page, [INTELLECT, YETI], 0);
     await page.locator('.menu-button').click();
     await page.locator(`[data-act="my-speed"][data-arg="${speed}"]`).click();
     await expect(chosen).toHaveAttribute('data-arg', speed);
-    await expect(page.locator('[data-act="speed"][aria-pressed="true"]')).toHaveText('Normal');
+    await expect(page.locator('[data-act="speed"][aria-pressed="true"]')).toHaveText('Fast');
     await page.keyboard.press('Escape');
     const card = await center(page, '.hand-card');
     const board = await center(page, '.board.mine');
@@ -1025,7 +1025,7 @@ test('your own animation speed starts slow, is remembered and changes only your 
     await settled(page);
     return Date.now() - start;
   };
-  const slow = await time('slow');
+  const slow = await time('normal');
   const fastest = await time('very fast');
   expect(slow).toBeGreaterThan(fastest + 600);
   await page.reload();

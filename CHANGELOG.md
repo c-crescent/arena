@@ -37,7 +37,8 @@ Notable changes to Classic Arena, newest first. The format follows
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
-- Your own animations have a speed setting too: slow (the default), fast or very fast.
+- Your own animations have a speed setting too. Both speeds now offer normal, fast and very fast, which are the old slow,
+  normal and fast. Yours starts at normal and the opponent's at fast, and a saved choice keeps its pace.
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
 
 ### Fixed

@@ -166,10 +166,19 @@ describe('targeting arrow', () => {
 
 describe('settings', () => {
   it('falls back to defaults for missing or damaged values', () => {
-    const fresh = { speed: 'normal', mySpeed: 'slow', seen: [] };
+    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', seen: [] };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
-    expect(parseSettings('{"speed":"fast","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ speed: 'fast', mySpeed: 'very fast', seen: ['draft'] });
-    expect(parseSettings('{"mySpeed":"normal"}').mySpeed).toBe('slow');
+    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', seen: ['draft'] });
+    expect(parseSettings('{"scale":2,"mySpeed":"slow"}').mySpeed).toBe('normal');
+  });
+
+  it('keeps the pace of speeds saved under their old names', () => {
+    const pace = (speed: string, mySpeed: string) => { const s = parseSettings(JSON.stringify({ speed, mySpeed })); return [s.speed, s.mySpeed]; };
+    expect(pace('slow', 'slow')).toEqual(['normal', 'normal']);
+    expect(pace('normal', 'fast')).toEqual(['fast', 'very fast']);
+    expect(pace('fast', 'very fast')).toEqual(['very fast', 'very fast']);
+    const once = parseSettings('{"speed":"normal"}');
+    expect(parseSettings(JSON.stringify(once))).toEqual(once);
   });
 });
 
