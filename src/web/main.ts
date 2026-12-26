@@ -169,9 +169,9 @@ function hint(text: string): void {
   draw();
 }
 
-// Waits, unless the player has clicked ahead.
+// Waits, unless the player has skipped ahead with a key.
 let rush: (() => void) | null = null;
-let queued: [string, string] | null = null;
+let queued: [string, string] | null = null; // the last button pressed during your own action, used once that is over
 async function pause(ms: number): Promise<void> {
   if (tempo.rushing || ms <= 0) return;
   await new Promise<void>((r) => { rush = r; setTimeout(r, ms * tempo.pace); });
@@ -1000,7 +1000,6 @@ const playing = () => v.game?.phase === 'PLAY' && v.game.active === ME && !v.bus
 function matchClick(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) {
     queued = [name, arg];
-    skip();
     return;
   }
   if (!playing()) {
@@ -1121,12 +1120,10 @@ addEventListener('pointerup', (e) => {
 
 let holdTimer = 0;
 let held = false;
-let skipped = false; // a tap that hurried a card along must not also pick the card that appears under it
 
 app.addEventListener('click', (e) => {
   if (counted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
-  if (skipped && e.detail > 0) { skipped = false; return; }
   if (v.sel && e.detail > 0) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
   if (el?.dataset.act === 'card' && e.detail > 0) readCard(Number(el.dataset.arg));
@@ -1178,9 +1175,6 @@ const overBoard = (y: number) => y < app.querySelector('.hand')!.getBoundingClie
 const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].map((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
 
 const cancelDrag = watchDrag(app, {
-  press() {
-    if (v.busy && v.game?.phase === 'PLAY' && v.game.active === ME) skip();
-  },
   begin(el) {
     if (!playing()) return v.busy && v.game?.active === ME ? 'wait' : 'no';
     if (el.matches('.placed')) {
@@ -1316,23 +1310,9 @@ app.addEventListener('focusin', (e) => {
   if (el?.matches('button')) showPreview(el);
   else preview.hidden = true;
 });
-// Tapping an empty part of the table skips what is playing: all of your own action, or the opponent's current step.
-app.addEventListener('pointerdown', (e) => {
-  skipped = false;
-  if (drafting) {
-    const button = (e.target as Element).closest('button');
-    if (button?.closest('.menu-button, .menu')) return;
-    skipped = !button;
-    skip();
-    return;
-  }
-  if (scene) { if (!(e.target as Element).closest('.menu-button, .menu')) skip(); return; }
-  if (!v.busy || v.game?.phase !== 'PLAY' || (e.target as Element).closest('button, [data-card]') || !(e.target as Element).closest('.table')) return;
-  if (v.game.active === ME) skip();
-  else { rush?.(); finishMotions(); }
-});
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
+// Clicks and taps never skip an animation. Only these keys do, while drafting and as a match opens and ends.
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && v.menu) { toggleMenu(); return; }
   if (drafting && !v.menu && !e.repeat && !document.activeElement?.closest('button') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); skip(); return; }

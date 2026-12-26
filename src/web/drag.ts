@@ -1,5 +1,4 @@
 export interface DragHooks {
-  press(): void;
   // 'wait' asks again on the next movement, 'no' gives up on this press.
   begin(el: HTMLElement): 'yes' | 'no' | 'wait';
   move(x: number, y: number, touch: boolean): void;
@@ -21,7 +20,6 @@ export function watchDrag(root: HTMLElement, hooks: DragHooks): () => void {
     const el = (e.target as Element).closest<HTMLElement>(SOURCES);
     if (press || !el || !e.isPrimary || e.button !== 0) return;
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, el, touch: e.pointerType === 'touch', started: false };
-    hooks.press();
   });
   addEventListener('pointermove', (e) => {
     const p = press;

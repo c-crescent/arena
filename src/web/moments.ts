@@ -307,7 +307,7 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
   else show(portrait, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], landed, 0);
   show(find('.rays'), [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1 }], 420, landed);
   show(title, won ? [{ opacity: 0, scale: 2.4 }, { opacity: 1, scale: 0.94, offset: 0.6 }, { opacity: 1, scale: 1 }] : [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'translateY(5px)', offset: 0.7 }, { opacity: 1, transform: 'none' }], won ? 300 : 360, landed, 'ease-in');
-  // Hidden rather than clear, so that a tap meant to skip cannot press the button.
+  // Hidden rather than clear, so that an early tap cannot press the button.
   const late = [...modal.querySelectorAll<HTMLElement>('p, .pips, .btn')];
   const rest = landed + (won ? 340 : 410);
   late.forEach((el, i) => show(el, [{ opacity: 0, visibility: 'hidden', transform: 'translateY(8px)' }, { opacity: 1, visibility: 'visible', transform: 'none' }], 200, rest + i * 45));

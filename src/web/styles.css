@@ -10,8 +10,8 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-body { background: radial-gradient(ellipse at 50% 0, #3a2c1a, var(--bg) 65%) fixed; color: var(--text); font: 16px/1.45 Georgia, 'Times New Roman', serif; min-height: 100vh; }
-button { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+body { background: radial-gradient(ellipse at 50% 0, #3a2c1a, var(--bg) 65%) fixed; color: var(--text); font: 16px/1.45 Georgia, 'Times New Roman', serif; min-height: 100vh; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 h1 { color: var(--gold); font-size: clamp(24px, 4vw, 36px); line-height: 1.15; }
 h2 { color: var(--gold); font-size: 18px; }

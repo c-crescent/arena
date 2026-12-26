@@ -36,7 +36,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - Every hero power has its own motion, and turns to its dark side until your next turn.
 - Drafting moves too: heroes rise in, the one you choose flies to the top of your deck, and each picked card flies into
   its line in the deck list before the next three appear. Rare, epic and legendary cards bring their own light. The
-  finished deck lights up and sends your hero forward. A tap hurries any of it along.
+  finished deck lights up and sends your hero forward.
 - Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
   still higher than the card's. Weapons follow the same rule.
 - New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.
@@ -46,7 +46,9 @@ Notable changes to Classic Arena, newest first. The format follows
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
 - Your own animations have a speed setting too. Both speeds now offer normal, fast and very fast, which are the old slow,
   normal and fast. Yours starts at normal and the opponent's at fast, and a saved choice keeps its pace.
-- Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
+- Clicks and taps no longer skip animations. A button pressed during your own action still counts once it is over.
+- Text and pictures can no longer be selected, so a drag never starts by marking text.
+- In a match the ? button is at the top left.
 
 ### Fixed
 - The Frog that Hex makes has its art.
