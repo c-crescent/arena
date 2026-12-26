@@ -1,4 +1,4 @@
-import { SPEEDS, type Settings, type Tip } from './settings';
+import { MY_SPEEDS, SPEEDS, type Settings, type Tip } from './settings';
 
 const touch = (onTouch: string, onMouse: string) => `<span class="on-touch">${onTouch}</span><span class="on-mouse">${onMouse}</span>`;
 
@@ -30,13 +30,17 @@ export function tipHtml(tip: Tip): string {
     <button class="btn small primary" data-act="tip" data-arg="${tip}">Got it</button></aside>`;
 }
 
+function speedChoice(title: string, act: string, names: string[], chosen: string): string {
+  return `<section><h2 id="${act}-label">${title}</h2><div class="speeds" role="group" aria-labelledby="${act}-label">${names.map((s) =>
+    `<button class="btn small" data-act="${act}" data-arg="${s}" aria-pressed="${s === chosen}">${s[0].toUpperCase()}${s.slice(1)}</button>`).join('')}</div></section>`;
+}
+
 export function menuHtml(settings: Settings, inMatch: boolean): string {
-  const speeds = (Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]).map((s) =>
-    `<button class="btn small" data-act="speed" data-arg="${s}" aria-pressed="${s === settings.speed}">${s[0].toUpperCase()}${s.slice(1)}</button>`).join('');
   return `<div class="menu" role="dialog" aria-modal="true" aria-label="Help and settings"><div class="menu-panel">
     <header><h1>Help and settings</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     ${inMatch ? '<p class="note">The match is paused.</p>' : ''}
-    <section><h2 id="speed-label">Opponent speed</h2><div class="speeds" role="group" aria-labelledby="speed-label">${speeds}</div></section>
+    ${speedChoice('Your animation speed', 'my-speed', Object.keys(MY_SPEEDS), settings.mySpeed)}
+    ${speedChoice('Opponent speed', 'speed', Object.keys(SPEEDS), settings.speed)}
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. More wins earn better rewards. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>

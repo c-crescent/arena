@@ -505,7 +505,7 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
     await setUp(page, [YETI], 0, 10, LETHAL);
     await page.locator('.menu-button').click();
     await page.locator(`[data-act="speed"][data-arg="${speed}"]`).click();
-    await expect(page.locator(`[data-arg="${speed}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`[data-act="speed"][data-arg="${speed}"]`)).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     const start = Date.now();
     await page.locator('.end-turn').click();
@@ -717,4 +717,34 @@ test('a costly minion lands harder than a cheap one', async ({ page }) => {
   };
   expect(await shaken(RAPTOR)).toBe(0);
   expect(await shaken('VAN_CS2_186')).toBe(1);
+});
+
+test('your own animation speed starts slow, is remembered and changes only your actions', async ({ page }) => {
+  await quickMatch(page);
+  const chosen = page.locator('[data-act="my-speed"][aria-pressed="true"]');
+  await page.locator('.menu-button').click();
+  await expect(chosen).toHaveText('Slow');
+  await expect(page.locator('[data-act="my-speed"]')).toHaveText(['Slow', 'Fast', 'Very fast']);
+  await page.keyboard.press('Escape');
+  const time = async (speed: string) => {
+    await setUp(page, [INTELLECT, YETI], 0);
+    await page.locator('.menu-button').click();
+    await page.locator(`[data-act="my-speed"][data-arg="${speed}"]`).click();
+    await expect(chosen).toHaveAttribute('data-arg', speed);
+    await expect(page.locator('[data-act="speed"][aria-pressed="true"]')).toHaveText('Normal');
+    await page.keyboard.press('Escape');
+    const card = await center(page, '.hand-card');
+    const board = await center(page, '.board.mine');
+    const start = Date.now();
+    await drag(page, card, board);
+    await expect(page.locator('.hand-card')).toHaveCount(3);
+    await settled(page);
+    return Date.now() - start;
+  };
+  const slow = await time('slow');
+  const fastest = await time('very fast');
+  expect(slow).toBeGreaterThan(fastest + 600);
+  await page.reload();
+  await page.locator('.menu-button').click();
+  await expect(chosen).toHaveText('Very fast');
 });

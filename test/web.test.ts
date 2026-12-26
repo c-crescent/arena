@@ -162,9 +162,10 @@ describe('targeting arrow', () => {
 
 describe('settings', () => {
   it('falls back to defaults for missing or damaged values', () => {
-    const fresh = { speed: 'normal', seen: [] };
+    const fresh = { speed: 'normal', mySpeed: 'slow', seen: [] };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
-    expect(parseSettings('{"speed":"fast","seen":["draft","gone"]}')).toEqual({ speed: 'fast', seen: ['draft'] });
+    expect(parseSettings('{"speed":"fast","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ speed: 'fast', mySpeed: 'very fast', seen: ['draft'] });
+    expect(parseSettings('{"mySpeed":"normal"}').mySpeed).toBe('slow');
   });
 });
 

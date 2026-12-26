@@ -29,7 +29,7 @@ Everything planned is built. Left before release: a full run on a real phone, an
 - **Spells and effects:** projectiles, area damage, healing, buffs, freeze, Divine Shield, silence,
   transforms and secrets.
 - **Match moments:** turn changes, hero powers, and winning or losing.
-- Keep animations skippable, follow the opponent speed setting, and respect reduced motion.
+- Keep animations skippable, follow the two speed settings, and respect reduced motion.
 
 ## 0.4: fair difficulty
 

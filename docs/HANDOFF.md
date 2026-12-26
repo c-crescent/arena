@@ -76,7 +76,7 @@ M2 decisions:
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
 | `src/web/playback.ts` | Pure. `toBeats` turns one action's engine events into ordered visible beats, cause first. `applyBeat` steps a display copy of the match through them. Hidden cards must be `null` in a beat. |
 | `src/web/motion.ts` | Card animations. Doubles fly in `#fx` towards a position looked up every frame; `arrive` in `main.ts` hides the real card until then. |
-| `src/web/settings.ts`, `help.ts` | Opponent speed and which tips were seen, saved under `classic-arena:settings` apart from the run. Tip and help text. |
+| `src/web/settings.ts`, `help.ts` | Your and the opponent's animation speeds, and which tips were seen, saved under `classic-arena:settings` apart from the run. Tip and help text. |
 | `src/web/drag.ts` | Pointer events to drags. `main.ts` decides what a drag means. Pointers cannot play a card by clicking; the click flow in `interaction.ts` remains for keyboards and for targets chosen after a drop. |
 | `src/web/render.ts` | View → HTML string for every screen. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |

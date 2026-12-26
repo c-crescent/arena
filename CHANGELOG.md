@@ -10,6 +10,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - Cards move: they are drawn from the deck, turn over, shrink into minions, flare when cast, return to the hand,
   burn and tear. The more a minion costs, the harder it lands and the longer play waits for it.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
+- Your own animations have a speed setting too: slow (the default), fast or very fast.
 - Tapping an empty part of the table skips an animation. In a match the ? button is at the top left.
 
 ## [0.2.0] - Unreleased

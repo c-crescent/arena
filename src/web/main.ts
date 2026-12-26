@@ -11,7 +11,7 @@ import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './
 import { applyBeat, heft, toBeats, type Beat, type Hit } from './playback';
 import { burn, dropHold, finishMotions, flare, fly, lift, settle, spotOf, tear, tempo, thump, type Spot } from './motion';
 import { cardBack, cardFace, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, type View } from './render';
-import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
+import { MY_SPEEDS, parseSettings, SPEEDS, type MySpeed, type Settings, type Speed, type Tip } from './settings';
 import { narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
@@ -333,7 +333,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
 async function perform(action: Action): Promise<boolean> {
   const before = v.game!;
   tempo.rushing = false;
-  tempo.pace = action.player === FOE ? SPEEDS[v.settings.speed] : 1;
+  tempo.pace = action.player === FOE ? SPEEDS[v.settings.speed] : MY_SPEEDS[v.settings.mySpeed];
   const tip = currentTip(v);
   if (tip && action.player === ME) markSeen(tip);
   played = null;
@@ -459,6 +459,7 @@ function clickPage(name: string, arg: string): boolean {
   else if (name === 'menu') toggleMenu();
   else {
     if (name === 'speed') v.settings.speed = arg as Speed;
+    else if (name === 'my-speed') v.settings.mySpeed = arg as MySpeed;
     else if (name === 'tips-again') v.settings.seen = [];
     else if (name === 'tip') markSeen(arg as Tip);
     else return false;
@@ -631,6 +632,7 @@ const cancelDrag = watchDrag(app, {
       advance({ ...sel, position }, true);
       const waiting = placed();
       if (waiting && spot) {
+        tempo.pace = MY_SPEEDS[v.settings.mySpeed];
         const key = `m:${waiting.iid}`;
         dropped = { iid: sel.iid, spot: null };
         const tile = keyEl(key)!;
