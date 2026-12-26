@@ -7,7 +7,6 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
 *Done when early matches feel winnable and later ones feel earned.*
 
-- Watch a full run on a real phone, and one by a new player without help. Neither was done before 0.3.
 - Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
   Today only its draft improves with your wins; it plays at full strength from the first match.
 - Tune how the AI mulligans and rates cards in the draft.
