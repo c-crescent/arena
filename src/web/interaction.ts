@@ -8,7 +8,7 @@ export type Selection =
 
 export type Step =
   | { need: 'choice'; choices: number[] }
-  | { need: 'slot' }
+  | { need: 'slot' } // a minion that has not been dropped on the board yet
   | { need: 'target'; targets: Target[] }
   | { need: 'go'; action: Action }
   | { need: 'none' };

@@ -1,6 +1,7 @@
 :root {
   --bg: #14100b; --panel: #211911; --panel2: #2e2318; --line: #4a3a26; --gold: #dcb055; --text: #efe4d0; --muted: #b09f83;
   --go: #6fdc5a; --aim: #ff6a4d; --mana: #4aa3ff; --atk: #96610a; --hp: #b3261e;
+  --go-edge: drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 7px var(--go));
   --rare: #4b95ff; --epic: #bb6bff; --legendary: #ff9d2e;
   --m: clamp(44px, min(8.4vw, 12.5vh), 104px);
   --hand: clamp(66px, min(13vw, 17vh), 122px);
@@ -106,8 +107,9 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 :is(.minion, .hero, .weapon) b.up { color: #6dff57; background: #12380e; box-shadow: 0 0 0 1.5px #4fd83c; }
 :is(.minion, .hero, .weapon) b.hurt { color: #ff7565; background: #3d0805; box-shadow: 0 0 0 1.5px #ff4a38; }
 .minion em { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); font-size: 11px; font-style: normal; background: #000b; padding: 0 6px; border-radius: 6px; z-index: 1; }
-/* Taunt is a shield behind the oval, so ice and Divine Shield fit every minion alike. It takes the glow around the edge. */
-.minion.taunt::before { content: ''; position: absolute; inset: -5% -7% -6%; border-radius: 16% 16% 50% 50% / 12% 12% 44% 44%; border: 2px solid #c9ced3; background: linear-gradient(#9aa0a7, #555b62); box-shadow: 0 2px 6px #000a; }
+/* Taunt is a shield behind the oval, so ice and Divine Shield fit every minion alike. It takes the glow around the edge,
+   as repeated shadows, which follow its outline and keep the line solid. */
+.minion.taunt::before { content: ''; position: absolute; inset: -5% -4% -9%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -6 108 135' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23a4aab1'/%3E%3Cstop offset='1' stop-color='%235a6068'/%3E%3C/linearGradient%3E%3Cpath d='M-2-2Q24 2 50-5Q76 2 102-2V60C102 92 82 112 50 128C18 112-2 92-2 60z' fill='url(%23g)' stroke='%233a3e43' stroke-width='3'/%3E%3Cpath d='M-2-2Q24 2 50-5Q76 2 102-2V60C102 92 82 112 50 128C18 112-2 92-2 60z' fill='none' stroke='%23dfe3e7' stroke-width='1.2'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: drop-shadow(0 2px 3px #000a); }
 .ice, .bubble { position: absolute; inset: -6%; pointer-events: none; } .ice svg { display: block; width: 100%; height: 100%; overflow: visible; } .bubble { border-radius: 50%; border: 2px solid #ffe88f; background: radial-gradient(ellipse at 32% 24%, #fffbe0cc 0 6%, #fff2a833 22%, #ffd84a26 55%, #ffcf3a80 100%); box-shadow: 0 0 14px #ffd95a99; }
 .minion.stealth .oval img { opacity: .4; } .minion.stealth .oval { border-style: dashed; }
 .minion .ice, .hero .ice { inset: 0; filter: drop-shadow(0 0 3px #2f9df0); }
@@ -117,12 +119,10 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 .targeting .targetable { cursor: crosshair; }
 .targetable.hovered .oval, .targetable.hovered .portrait { box-shadow: 0 0 0 5px #fff, 0 0 26px 8px var(--aim); filter: brightness(1.25); }
 .minion.taunt .oval { box-shadow: none !important; }
-.minion.taunt.ready::before { box-shadow: 0 0 0 3px var(--go), 0 0 14px var(--go); } .minion.taunt.selected::before { box-shadow: 0 0 0 4px #fff; }
-.minion.taunt.targetable::before { box-shadow: 0 0 0 3px var(--aim), 0 0 16px var(--aim); } .minion.taunt.targetable.hovered::before { box-shadow: 0 0 0 5px #fff, 0 0 26px 8px var(--aim); }
+.minion.taunt.ready::before { filter: var(--go-edge); } .minion.taunt.selected::before { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
+.minion.taunt.targetable::before { filter: drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 1.5px var(--aim)) drop-shadow(0 0 8px var(--aim)); } .minion.taunt.targetable.hovered::before { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px var(--aim)); }
 .minion.placed { cursor: grab; } .minion.placed .oval { box-shadow: 0 0 0 4px #fff, 0 6px 16px #000a; }
 .hand-card.on-board { visibility: hidden; }
-.slot { width: clamp(18px, 3vw, 34px); min-width: 14px; height: var(--m); border: 2px dashed var(--go); border-radius: 10px; flex: 0 1 auto; } .board:has(.slot) { gap: 4px; }
-.slot:hover { background: #6fdc5a40; }
 
 .hero-row { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 6px 0; }
 .hero { position: relative; --p: var(--hero); }
@@ -146,12 +146,11 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 
 .hand { flex: none; container-type: inline-size; display: flex; justify-content: center; height: calc(var(--hand) * 1.53 + 4px); padding: 4px 30px 0; }
 /* Each button is only as wide as the visible part of its card, so a raised card never blocks its neighbours. */
-.hand-card { --w: var(--hand); --turn: min(var(--fan, 7), var(--n) * .8); flex: none; width: min(var(--w) * .83, (100cqw - var(--w)) / max(1, var(--n) - 1)); height: calc(var(--w) * 1.379); position: relative; }
+.hand-card { --w: var(--hand); --turn: min(var(--fan, 7), var(--n) * .8); flex: none; width: min(var(--w) * .62, (100cqw - var(--w)) / max(1, var(--n) - 1)); height: calc(var(--w) * 1.379); position: relative; }
 .hand .hand-card:last-child { width: var(--w); }
 .hand-card .face { pointer-events: none; transform-origin: 50% 100%; transform: translateY(calc(var(--t) * var(--t) * var(--turn) * .012 * var(--w))) rotate(calc(var(--t) * var(--turn) * 1deg)); transition: transform .1s; border-radius: 8px; filter: brightness(.62); }
-.hand-card.playable .face { filter: drop-shadow(0 0 5px var(--go)); }
-.hand-card:hover, .hand-card:focus-visible { z-index: 3; outline: none; } .hand-card:hover .face, .hand-card:focus-visible .face { transform: translateY(-10px); }
-.hand-card:focus-visible .face { outline: 3px solid #fff; }
+.hand-card.playable .face, #preview.playable { filter: var(--go-edge); }
+.hand-card:hover { z-index: 3; } .hand-card:hover .face { transform: translateY(-10px); }
 .hand-card.selected { z-index: 4; } .hand-card.selected .face { transform: translateY(-18px); filter: drop-shadow(0 0 7px #fff); }
 
 .reader { display: none; position: absolute; z-index: 5; pointer-events: none; filter: drop-shadow(0 8px 20px #000); }
@@ -237,7 +236,6 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
   .hero-row { gap: 8px; } .side { gap: 6px; font-size: 12px; } .weapon, .foe .weapon { width: 60px; height: 60px; } .mana i { display: none; } .power, .foe .power { width: 60px; height: 60px; font-size: 11px; } .supply { gap: 2px; } .overload { font-size: 11px; line-height: 1.1; max-width: 62px; }
   .hand { --fan: 4; padding-inline: calc(var(--hand) * .12 + 2px); }
   .reveal { --w: min(200px, 30vh); left: 50%; margin-left: calc(var(--w) / -2); } .log-open .reveal { --w: min(130px, 34vw); margin-left: 0; }
-  .board.crowded { --m: min(9vw, 13vh); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   :root { --m: min(9vw, 13vh); --hand: 22vh; --pile: 8vh; --hero: 15.8vh; } .match { --field: calc(var(--m) * 7 + 110px); --beside: 8px; } .fan-pile { --pile: 7.5vh; } .supply { flex-direction: row-reverse; align-items: center; gap: 8px; } .overload { max-width: none; } .pile b { font-size: 11px; line-height: 14px; }

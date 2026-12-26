@@ -219,17 +219,15 @@ function placedTile({ iid, cardId }: { iid: number; cardId: string }): string {
 
 function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
   const targets = new Set(step?.need === 'target' ? step.targets.map(targetKey) : []);
-  const slots = p === ME && step?.need === 'slot';
-  const slot = (i: number) => (slots ? `<button class="slot" data-act="slot" data-arg="${i}" aria-label="Place at position ${i + 1}"></button>` : '');
-  const tiles = v.game!.players[p].board.map((m, i) => {
+  const tiles = v.game!.players[p].board.map((m) => {
     const targeted = targets.has(`m:${m.iid}`);
     const ready = p === ME && !waiting(v) && !v.sel && legal.some((a) => a.type === 'ATTACK' && a.attacker === m.iid);
     const selected = v.sel?.src === 'attack' && v.sel.attacker === m.iid;
-    return slot(i) + minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
+    return minionTile(m, `${targeted ? 'targetable' : ''} ${ready ? 'ready' : ''} ${selected ? 'selected' : ''}`, targeted ? 'target' : p === ME ? 'attacker' : 'none');
   });
   const placed = p === ME ? placedMinion(v, step) : null;
   if (placed) tiles.splice(placed.position, 0, placedTile(placed));
-  return `<div class="board ${p === ME ? 'mine' : 'foe'} ${slots && tiles.length >= 5 ? 'crowded' : ''}">${tiles.join('')}${tiles.length ? slot(tiles.length) : ''}</div>`;
+  return `<div class="board ${p === ME ? 'mine' : 'foe'}">${tiles.join('')}</div>`;
 }
 
 function promptBar(v: View, step: Step | null): string {
@@ -239,8 +237,6 @@ function promptBar(v: View, step: Step | null): string {
   if (v.dragging) return `<span>${step?.need === 'target' ? 'Release on a target' : 'Release on the board to play it'}</span>`;
   if (!v.sel || !step) return '';
   if (step.need === 'target') return `<span>Choose a target</span>${cancel}`;
-  if (step.need === 'slot') return `<span>Choose where to place it</span>${cancel}`;
-  if (step.need === 'go') return `${button('confirm', 'Play card', 'small primary')}${cancel}`;
   return '';
 }
 
@@ -279,7 +275,7 @@ function reader(v: View, step: Step | null): string {
   const def = cardDef(h.cardId);
   const cost = effectiveCost(v.game!, ME, h);
   const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
-  return `<div class="reader ${step?.need === 'slot' || step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost)}
+  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost)}
     <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 

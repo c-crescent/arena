@@ -43,7 +43,10 @@ Notable changes to Classic Arena, newest first. The format follows
   Portraits are cut from full art, so they stay sharp at their new size.
 - Frozen minions and heroes grow sharp icicles around their edge, which slam into place and burst off when they thaw.
   The picture is no longer tinted.
-- Taunt is a steel shield behind the minion's oval instead of a square frame around its picture.
+- Taunt is a pointed steel shield behind the minion's oval instead of a square frame around its picture.
+- Cards in hand overlap more, playable ones glow as strongly as minions that can attack, and hovering a card shows it
+  large in its own place.
+- Keyboard play is gone. The game is played with a mouse or by touch.
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.
@@ -71,7 +74,6 @@ Notable changes to Classic Arena, newest first. The format follows
   opponent's Battlecry arrows come from their minion too.
 - New look for the start, match, result and reward screens. The result shows your updated record.
 - On a phone held upright, each draft card has its rules beside it in readable text. Sideways, your deck stays in view.
-- Keyboard: focus moves to the next useful card or target after each action, and focused cards show their large picture.
 - Screen readers hear each card's cost, stats and text, and what happens in the match. Stat numbers have more contrast.
 - Short tips explain the run, the draft and your first turn, once each. The ? button on every screen opens
   help and settings, and pauses the opponent meanwhile.
@@ -83,7 +85,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - `npm run test:ui` checks the match screen in a real browser at five desktop and phone sizes.
 
 ### Changed
-- Clicking or tapping a card no longer plays it. A keyboard can still play one with Enter.
+- Clicking or tapping a card no longer plays it.
 - End Turn sits at the middle right of the board, between the two sides.
 - The match log is a panel that slides in from the left when you press Log. It now works on phones too.
   Concede is inside it.

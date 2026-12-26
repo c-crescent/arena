@@ -20,7 +20,7 @@ const SMOKE: Colors = ['#ffd9ff', '#e88bff', '#b76be0'];
 const HELL: Colors = ['#f6ffb0', '#9dff4a', '#ff7a1c'];
 
 export const pick = (colors: Colors) => colors[Math.floor(Math.random() * 3)];
-export const quiet = () => tempo.calm || tempo.rushing;
+export const quiet = () => tempo.calm;
 export type Find = () => HTMLElement | null | undefined;
 
 export function puff(at: Spot, count: number, colors: Colors, { speed = 200, r = 4, pull = 0, life = 0.55, grows = false, from = 0 } = {}): void {
@@ -275,7 +275,7 @@ export function boom(el: HTMLElement | null | undefined, f: number, look: Look):
   el.animate([{ translate: '0 0', filter: 'brightness(2.6)' }, { translate: `0 ${-mix(4, 26, f)}px`, filter: 'brightness(1.4)', offset: 0.25 }, { translate: '0 0', filter: 'none' }], { duration: mix(220, 380, f) * Math.min(1, tempo.pace) });
 }
 
-// A number that rises on a soft disc. Like damage numbers, it stays when the player skips.
+// A number that rises on a soft disc. Like damage numbers, it stays for its full time.
 export function rise(text: string, kind: 'heal' | 'armor' | 'word', at: Spot): void {
   const size = kind === 'word' ? 130 : Math.min(110, Math.max(58, at.w)) * 0.9;
   const el = document.createElement('div');
@@ -552,7 +552,6 @@ export async function becomeHero(face: string, portrait: string, old: string, fr
   });
   card.el.remove();
   land();
-  if (tempo.rushing) { man.el.remove(); return; }
   man.el.style.filter = '';
   void shatter(old, hero, 1, { f: 0.95, count: 12, colors: HELL, gray: 0.5 }).then(() => man.el.remove());
   void glow(hero, hero.w * 4, HELL, 460);

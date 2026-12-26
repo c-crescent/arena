@@ -12,7 +12,7 @@ const PORTRAIT = 0.66;
 const RAISED = 0.21 * CARD;
 
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
-export const tempo = { pace: 1, rushing: false, get calm() { return calmQuery.matches; } };
+export const tempo = { pace: 1, get calm() { return calmQuery.matches; } };
 export const layer = document.getElementById('fx')!;
 const running = new Set<() => void>();
 
@@ -38,13 +38,13 @@ function begin({ find, frames, ms, easing, start }: Lasting): void {
   if (motion) motion.currentTime = performance.now() - start;
 }
 export function sustain(find: Lasting['find'], frames: Keyframe[], ms: number, easing = 'ease-out'): void {
-  if (tempo.calm || tempo.rushing) return;
+  if (tempo.calm) return;
   const item = { find, frames, easing, ms: ms * Math.min(1, tempo.pace), start: performance.now() };
   lasting.push(item);
   begin(item);
 }
 export function resume(): void {
-  lasting = tempo.rushing ? [] : lasting.filter((l) => performance.now() - l.start < l.ms);
+  lasting = lasting.filter((l) => performance.now() - l.start < l.ms);
   lasting.forEach(begin);
 }
 
@@ -52,7 +52,7 @@ export function finishMotions(): void {
   for (const end of [...running]) end();
 }
 
-// Calls frame(0..1) until the time is up or the player skips. The timer covers tabs in the background, which get no frames.
+// Calls frame(0..1) until the time is up, or at once from finishMotions. The timer covers tabs in the background, which get no frames.
 export function run(ms: number, frame: (t: number) => boolean | void): Promise<void> {
   return new Promise((resolve) => {
     const length = ms * tempo.pace;
@@ -65,7 +65,6 @@ export function run(ms: number, frame: (t: number) => boolean | void): Promise<v
       frame(1);
       resolve();
     };
-    if (tempo.rushing) { end(); return; }
     running.add(end);
     setTimeout(end, length + 60);
     const next = () => {
@@ -173,7 +172,7 @@ let specks: Speck[] = [];
 let canvas: HTMLCanvasElement | null = null;
 
 export function scatter(count: number, make: (i: number) => Speck): void {
-  if (tempo.calm || tempo.rushing) return;
+  if (tempo.calm) return;
   for (let i = 0; i < count; i++) specks.push(make(i));
   if (canvas?.isConnected) return;
   const sheet = canvas = document.createElement('canvas');
@@ -189,7 +188,7 @@ export function scatter(count: number, make: (i: number) => Speck): void {
   const paint = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000) / tempo.pace;
     last = now;
-    specks = sheet.isConnected && !tempo.rushing ? specks.filter((s) => (s.age = (s.age ?? 0) + dt) < s.life) : [];
+    specks = sheet.isConnected ? specks.filter((s) => (s.age = (s.age ?? 0) + dt) < s.life) : [];
     pen.clearRect(0, 0, innerWidth, innerHeight);
     for (const s of specks) {
       s.vy += (s.pull ?? 0) * dt;
@@ -211,7 +210,7 @@ export function scatter(count: number, make: (i: number) => Speck): void {
 // A minion lands with a squash and dust to both sides. From a cost of 4 the whole board shakes, and from 7 a shockwave spreads.
 export function thump(el: HTMLElement | null, heft: number): void {
   const at = spotOf(el);
-  if (!el || !at || tempo.calm || tempo.rushing) return;
+  if (!el || !at || tempo.calm) return;
   const force = (1 + 1.3 * heft) * at.w / 100;
   scatter(Math.round(mix(12, 70, heft)), (i) => {
     const angle = random(-0.35, 0.35) + (i % 2 ? Math.PI : 0);
@@ -357,7 +356,7 @@ export async function ripple(at: Spot, size: number, ms: number): Promise<void> 
 
 // The blow lands: the target is knocked away, chips fly, and from about 3 damage the board shakes.
 export function impact(target: HTMLElement | null, blow: Blow): void {
-  if (tempo.calm || tempo.rushing) return;
+  if (tempo.calm) return;
   const { force: f, angle, at, lean } = blow;
   chips(at, angle, f, ['#ffe9a8', '#ffb14a', '#fff']);
   if (f >= 0.25) quake(mix(1, 13, f), mix(180, 420, f));
@@ -367,7 +366,7 @@ export function impact(target: HTMLElement | null, blow: Blow): void {
 }
 
 export async function slash(at: Spot): Promise<void> {
-  if (tempo.calm || tempo.rushing) return;
+  if (tempo.calm) return;
   const size = at.w * 1.7;
   const arc = spawn('<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M6 72Q40 8 96 22Q52 26 6 72z" fill="#fff"/><path d="M6 72Q40 14 96 22Q50 34 6 72z" fill="#ffc45e" opacity=".8"/></svg>');
   arc.style.cssText = `width:${size}px;height:${size}px;filter:drop-shadow(0 0 8px #ffb14a)`;
@@ -383,7 +382,7 @@ const STAR = Array.from({ length: 24 }, (_, i) => {
   return `${(50 + Math.cos(i * Math.PI / 12) * reach).toFixed(1)},${(50 + Math.sin(i * Math.PI / 12) * reach).toFixed(1)}`;
 }).join(' ');
 
-// The damage on a burst that stays on its target. It is information, so skipping does not remove it.
+// The damage on a burst that stays on its target. It is information, so it stays for its full time.
 export function burst(amount: number, place: Place): void {
   let at = place();
   if (!at) return;
@@ -412,7 +411,7 @@ export function burst(amount: number, place: Place): void {
 // The edges of the screen flash red when the player's hero is hurt badly.
 export function hurtFlash(amount: number): void {
   const f = force(amount);
-  if (f <= 0.3 || tempo.calm || tempo.rushing) return;
+  if (f <= 0.3 || tempo.calm) return;
   const el = document.createElement('div');
   el.className = 'hurt-flash';
   layer.append(el);
@@ -451,7 +450,6 @@ export async function shatter(html: string, at: Spot, ratio: number, { angle = -
   }
   if (delay) await run(delay, () => undefined);
   whole.el.remove();
-  if (tempo.rushing) return;
   const [cx, cy] = [50 - Math.cos(angle) * 18, 50 - Math.sin(angle) * 18];
   const seeds = Array.from({ length: count }, (_, i): Point => {
     const a = i * 2.4 + random(-0.4, 0.4);
@@ -500,7 +498,7 @@ export async function equip(face: string, tile: string, from: Spot, to: Place): 
 
 export function clang(el: HTMLElement | null): void {
   const at = spotOf(el);
-  if (!el || !at || tempo.calm || tempo.rushing) return;
+  if (!el || !at || tempo.calm) return;
   el.animate([{ scale: '1.3', filter: 'brightness(2.4)' }, { scale: '.94', filter: 'brightness(1.2)', offset: 0.5 }, { scale: '1', filter: 'none' }], 260 * Math.min(1, tempo.pace));
   chips(at, -Math.PI / 2, 0.45, STEEL);
   void ripple(at, at.w * 1.9, 320);

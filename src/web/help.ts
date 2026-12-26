@@ -50,12 +50,11 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     <section><h2>Attacking</h2><ul>
       <li>Drag a minion, or your hero with a weapon, onto an enemy. You can also ${touch('tap', 'click')} one, then the other.</li>
       <li>A green glow means it can act. A new minion waits a turn unless it has Charge.</li>
-      <li>Minions with Taunt, shown with a thick grey frame, must be attacked first.</li></ul></section>
+      <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li></ul></section>
     <section><h2>Your turn</h2><ul>
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>
       <li>Log lists everything that has happened. Conceding is in there too.</li></ul></section>
-    <section class="on-mouse"><h2>Keyboard</h2><p>Tab moves between cards and buttons. Enter plays the focused card or chooses a target. Escape cancels.</p></section>
     <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>
   </div></div>`;
 }

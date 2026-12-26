@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 Drag a card onto the board or a target to play it. Drag or click your minions to attack. Hover, tap or
-press and hold to read a card. On a keyboard, press Enter on a card to play it.
+press and hold to read a card.
 Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights

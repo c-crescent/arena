@@ -142,7 +142,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
     const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    for (const el of all('.hand-card .face, .hero, .power, .weapon, .supply, .pile, .minion, .slot, .end-turn, .log-toggle, .menu-button')) {
+    for (const el of all('.hand-card .face, .hero, .power, .weapon, .supply, .pile, .minion, .end-turn, .log-toggle, .menu-button')) {
       const r = el.getBoundingClientRect();
       const name = `${el.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`off screen: ${name}`);
@@ -170,7 +170,7 @@ async function coveredByReader(page: Page): Promise<number> {
   await settled(page);
   return page.evaluate(() => {
     const r = document.querySelector('.reader')!.getBoundingClientRect();
-    return [...document.querySelectorAll('.targetable, .slot, [data-act="cancel"]')].filter((t) => {
+    return [...document.querySelectorAll('.targetable, [data-act="cancel"]')].filter((t) => {
       const b = t.getBoundingClientRect();
       return r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
     }).length;
@@ -192,8 +192,7 @@ test('nothing is cut off or covered, from an empty board to a full one', async (
     await setUp(page, Array<string>(cards).fill(YETI), minions, 10, { me: { weapon, overloadPending: 2 }, foe: { weapon, maxMana: 10, mana: 10 } });
     await expect(page.locator('.weapon .oval')).toHaveCount(2);
     expect(await layoutProblems(page), `${cards} cards, ${minions} minions`).toEqual([]);
-    await page.locator('.hand-card').first().focus();
-    await page.keyboard.press('Enter');
+    await page.evaluate(() => document.querySelector<HTMLElement>('.hand-card')!.click());
     await expect(page.locator('.prompt')).not.toBeEmpty();
     expect(await layoutProblems(page), `hint with ${cards} cards, ${minions} minions`).toEqual([]);
   }
@@ -261,9 +260,9 @@ test('every card in a full hand can be picked up', async ({ page }) => {
     const finger = await press(page, at);
     await finger.move({ x: at.x, y: at.y - 30 });
     await expect(page.locator('.hand-card').nth(i)).toHaveClass(/dragged/);
-    await page.keyboard.press('Escape');
+    await finger.move(at);
+    await finger.up(); // back in the hand, so it is not played
     await expect(page.locator('.dragged')).toHaveCount(0);
-    await finger.up();
     await page.mouse.move(1, 1);
   }
   await expect(page.locator('.hand-card')).toHaveCount(10);
@@ -277,7 +276,7 @@ test('clicking or tapping a card never plays it', async ({ page, isMobile }) => 
     if (isMobile) await card.tap({ position: { x: 20, y: 40 } });
     else await card.click({ position: { x: 20, y: 40 } });
     await expect(page.locator('.prompt')).toContainText('Drag it onto');
-    await expect(page.locator('[data-act="confirm"], .targetable, .slot, .selected')).toHaveCount(0);
+    await expect(page.locator('.targetable, .selected')).toHaveCount(0);
   }
   await expect(page.locator('.hand-card')).toHaveCount(2);
 });
@@ -290,7 +289,6 @@ test('a minion is dragged to its place on the board', async ({ page }) => {
   const finger = await press(page, card);
   await finger.move({ x: card.x, y: card.y - 40 });
   await expect(page.locator('.carried')).toBeVisible();
-  await expect(page.locator('.slot')).toHaveCount(0);
   expect(await layoutProblems(page)).toEqual([]);
   await finger.up();
   await expect(page.locator('.hand-card')).toHaveCount(2);
@@ -423,22 +421,21 @@ test('minions attack by dragging', async ({ page }) => {
   await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('26');
 });
 
-test('a card can be played from the keyboard', async ({ page }) => {
+test('hovering a card in hand shows it large in its own place', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'touch screens have no hover');
   await quickMatch(page);
-  await setUp(page, [YETI], 0);
-  await page.locator('.hand-card').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.hand-card')).toHaveClass(/selected/);
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
-
-  await setUp(page, [YETI], 6);
-  await page.locator('.hand-card').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.slot')).toHaveCount(7);
-  expect(await layoutProblems(page)).toEqual([]);
-  await page.locator('.slot').first().press('Enter');
-  await expect(page.locator('.board.mine button.minion')).toHaveCount(7);
+  await setUp(page, [YETI, FIREBALL, YETI, YETI, YETI, YETI, YETI], 2, 4);
+  for (const i of [0, 3, 6]) {
+    const card = (await page.locator('.hand-card').nth(i).boundingBox())!;
+    const face = (await page.locator('.hand-card .face').nth(i).evaluate((el) => (el as HTMLElement).offsetWidth));
+    await page.mouse.move(card.x + 20, card.y + card.height / 2);
+    await expect(page.locator('#preview')).toHaveClass('playable');
+    const large = (await page.locator('#preview').boundingBox())!;
+    expect(Math.abs(large.x + large.width / 2 - card.x - face / 2)).toBeLessThan(2);
+    expect(large.y).toBeLessThan(card.y);
+    expect(large.y + large.height).toBeGreaterThan(card.y + card.height * 0.9);
+    expect(large.y + large.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
 });
 
 test('a card you cannot afford can still be read by tapping it', async ({ page, isMobile }) => {
@@ -583,7 +580,7 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
   await expect(tip).toHaveCount(0);
 });
 
-test('help opens everywhere, fits the screen and closes with Escape', async ({ page }) => {
+test('help opens everywhere, fits the screen and closes', async ({ page }) => {
   const menu = page.locator('.menu-panel');
   const check = async () => {
     await page.locator('.menu-button').click();
@@ -592,12 +589,10 @@ test('help opens everywhere, fits the screen and closes with Escape', async ({ p
     expect(b.y).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    await expect(page.locator('.menu [data-act="menu"]')).toBeFocused();
     await menu.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await expect(page.locator('.menu [data-act="menu"]')).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press('Escape');
+    await page.locator('.menu [data-act="menu"]').click();
     await expect(menu).toHaveCount(0);
-    await expect(page.locator('.menu-button')).toBeFocused();
   };
   await check();
   await page.locator('[data-act="new-run"]').click();
@@ -631,7 +626,7 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
     await page.locator('.menu-button').click();
     await page.locator(`[data-act="speed"][data-arg="${speed}"]`).click();
     await expect(page.locator(`[data-act="speed"][data-arg="${speed}"]`)).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
+    await page.locator('.menu [data-act="menu"]').click();
     const start = Date.now();
     await page.locator('.end-turn').click();
     await expect(page.locator('.result')).toBeVisible({ timeout: 10_000 });
@@ -672,7 +667,7 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await check('start');
   await press('menu');
   await check('help');
-  await page.keyboard.press('Escape');
+  await page.locator('.menu [data-act="menu"]').click();
   await press('new-run');
   await check('hero choice');
   await press('class');
@@ -691,8 +686,7 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await check('match');
   await page.locator('.log-panel [data-act="log"]').click();
   await setUp(page, [WRATH], 1, 10);
-  await page.locator('.hand-card').focus();
-  await page.keyboard.press('Enter');
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(page.locator('.modal .choice')).toHaveCount(2);
   await check('choice');
 });
@@ -715,47 +709,6 @@ test('losing shows the new record and then the rewards', async ({ page }) => {
   await expect(page.locator('.rewards li').first()).toBeInViewport();
   await expect(page.locator('[data-act="new-run"]')).toBeInViewport();
   await audit(page, 'rewards');
-});
-
-test('a run can be started and a turn played with only the keyboard', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'keyboards are tested at desktop size');
-  const focused = page.locator(':focus');
-  await hurry(page);
-  await page.keyboard.press('Tab');
-  await expect(focused).toHaveText('Enter the Arena');
-  await page.keyboard.press('Enter');
-  await expect(focused).toHaveClass(/hero-pick/);
-  await page.keyboard.press('Enter');
-  for (let i = 1; i <= 30; i++) {
-    await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
-    await expect(focused).toHaveClass(/pick/);
-    await page.keyboard.press('Enter');
-  }
-  await expect(focused).toHaveText('Find an opponent');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('h1')).toHaveText('Your opening hand');
-  await expect(focused).toHaveClass(/pick/);
-  await expect(page.locator('[data-act="mulligan"]')).toBeVisible();
-  await page.locator('[data-act="mulligan"]').focus();
-  await page.keyboard.press('Enter');
-
-  await setUp(page, [ARCHER], 2, 1, { foe: { hp: 30, armor: 0, secrets: [], hand: [], board: [] } });
-  await page.locator('.hand-card').focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(page.locator('#preview')).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(focused).toHaveClass(/slot/);
-  await page.keyboard.press('Enter');
-  await expect(focused).toHaveClass(/targetable/);
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('29');
-  await expect(page.locator('#say')).toContainText('You play Elven Archer on the enemy hero');
-  await expect(focused).toHaveClass(/minion.*ready/);
-  await page.keyboard.press('Enter');
-  await expect(focused).toHaveAttribute('aria-label', /Enemy hero/);
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.hero-row.foe .hero .hp')).toHaveText('25');
 });
 
 test('draft cards can be read on a phone held upright', async ({ page, isMobile }) => {
@@ -840,7 +793,7 @@ test('with reduced motion drafting only fades', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);
 });
 
-test('a match opens with both heroes and deals the hand, and a key skips to it but a tap does not', async ({ page }) => {
+test('a match opens with both heroes and deals the hand, and neither a tap nor a key skips it', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-act="class"]')!.click();
@@ -850,10 +803,11 @@ test('a match opens with both heroes and deals the hand, and a key skips to it b
   const keep = page.locator('[data-act="mulligan"]');
   await expect(page.locator('.versus')).toContainText('VS');
   await page.mouse.click(5, page.viewportSize()!.height / 2);
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await expect(keep).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(keep).toBeVisible({ timeout: 500 });
+  await expect(keep).toBeVisible();
+  await settled(page);
   await expect(page.locator('#fx .mover')).toHaveCount(0);
   const picks = page.locator('button.pick');
   const count = await picks.count();
@@ -884,7 +838,7 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await expect(page.locator('#fx > *')).toHaveCount(0, { timeout: 8000 });
 });
 
-test('a win plays out, and a key skips to the finished result but a tap does not', async ({ page }) => {
+test('a win plays out, and neither a tap nor a key skips it', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 1, 0, { foe: { hp: 3, armor: 0, board: [], secrets: [] } });
   await page.locator('.board.mine button.minion').click();
@@ -894,10 +848,10 @@ test('a win plays out, and a key skips to the finished result but a tap does not
   await expect(more).toBeHidden();
   const middle = page.viewportSize()!;
   await page.mouse.click(middle.width / 2, middle.height / 2);
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await expect(more).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(more).toBeVisible({ timeout: 500 });
+  await expect(more).toBeVisible();
   await expect(page.locator('.pips .win.fresh')).toHaveCount(1);
   await more.click();
   await expect(page.locator('.result')).toHaveCount(0);
@@ -1054,14 +1008,14 @@ test('your own animation speed starts at normal, is remembered and changes only 
   await page.locator('.menu-button').click();
   await expect(chosen).toHaveText('Normal');
   for (const act of ['speed', 'my-speed']) await expect(page.locator(`[data-act="${act}"]`)).toHaveText(['Normal', 'Fast', 'Very fast']);
-  await page.keyboard.press('Escape');
+  await page.locator('.menu [data-act="menu"]').click();
   const time = async (speed: string) => {
     await setUp(page, [INTELLECT, YETI], 0);
     await page.locator('.menu-button').click();
     await page.locator(`[data-act="my-speed"][data-arg="${speed}"]`).click();
     await expect(chosen).toHaveAttribute('data-arg', speed);
     await expect(page.locator('[data-act="speed"][aria-pressed="true"]')).toHaveText('Fast');
-    await page.keyboard.press('Escape');
+    await page.locator('.menu [data-act="menu"]').click();
     const card = await center(page, '.hand-card');
     const board = await center(page, '.board.mine');
     const start = Date.now();

@@ -86,7 +86,7 @@ function watchTable(): void {
     sides: g.players.map((pl, p) => ({ side: { mana: pl.mana, max: pl.maxMana, locked: pl.overloadLocked, owed: pl.overloadPending, used: pl.heroPowerUsed && firing !== p, power: pl.heroPowerId }, power: inert(keyEl(`p:${p}`)!.outerHTML) })),
     atk: g.players.map((_, p) => keyEl(`h:${p}`)?.querySelector('b.atk')?.textContent ?? ''),
   };
-  if (!old || !table || tempo.calm || tempo.rushing) return;
+  if (!old || !table || tempo.calm) return;
   const turned = old.active !== table.active;
   if (turned || (table.idle && !old.idle)) turnAround(old.end, endTurn, 'X');
   table.sides.forEach(({ side: now }, p) => {
@@ -116,8 +116,7 @@ function turnAround(old: string, find: () => HTMLElement | null, axis: 'X' | 'Y'
 }
 
 function draw(): void {
-  const before = tempo.calm || tempo.rushing ? null : places();
-  const focused = document.activeElement instanceof HTMLElement && app.contains(document.activeElement) ? document.activeElement.dataset : null;
+  const before = tempo.calm ? null : places();
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
@@ -134,31 +133,6 @@ function draw(): void {
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
-  if (focused?.act) app.querySelector<HTMLElement>(`[data-act="${focused.act}"][data-arg="${focused.arg ?? ''}"]`)?.focus({ preventScroll: true });
-  if (keyboard) keepFocus();
-}
-
-// Redrawing can remove the focused button. Keyboard players are moved to the next useful one instead of the page's start.
-let keyboard = false;
-function keepFocus(): void {
-  if (v.menu) return;
-  const now = document.activeElement;
-  const lost = now === null || now === document.body;
-  const focusFirst = (...selectors: string[]) => {
-    for (const s of selectors) {
-      const el = app.querySelector<HTMLElement>(s);
-      if (el) { el.focus({ preventScroll: v.game !== null }); return; }
-    }
-  };
-  if (app.querySelector('.modal')) { if (!now?.closest('.modal')) focusFirst('.modal button'); return; }
-  if (v.sel && playing()) {
-    const choosing = app.querySelector('.targetable, .slot') !== null;
-    if (choosing ? !now?.matches('.targetable, .slot, [data-act="cancel"]') : lost) focusFirst('.targetable, .slot', '[data-act="confirm"]');
-    return;
-  }
-  if (!lost || (v.game?.phase === 'PLAY' && !playing())) return;
-  if (v.game?.phase === 'PLAY') focusFirst('.hand-card.playable', 'button.minion.ready', '.end-turn');
-  else focusFirst('.pick', '.hero-pick', '.btn.primary');
 }
 
 function hint(text: string): void {
@@ -169,19 +143,11 @@ function hint(text: string): void {
   draw();
 }
 
-// Waits, unless the player has skipped ahead with a key.
-let rush: (() => void) | null = null;
 let queued: [string, string] | null = null; // the last button pressed during your own action, used once that is over
 async function pause(ms: number): Promise<void> {
-  if (tempo.rushing || ms <= 0) return;
-  await new Promise<void>((r) => { rush = r; setTimeout(r, ms * tempo.pace); });
+  if (ms <= 0) return;
+  await new Promise<void>((r) => { setTimeout(r, ms * tempo.pace); });
   await menuClosed();
-}
-
-function skip(): void {
-  tempo.rushing = true;
-  rush?.();
-  finishMotions();
 }
 
 // The match holds still while the help is open.
@@ -191,7 +157,7 @@ async function menuClosed(): Promise<void> {
 }
 
 function move(el: Element | null | undefined, frames: Keyframe[], duration: number): void {
-  if (el && !tempo.calm && !tempo.rushing) el.animate(frames, { duration: duration * Math.min(1, tempo.pace), easing: 'ease-out', fill: 'backwards' });
+  if (el && !tempo.calm) el.animate(frames, { duration: duration * Math.min(1, tempo.pace), easing: 'ease-out', fill: 'backwards' });
 }
 
 async function aim(from: string, to: string, ms: number): Promise<void> {
@@ -620,9 +586,7 @@ async function play(live: () => boolean, parts: () => Promise<void>): Promise<vo
   await parts();
   if (!live()) return;
   scene = false;
-  tempo.rushing = false;
   fx.classList.remove('front');
-  if (keyboard) keepFocus();
 }
 function clearTable(): void {
   scene = false;
@@ -674,22 +638,16 @@ function animateDraft(name: string, arg: string): (() => void) | null {
 
 async function moveDraft(parts: (live: () => boolean) => Promise<void>): Promise<void> {
   const mine = drafting = ++turn;
-  tempo.rushing = false;
   tempo.pace = SPEEDS[v.settings.mySpeed];
   await parts(() => drafting === mine);
   if (drafting !== mine) return;
   drafting = 0;
-  tempo.rushing = false;
 }
 
-// Shows what was held back and gives a keyboard player their place again.
-function arriveDraft(focus = ''): void {
+// Shows what was held back.
+function arriveDraft(): void {
   hold = null;
-  tempo.rushing = false;
   draw();
-  if (v.menu || (document.activeElement && document.activeElement !== document.body)) return;
-  if (focus) one(focus)?.focus({ preventScroll: true });
-  else if (keyboard) keepFocus();
 }
 
 async function enterArena(fan: Shown[], live: () => boolean): Promise<void> {
@@ -726,7 +684,6 @@ async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], 
   hold = () => { deckHero()!.style.visibility = 'hidden'; };
   one('.offer')!.style.visibility = '';
   offer();
-  if (keyboard) keepFocus();
   await landed;
   if (!live()) return;
   hold = null;
@@ -790,7 +747,7 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
   await pause(tempo.calm ? 200 : 110);
   if (!live()) return;
   if (last) { await finishDeck(live); return; }
-  arriveDraft(`.pick[data-arg="${chosen}"]`);
+  arriveDraft();
   all('.pick').forEach((el) => appear(el.dataset.id!, el));
 }
 
@@ -803,10 +760,9 @@ async function finishDeck(live: () => boolean): Promise<void> {
     await sendHero(deckHero()!.outerHTML, spotOf(deckHero())!, () => spotOf(big()), 440);
     if (!live()) return;
   }
-  const hurried = tempo.rushing;
   arriveDraft();
   if (tempo.calm) fadeIn(() => one('.record'));
-  else if (!hurried) presentHero(big()!, all('.record > *').slice(1));
+  else presentHero(big()!, all('.record > *').slice(1));
 }
 
 const faceSpot = (iid: number) => spotOf(keyEl(`o:${iid}`)?.querySelector('.face'));
@@ -817,7 +773,6 @@ function openMatch(): void {
   const game = v.game!;
   const hand = game.players[ME].hand.filter((h) => h.cardId !== COIN).map((h) => h.iid);
   const live = () => v.game === game;
-  tempo.rushing = false;
   tempo.pace = SPEEDS[v.settings.mySpeed];
   const reveal = (keys: string[]) => { for (const key of keys) { arriving.delete(key); keyEl(key)?.style.removeProperty('visibility'); } };
   const hidden = ['opening', `h:${ME}`, `h:${FOE}`];
@@ -911,7 +866,6 @@ async function endMatch(shown: GameState, after: GameState): Promise<void> {
 // Resolves to false if the match was left meanwhile.
 async function perform(action: Action): Promise<boolean> {
   const before = v.game!;
-  tempo.rushing = false;
   tempo.pace = SPEEDS[v.settings[action.player === FOE ? 'speed' : 'mySpeed']];
   const tip = currentTip(v);
   if (tip && action.player === ME) markSeen(tip);
@@ -957,7 +911,6 @@ async function perform(action: Action): Promise<boolean> {
   draw();
   const modal = app.querySelector<HTMLElement>('.result');
   if (modal) await play(() => v.game === after, () => showResult(modal, resultKind(after.winner), home));
-  else tempo.rushing = false;
   return true;
 }
 
@@ -989,12 +942,6 @@ function advance(sel: Selection, go: boolean): void {
   draw();
 }
 
-function clickCard(iid: number): void {
-  if (v.sel?.src === 'card' && v.sel.iid === iid) { advance(v.sel, true); return; }
-  if (nextStep(v.game!, ME, legalActions(v.game!, ME), { src: 'card', iid }).need === 'none') { v.sel = null; v.peek = iid; hint("You can't play that right now"); return; }
-  advance({ src: 'card', iid }, false);
-}
-
 function clickAttacker(key: string): void {
   const attacker = key.startsWith('h:') ? HERO_ATTACKER : Number(key.slice(2));
   if (v.sel?.src === 'attack' && v.sel.attacker === attacker) { v.sel = null; draw(); return; }
@@ -1009,19 +956,13 @@ function matchClick(name: string, arg: string): void {
     queued = [name, arg];
     return;
   }
-  if (!playing()) {
-    if (name === 'card') { v.peek = Number(arg); draw(); }
-    return;
-  }
-  if (name === 'card') clickCard(Number(arg));
-  else if (name === 'attacker') clickAttacker(arg);
+  if (!playing()) return;
+  if (name === 'attacker') clickAttacker(arg);
   else if (name === 'power') {
     if (v.sel?.src === 'power') { v.sel = null; draw(); } else if (nextStep(v.game!, ME, legalActions(v.game!, ME), { src: 'power' }).need === 'none') hint("You can't use your hero power right now");
     else advance({ src: 'power' }, true);
   } else if (name === 'cancel') { v.sel = null; draw(); }
-  else if (name === 'confirm' && v.sel) advance(v.sel, true);
   else if (name === 'choice' && v.sel?.src === 'card') advance({ ...v.sel, choice: Number(arg) }, true);
-  else if (name === 'slot' && v.sel?.src === 'card') advance({ ...v.sel, position: Number(arg) }, true);
   else if (name === 'target' && v.sel) {
     const action = withTarget(legalActions(v.game!, ME), v.sel, arg);
     if (action) void act(action);
@@ -1045,7 +986,6 @@ function markSeen(tip: Tip): void {
 function toggleMenu(): void {
   v.menu = !v.menu;
   draw();
-  app.querySelector<HTMLElement>(v.menu ? '.menu [data-act="menu"]' : '.menu-button')?.focus({ preventScroll: true });
   if (!v.menu) resume?.();
 }
 
@@ -1099,7 +1039,7 @@ function click(name: string, arg: string): void {
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }
 
-// Tapping or clicking a card only reads it. Playing takes a drag, or Enter on the focused card for keyboards.
+// Tapping or clicking a card only reads it. Playing takes a drag.
 function readCard(iid: number): void {
   v.peek = v.peek === iid ? null : iid;
   v.sel = null;
@@ -1131,9 +1071,9 @@ let held = false;
 app.addEventListener('click', (e) => {
   if (counted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
-  if (v.sel && e.detail > 0) resting = { x: e.clientX, y: e.clientY };
+  if (v.sel) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
-  if (el?.dataset.act === 'card' && e.detail > 0) readCard(Number(el.dataset.arg));
+  if (el?.dataset.act === 'card') readCard(Number(el.dataset.arg));
   else if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
   if (v.peek !== null && !el?.matches('.hand-card')) { v.peek = null; draw(); }
 });
@@ -1181,7 +1121,7 @@ addEventListener('pointermove', (e) => {
 const overBoard = (y: number) => y < app.querySelector('.hand')!.getBoundingClientRect().top;
 const myCenters = () => [...app.querySelectorAll('.board.mine button.minion')].map((el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; });
 
-const cancelDrag = watchDrag(app, {
+watchDrag(app, {
   begin(el) {
     if (!playing()) return v.busy && v.game?.active === ME ? 'wait' : 'no';
     if (el.matches('.placed')) {
@@ -1260,16 +1200,20 @@ const cancelDrag = watchDrag(app, {
   },
 });
 
-function showPreview(el: HTMLElement): void {
+// A card in hand is shown over its own place. A finger would cover that, so for touch it goes above.
+function showPreview(el: HTMLElement, touch = false): void {
   if (scene || (v.busy && v.game?.active === ME)) return; // it would cover what is happening
-  const box = (el.querySelector('.face') ?? el).getBoundingClientRect();
-  preview.innerHTML = cardFace(el.dataset.card!);
+  const inHand = el.classList.contains('hand-card');
+  const box = (inHand ? el : el.querySelector('.face') ?? el).getBoundingClientRect();
+  const card = inHand && v.game?.players[ME].hand.find((h) => h.iid === Number(el.dataset.arg));
+  preview.innerHTML = cardFace(el.dataset.card!, card ? effectiveCost(v.game!, ME, card) : undefined);
+  preview.classList.toggle('playable', el.classList.contains('playable'));
   preview.hidden = false;
   const w = preview.offsetWidth;
   const h = preview.offsetHeight;
-  const above = el.classList.contains('hand-card');
-  let left = above ? box.left + box.width / 2 - w / 2 : box.right + 12 + w > innerWidth ? box.left - w - 12 : box.right + 12;
-  let top = above ? box.top - h - 12 : box.top + box.height / 2 - h / 2;
+  const face = inHand ? el.querySelector<HTMLElement>('.face')!.offsetWidth : 0; // the button is narrower than its card
+  let left = inHand ? box.left + face / 2 - w / 2 : box.right + 12 + w > innerWidth ? box.left - w - 12 : box.right + 12;
+  let top = inHand ? (touch ? box.top - h - 12 : box.bottom + box.height * 0.1 - h) : box.top + box.height / 2 - h / 2;
   // A hero power's card must not cover the mana, so where there is no room beside the power it goes over the board.
   const supply = el.classList.contains('power') ? el.parentElement!.querySelector('.supply')!.getBoundingClientRect() : null;
   if (supply && left + w > supply.left - 6) {
@@ -1301,7 +1245,7 @@ app.addEventListener('pointerleave', () => { preview.hidden = true; });
 app.addEventListener('pointerdown', (e) => {
   held = false;
   const el = cardAt(e);
-  if (e.pointerType === 'touch' && el) holdTimer = window.setTimeout(() => { if (v.dragging) return; held = true; showPreview(el); }, 300);
+  if (e.pointerType === 'touch' && el) holdTimer = window.setTimeout(() => { if (v.dragging) return; held = true; showPreview(el, true); }, 300);
 });
 for (const type of ['pointerup', 'pointercancel'] as const) {
   addEventListener(type, (e) => {
@@ -1309,25 +1253,7 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
     if (e.pointerType === 'touch') preview.hidden = true;
   });
 }
-addEventListener('keydown', (e) => { if (e.key !== 'Shift' && !e.ctrlKey && !e.metaKey && !e.altKey) keyboard = true; }, true);
-addEventListener('pointerdown', () => { keyboard = false; }, true);
-// The keyboard's version of hovering.
-app.addEventListener('focusin', (e) => {
-  const el = keyboard ? cardAt(e) : null;
-  if (el?.matches('button')) showPreview(el);
-  else preview.hidden = true;
-});
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
-
-// Clicks and taps never skip an animation. Only these keys do, while drafting and as a match opens and ends.
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && v.menu) { toggleMenu(); return; }
-  if (drafting && !v.menu && !e.repeat && !document.activeElement?.closest('button') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); skip(); return; }
-  if (scene && !v.menu && ['Escape', 'Enter', ' '].includes(e.key)) skip();
-  if (e.key !== 'Escape' || !v.game) return;
-  if (v.dragging) { cancelDrag(); return; }
-  if (v.sel) { v.sel = null; draw(); } else if (v.logOpen) toggleLog();
-});
 
 watchArt(app);
 watchArt(preview);

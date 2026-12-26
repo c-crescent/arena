@@ -293,10 +293,9 @@ export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: 
 // The result rises over the darkened table: portrait, title, then this match's mark joins the record.
 export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie', home: Spot | null): Promise<void> {
   if (quiet()) { if (tempo.calm) modal.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
-  const motions: Animation[] = [];
   const pace = tempo.pace;
   const find = (selector: string) => modal.querySelector<HTMLElement>(selector);
-  const show = (el: HTMLElement | null, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') => { if (el) motions.push(el.animate(frames, { duration: duration * pace, delay: delay * pace, easing, fill: 'backwards' })); };
+  const show = (el: HTMLElement | null, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') => { el?.animate(frames, { duration: duration * pace, delay: delay * pace, easing, fill: 'backwards' }); };
   const won = kind === 'won';
   const [portrait, title, fresh] = [find('.portrait'), find('h1'), find('.fresh')];
   const [face, words] = [spotOf(portrait), spotOf(title)];
@@ -313,7 +312,7 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
   late.forEach((el, i) => show(el, [{ opacity: 0, visibility: 'hidden', transform: 'translateY(8px)' }, { opacity: 1, visibility: 'visible', transform: 'none' }], 200, rest + i * 45));
   const stamp = rest + 330;
   show(fresh, [{ scale: 4, opacity: 0 }, { scale: 0.8, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], 260, stamp);
-  const here = () => modal.isConnected && !tempo.rushing;
+  const here = () => modal.isConnected;
   const stage = (ms: number, then: () => void) => run(ms, () => undefined).then(() => { if (here()) then(); });
   await stage(landed, () => { if (won && face) void glow(face, face.w * 3, GOLD, 480); });
   await stage(won ? 180 : 250, () => {
@@ -324,5 +323,4 @@ export async function showResult(modal: HTMLElement, kind: 'won' | 'lost' | 'tie
   });
   await stage(stamp + 150 - landed - (won ? 180 : 250), () => { const at = small(fresh); if (at) puff(at, 18, won ? GOLD : BLOOD, { speed: 150, r: 3 }); });
   await stage(130, nothing);
-  if (tempo.rushing) for (const m of motions) m.finish();
 }
