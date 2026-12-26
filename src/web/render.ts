@@ -62,14 +62,14 @@ function pile(kind: 'deck' | 'fan', p: PlayerId, count: number): string {
     <span class="layers">${Array.from({ length: layers }, (_, i) => cardBack(`--i:${i}`)).join('')}</span><b>${count}</b></div>`;
 }
 
-function deckList(deck: string[]): string {
+function deckList({ deck, heroClass }: RunState): string {
   const counts = new Map<string, number>();
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
   const rows = [...counts].sort(([a], [b]) => cardDef(a).cost - cardDef(b).cost || cardName(a).localeCompare(cardName(b)));
   const curve = Array<number>(8).fill(0);
   for (const id of deck) curve[Math.min(7, cardDef(id).cost)]++;
   const max = Math.max(1, ...curve);
-  return `<aside class="deck"><h2>Your deck <span>${deck.length}/30</span></h2>
+  return `<aside class="deck"><h2><i aria-hidden="true">${portrait(heroClass!)}</i>Your deck <span class="count">${deck.length}/30</span></h2>
     <div class="curve" role="img" aria-label="Mana curve: ${curve.map((n, i) => `${n} at ${i}${i === 7 ? '+' : ''}`).join(', ')}">
       ${curve.map((n, i) => `<div><em>${n || ''}</em><i style="height:${(n / max) * 48}px"></i><span>${i}${i === 7 ? '+' : ''}</span></div>`).join('')}</div>
     <ul tabindex="0" aria-label="Cards in your deck">${rows.map(([id, n]) => `<li data-card="${id}" class="rarity-${(cardDef(id).rarity ?? 'FREE').toLowerCase()}"><b>${cardDef(id).cost}</b><span>${cardName(id)}</span>${n > 1 ? `<em>×${n}</em>` : ''}</li>`).join('')}</ul></aside>`;
@@ -113,8 +113,8 @@ function pickLabel(id: string): string {
 
 function draftScreen(run: RunState, tip: string): string {
   return `<main class="screen with-deck"><section><h1>Pick ${run.deck.length + 1} of 30</h1>${tip}<div class="offer cards draft">
-    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" aria-label="${pickLabel(id)}">${cardFace(id)}${pickText(id)}</button>`).join('')}
-    </div></section>${deckList(run.deck)}</main>`;
+    ${run.cardOffer.map((id, i) => `<button class="pick" data-act="pick" data-arg="${i}" data-id="${id}" aria-label="${pickLabel(id)}">${cardFace(id)}${pickText(id)}</button>`).join('')}
+    </div></section>${deckList(run)}</main>`;
 }
 
 function rewardHtml(r: Reward): string {
@@ -151,7 +151,7 @@ function runScreen(run: RunState, tip: string): string {
     ${done
       ? `<h2>Rewards</h2><ul class="rewards">${run.rewards.map(rewardHtml).join('')}</ul>${button('new-run', 'Start a new run', 'primary')}`
       : `${button('fight', 'Find an opponent', 'primary')}${button('abandon', 'Abandon run', 'quiet')}${tip}`}
-    </section>${deckList(run.deck)}</main>`;
+    </section>${deckList(run)}</main>`;
 }
 
 export function minionTile(m: Minion, cls: string, act: string): string {

@@ -31,6 +31,9 @@ Notable changes to Classic Arena, newest first. The format follows
 - A ribbon announces your turn, End turn turns over, and mana crystals light up, burst when spent and are locked by
   Overload. End turn is green when nothing is left to do.
 - Every hero power has its own motion, and turns to its dark side until your next turn.
+- Drafting moves too: heroes rise in, the one you choose flies to the top of your deck, and each picked card flies into
+  its line in the deck list before the next three appear. Rare, epic and legendary cards bring their own light. The
+  finished deck lights up and sends your hero forward. A tap hurries any of it along.
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.

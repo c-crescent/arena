@@ -42,7 +42,14 @@ async function quickMatch(page: Page): Promise<void> {
   });
 }
 
+// For tests that draft 30 cards one by one. The default speed has its own tests.
+async function hurry(page: Page): Promise<void> {
+  await page.evaluate(() => { localStorage['classic-arena:settings'] = JSON.stringify({ ...JSON.parse(localStorage['classic-arena:settings']), mySpeed: 'very fast' }); });
+  await page.reload();
+}
+
 async function newMatch(page: Page): Promise<void> {
+  await hurry(page);
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="class"]').first().click();
   for (let i = 1; i <= 30; i++) {
@@ -612,6 +619,11 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
     await page.reload();
   }
   const check = async (screen: string) => {
+    if (['hero choice', 'draft', 'run'].includes(screen)) {
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('.hero-pick, .pick, [data-act="fight"]').first()).toBeVisible();
+      await settled(page);
+    }
     if (art) await expect(page.locator('.face.art:not(.art-ok)')).toHaveCount(0);
     await audit(page, screen, art && !['match', 'choice'].includes(screen));
   };
@@ -669,6 +681,7 @@ test('losing shows the new record and then the rewards', async ({ page }) => {
 test('a run can be started and a turn played with only the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboards are tested at desktop size');
   const focused = page.locator(':focus');
+  await hurry(page);
   await page.keyboard.press('Tab');
   await expect(focused).toHaveText('Enter the Arena');
   await page.keyboard.press('Enter');
@@ -713,6 +726,78 @@ test('draft cards can be read on a phone held upright', async ({ page, isMobile 
   await page.locator('[data-act="class"]').first().click();
   await expect(page.locator('.pick').last()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.pick-text strong').first()).toBeVisible();
+});
+
+const visibility = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility);
+const drafted = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).run.deck.length, SAVE_KEY);
+
+test('the next picks wait until the card is in the deck list, and a tap hurries it without picking another', async ({ page }) => {
+  await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="class"]').first().click();
+  await expect(page.locator('.deck .portrait')).toBeVisible();
+  await settled(page);
+  const pick = page.locator('[data-act="pick"]').nth(1);
+  const id = (await pick.getAttribute('data-id'))!;
+  const at = await center(page, '[data-act="pick"]', 1);
+  await pick.click();
+  // Half way there: saved, but neither counted nor followed by new cards.
+  expect(await drafted(page)).toBe(1);
+  expect(await visibility(page, '.offer')).toBe('hidden');
+  await expect(page.locator('h1')).toHaveText('Pick 1 of 30');
+  await expect(page.locator('.deck .count')).toHaveText('0/30');
+  expect((await page.locator('.curve em').allTextContents()).join('')).toBe('');
+  await expect(page.locator('.deck .count')).toHaveText('1/30');
+  expect((await page.locator('.curve em').allTextContents()).join('')).toBe('1');
+  expect(await visibility(page, `.deck li[data-card="${id}"]`)).toBe('visible');
+  await expect(page.locator('h1')).toHaveText('Pick 2 of 30');
+  expect(await visibility(page, '.offer')).toBe('visible');
+  await settled(page);
+
+  await pick.click();
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('h1')).toHaveText('Pick 3 of 30', { timeout: 400 });
+  await page.waitForTimeout(300);
+  expect(await drafted(page)).toBe(2);
+  await pick.click(); // and the next click counts again
+  await expect(page.locator('.deck .count')).toHaveText('3/30');
+});
+
+test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', async ({ page }) => {
+  await page.evaluate(() => {
+    const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
+    click('new-run');
+    click('class');
+    for (let i = 0; i < 28; i++) click('pick');
+  });
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Pick 29 of 30');
+  await expect(page.locator('.deck .count')).toHaveText('28/30');
+  await page.locator('[data-act="pick"]').first().click();
+  await expect(page.locator('h1')).toHaveText('Pick 30 of 30');
+  await page.locator('[data-act="pick"]').first().click();
+  expect(await visibility(page, '[data-act="fight"]')).toBe('hidden');
+  await expect(page.locator('[data-act="fight"]')).toBeVisible();
+  await expect(page.locator('.deck .count')).toHaveText('30/30');
+  await settled(page);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('with reduced motion drafting only fades', async ({ page }) => {
+  await hurry(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => {
+    const seen = window as unknown as { flew: number };
+    seen.flew = 0;
+    new MutationObserver((all) => { seen.flew += all.flatMap((m) => [...m.addedNodes]).length; }).observe(document.getElementById('fx')!, { childList: true });
+  });
+  await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="class"]').first().click();
+  for (let i = 1; i <= 30; i++) {
+    await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
+    await page.locator('[data-act="pick"]').first().click();
+  }
+  await expect(page.locator('[data-act="fight"]')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { flew: number }).flew)).toBe(0);
 });
 
 test('a match opens with both heroes and deals the hand, and a tap skips to it', async ({ page }) => {

@@ -9,10 +9,11 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import {
-  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, mend, pop, rise, seize,
+  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, GOLD, mend, pop, puff, rise, seize,
   settleMark, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, splits } from './looks';
+import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { arriveInLight, banner, callDown, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
@@ -120,6 +121,7 @@ function draw(): void {
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
+  hold?.();
   v.game?.players[ME].hand.forEach((card) => preloadArt(card.cardId));
   hideArriving();
   if (before) slide(before);
@@ -624,6 +626,181 @@ function clearTable(): void {
   fx.classList.remove('front');
 }
 
+// ---- drafting. The run is saved before anything moves, and the new screen is already there but hidden, so a reload or a
+// quick click never loses a pick. `hold` hides what has not arrived yet, on every redraw.
+let hold: (() => void) | null = null;
+let drafting = 0;
+let turn = 0;
+const all = (selector: string) => [...app.querySelectorAll<HTMLElement>(selector)];
+const one = (selector: string) => app.querySelector<HTMLElement>(selector);
+const hide = (selector: string) => all(selector).forEach((el) => { el.style.visibility = 'hidden'; });
+const shownAt = (el: HTMLElement): Shown => ({ html: inert(el.outerHTML), at: spotOf(el)!, ratio: el.offsetHeight / el.offsetWidth });
+
+// What is on the way arrives at once.
+function stopDraft(): void {
+  if (!drafting) return;
+  drafting = 0;
+  hold = null;
+  finishMotions();
+  fx.replaceChildren();
+}
+
+function animateDraft(name: string, arg: string): (() => void) | null {
+  if (name === 'new-run') {
+    const fan = all('.fan .face').map((el) => ({ ...shownAt(el), at: { ...spotOf(el)!, turn: spotOf(el.parentElement)!.turn } }));
+    const words = fan.length && !tempo.calm ? all('.start h1, .start .btn').map(wordsOf) : [];
+    return () => void moveDraft((live) => { words.forEach((w) => void fadeOut(w)); return enterArena(fan, live); });
+  }
+  if (name === 'class') {
+    const heroes = all('.hero-pick').map((el) => ({ ...shownAt(el), cls: el.dataset.arg, portrait: el.querySelector('.portrait')!.outerHTML, face: spotOf(el.querySelector('.portrait'))! }));
+    return () => void moveDraft((live) => chooseHero(heroes, heroes.findIndex((h) => h.cls === arg), live));
+  }
+  if (name === 'pick') {
+    const cards = all('.draft .face').map(shownAt);
+    const rows = new Map(all('.deck li').map((el) => [el.dataset.card!, el.getBoundingClientRect().top + el.parentElement!.scrollTop]));
+    const bars = all('.curve i').map((el) => el.offsetHeight);
+    return () => void moveDraft((live) => addCard(cards, Number(arg), rows, bars, live));
+  }
+  return null;
+}
+
+async function moveDraft(parts: (live: () => boolean) => Promise<void>): Promise<void> {
+  const mine = drafting = ++turn;
+  tempo.rushing = false;
+  tempo.pace = MY_SPEEDS[v.settings.mySpeed];
+  await parts(() => drafting === mine);
+  if (drafting !== mine) return;
+  drafting = 0;
+  tempo.rushing = false;
+}
+
+// Shows what was held back and gives a keyboard player their place again.
+function arriveDraft(focus = ''): void {
+  hold = null;
+  tempo.rushing = false;
+  draw();
+  if (v.menu || (document.activeElement && document.activeElement !== document.body)) return;
+  if (focus) one(focus)?.focus({ preventScroll: true });
+  else if (keyboard) keepFocus();
+}
+
+async function enterArena(fan: Shown[], live: () => boolean): Promise<void> {
+  if (fan.length && !tempo.calm) {
+    (hold = () => hide('.screen > *'))();
+    await closeFan(fan);
+    if (!live()) return;
+  }
+  arriveDraft();
+  if (tempo.calm) fadeIn(() => one('.screen'));
+  else riseIn(all('.hero-pick'));
+}
+
+const deckHero = () => one('.deck .portrait');
+async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], chosen: number, live: () => boolean): Promise<void> {
+  const { portrait: face, face: from } = heroes[chosen];
+  const offer = () => all('.pick').forEach((el) => appear(el.dataset.id!, el));
+  if (tempo.calm) { fadeIn(() => one('.screen')); offer(); return; }
+  (hold = () => hide('.screen > *'))();
+  heroes.forEach((h, i) => { if (i !== chosen) void sink(h, 0, 260); });
+  await swellHero(face, from);
+  if (!live()) return;
+  hold = () => { hide('.offer'); deckHero()!.style.visibility = 'hidden'; };
+  draw();
+  move(one('.deck'), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], 260);
+  move(one('h1'), [{ opacity: 0 }, { opacity: 1 }], 240);
+  // The deck slides in from the side, so the portrait aims at where it will be.
+  const goal = spotOf(deckHero())!;
+  const slid = one('.deck')!.getBoundingClientRect().left - one('.deck')!.offsetLeft;
+  const landed = sendHero(face, from, () => ({ ...goal, x: goal.x - slid }), 400, true);
+  await run(230, () => undefined);
+  if (!live()) return;
+  // Shown without a redraw, which could swallow a click on them.
+  hold = () => { deckHero()!.style.visibility = 'hidden'; };
+  one('.offer')!.style.visibility = '';
+  offer();
+  if (keyboard) keepFocus();
+  await landed;
+  if (!live()) return;
+  hold = null;
+  deckHero()!.style.visibility = '';
+}
+
+const deckRow = (id: string) => one(`.deck li[data-card="${id}"]`);
+// Where a picked card goes: its line in the list, or the deck's heading or the screen's edge if that is out of sight.
+function deckSpot(id: string): Spot | null {
+  const spots = [deckRow(id), one('.deck h2')].map(spotOf);
+  const at = spots.find((s) => s && s.y < innerHeight) ?? spots[1];
+  return at && { x: at.x - at.w * 0.3, y: Math.min(at.y, innerHeight - 12), w: 34 };
+}
+
+async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>, bars: number[], live: () => boolean): Promise<void> {
+  const { deck } = v.run!;
+  const id = deck[deck.length - 1];
+  const copies = deck.filter((c) => c === id).length;
+  const last = v.run!.phase !== 'DRAFT';
+  const row = () => deckRow(id);
+  const holdOffer = () => {
+    hide(last ? '.record > *' : '.offer');
+    if (!last) one('h1')!.textContent = `Pick ${deck.length} of 30`;
+  };
+  hold = () => {
+    holdOffer();
+    one('.deck .count')!.textContent = `${deck.length - 1}/30`;
+    if (copies === 1) row()!.style.visibility = 'hidden';
+    else row()!.querySelector('em')!.textContent = copies > 2 ? `×${copies - 1}` : '';
+    all('.curve i').forEach((el, i) => { el.style.height = `${bars[i]}px`; });
+    const total = all('.curve em')[Math.min(7, cardDef(id).cost)];
+    total.textContent = Number(total.textContent) > 1 ? String(Number(total.textContent) - 1) : '';
+  };
+  hold();
+  const list = one('.deck ul')!;
+  const [line, frame] = [row()!.getBoundingClientRect(), list.getBoundingClientRect()];
+  if (line.top < frame.top || line.bottom > frame.bottom) list.scrollTop += line.top - frame.top - frame.height / 2;
+  for (const el of all('.deck li')) {
+    const was = rows.get(el.dataset.card!);
+    const by = was === undefined ? 0 : was - el.getBoundingClientRect().top - list.scrollTop;
+    if (Math.abs(by) > 1) move(el, [{ transform: `translateY(${by}px)` }, { transform: 'none' }], 200);
+  }
+  const { html, at } = cards[chosen];
+  if (!tempo.calm) {
+    cards.forEach((c, i) => { if (i !== chosen) void sink(c, i < chosen ? -7 : 7, 190); });
+    await takeCard(html, id, at, () => deckSpot(id));
+    if (!live()) return;
+  }
+  hold = holdOffer;
+  draw();
+  if (tempo.calm) fadeIn(row);
+  else {
+    const seen = spotOf(row());
+    lightRow(seen && seen.y < innerHeight ? row : () => one('.deck h2'), id, deckSpot(id));
+    tick(() => one('.deck .count'));
+    if (copies > 1) pop(() => row()?.querySelector('em'));
+    all('.curve i').forEach((el, i) => {
+      if (el.offsetHeight && el.offsetHeight !== bars[i]) move(el, [{ transform: `scaleY(${bars[i] / el.offsetHeight})` }, { transform: 'scaleY(1.12)', offset: 0.7 }, { transform: 'none' }], 260);
+    });
+  }
+  await pause(tempo.calm ? 200 : 110);
+  if (!live()) return;
+  if (last) { await finishDeck(live); return; }
+  arriveDraft(`.pick[data-arg="${chosen}"]`);
+  all('.pick').forEach((el) => appear(el.dataset.id!, el));
+}
+
+async function finishDeck(live: () => boolean): Promise<void> {
+  const big = () => one('.record .portrait');
+  if (!tempo.calm) {
+    puff(spotOf(deckHero())!, 24, GOLD);
+    await shine(one('.deck')!);
+    if (!live()) return;
+    await sendHero(deckHero()!.outerHTML, spotOf(deckHero())!, () => spotOf(big()), 440);
+    if (!live()) return;
+  }
+  const hurried = tempo.rushing;
+  arriveDraft();
+  if (tempo.calm) fadeIn(() => one('.record'));
+  else if (!hurried) presentHero(big()!, all('.record > *').slice(1));
+}
+
 const faceSpot = (iid: number) => spotOf(keyEl(`o:${iid}`)?.querySelector('.face'));
 const heroSpot = (who: number) => spotOf(keyEl(`h:${who}`)?.querySelector('.portrait'));
 
@@ -891,6 +1068,8 @@ function click(name: string, arg: string): void {
   v.peek = null;
   if (clickPage(name, arg)) return;
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
+  const animate = animateDraft(name, arg);
+  if (['new-run', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
   if (name === 'new-run') v.run = newRun(crypto.randomUUID());
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
@@ -908,6 +1087,7 @@ function click(name: string, arg: string): void {
   else { matchClick(name, arg); return; }
   save();
   draw();
+  animate?.();
   if (name === 'fight') openMatch();
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }
@@ -940,10 +1120,12 @@ addEventListener('pointerup', (e) => {
 
 let holdTimer = 0;
 let held = false;
+let skipped = false; // a tap that hurried a card along must not also pick the card that appears under it
 
 app.addEventListener('click', (e) => {
   if (counted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
+  if (skipped && e.detail > 0) { skipped = false; return; }
   if (v.sel && e.detail > 0) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
   if (el?.dataset.act === 'card' && e.detail > 0) readCard(Number(el.dataset.arg));
@@ -1135,6 +1317,14 @@ app.addEventListener('focusin', (e) => {
 });
 // Tapping an empty part of the table skips what is playing: all of your own action, or the opponent's current step.
 app.addEventListener('pointerdown', (e) => {
+  skipped = false;
+  if (drafting) {
+    const button = (e.target as Element).closest('button');
+    if (button?.closest('.menu-button, .menu')) return;
+    skipped = !button;
+    skip();
+    return;
+  }
   if (scene) { if (!(e.target as Element).closest('.menu-button, .menu')) skip(); return; }
   if (!v.busy || v.game?.phase !== 'PLAY' || (e.target as Element).closest('button, [data-card]') || !(e.target as Element).closest('.table')) return;
   if (v.game.active === ME) skip();
@@ -1144,6 +1334,7 @@ app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); 
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && v.menu) { toggleMenu(); return; }
+  if (drafting && !v.menu && !e.repeat && !document.activeElement?.closest('button') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); skip(); return; }
   if (scene && !v.menu && ['Escape', 'Enter', ' '].includes(e.key)) skip();
   if (e.key !== 'Escape' || !v.game) return;
   if (v.dragging) { cancelDrag(); return; }
