@@ -97,6 +97,25 @@ export function watchArt(root: HTMLElement): void {
   }, true);
 }
 
-// Laid over a frozen minion, and around one with Divine Shield.
-export const ICE = '<span class="ice" aria-hidden="true"><svg viewBox="0 0 100 118" preserveAspectRatio="none"><path d="M50 2 58 12 70 5 74 17 88 17 87 32 98 42 91 55 99 70 89 80 90 96 76 97 70 112 58 107 48 117 38 107 25 111 22 98 9 95 11 80 1 70 9 57 2 43 12 33 11 18 25 17 31 6 42 12z" fill="#9adcff" fill-opacity=".3" stroke="#eafaff" stroke-width="2"/><path d="M50 2 44 30 58 12M98 42 72 48 91 55M48 117 54 88 38 107M2 43 28 52 9 57M88 17 68 32M22 98 34 80M90 96 70 78M25 17 34 34" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" fill="none"/><path d="M50 2 44 30 34 34 25 17zM98 42 72 48 68 32 88 17zM48 117 54 88 70 78 90 96 76 97z" fill="#fff" fill-opacity=".2"/></svg></span>';
+// Lean icicles around the edge of a frozen minion or hero, each with a lit and a shaded side. The picture stays clear.
+// `bottom` says how square the lower half of the outline is, from 2 for an oval.
+function ice(height: number, bottom: number): string {
+  const n = 34;
+  const at = (turn: number, r: number) => {
+    const [x, y] = [Math.cos(turn * 2 * Math.PI), Math.sin(turn * 2 * Math.PI)];
+    const flat = y > 0 ? bottom : 2;
+    const edge = r * 50 / (Math.abs(x) ** flat + Math.abs(y) ** flat) ** (1 / flat);
+    return `${(50 + x * edge).toFixed(1)} ${((50 + y * edge) * height / 100).toFixed(1)}`;
+  };
+  const icicles = Array.from({ length: n }, (_, i) => {
+    const turn = (i + 0.2 * ((i * 7) % 3)) / n;
+    const long = [0.21, 0.09, 0.15, 0.07, 0.18, 0.11][(i * 5 + (i >> 2)) % 6];
+    const wide = (0.24 + long) / n;
+    const [start, left, right, end] = [at(turn, 0.92 - long * 0.35), at(turn - wide, 0.98), at(turn + wide, 0.98), at(turn + 0.1 / n, 1 + long)];
+    return `<path d="M${start}L${left}L${end}z" fill="#fff"/><path d="M${start}L${right}L${end}z" fill="#7fcdfa"/>`;
+  }).join('');
+  return `<span class="ice" aria-hidden="true"><svg viewBox="0 0 100 ${height}" preserveAspectRatio="none">${icicles}</svg></span>`;
+}
+export const ICE = ice(118, 2);
+export const HERO_ICE = ice(100, 7);
 export const BUBBLE = '<span class="bubble" aria-hidden="true"></span>';

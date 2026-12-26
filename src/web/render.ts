@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -194,7 +194,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
     <div class="side left">${mine ? '' : pile('fan', p, pl.hand.length)}${weapon}</div>
     <button class="hero ${targeted ? 'targetable' : ''} ${canAttack && !v.sel ? 'ready' : ''} ${selected ? 'selected' : ''} ${pl.heroFrozen ? 'frozen' : ''}"
       data-key="h:${p}" data-act="${targeted ? 'target' : mine ? 'attacker' : 'none'}" data-arg="h:${p}" aria-label="${mine ? 'Your hero' : 'Enemy hero'}, ${pl.hp} health">
-      ${portrait(pl.heroClass, pl.heroPowerId)}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
+      ${portrait(pl.heroClass, pl.heroPowerId)}${pl.heroFrozen ? HERO_ICE : ''}${atk > 0 ? `<b class="atk">${atk}</b>` : ''}${pl.armor ? `<b class="armor">${pl.armor}</b>` : ''}
       <b class="hp ${pl.hp < pl.maxHp ? 'hurt' : ''}">${pl.hp}</b><span class="secrets">${secrets}</span></button>
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
       data-key="p:${p}" data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}

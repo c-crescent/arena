@@ -41,6 +41,9 @@ Notable changes to Classic Arena, newest first. The format follows
   still higher than the card's. Weapons follow the same rule.
 - New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.
   Portraits are cut from full art, so they stay sharp at their new size.
+- Frozen minions and heroes grow sharp icicles around their edge, which slam into place and burst off when they thaw.
+  The picture is no longer tinted.
+- Taunt is a steel shield behind the minion's oval instead of a square frame around its picture.
 - Deadly Poison coats the weapon and Upgrade! hammers it.
 - The losing hero breaks apart before the result, which rises over the table and adds the match to your record.
 - Both decks are stacks of card backs at the far right that get thinner. The enemy hand is a fan with its count.

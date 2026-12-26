@@ -106,15 +106,19 @@ li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } 
 :is(.minion, .hero, .weapon) b.up { color: #6dff57; background: #12380e; box-shadow: 0 0 0 1.5px #4fd83c; }
 :is(.minion, .hero, .weapon) b.hurt { color: #ff7565; background: #3d0805; box-shadow: 0 0 0 1.5px #ff4a38; }
 .minion em { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); font-size: 11px; font-style: normal; background: #000b; padding: 0 6px; border-radius: 6px; z-index: 1; }
-.minion.taunt .oval { border: 6px solid #a9a9a9; border-radius: 22% 22% 48% 48%; }
-.ice, .bubble { position: absolute; inset: -6%; pointer-events: none; } .ice svg { display: block; width: 100%; height: 100%; } .bubble { border-radius: 50%; border: 2px solid #ffe88f; background: radial-gradient(ellipse at 32% 24%, #fffbe0cc 0 6%, #fff2a833 22%, #ffd84a26 55%, #ffcf3a80 100%); box-shadow: 0 0 14px #ffd95a99; }
+/* Taunt is a shield behind the oval, so ice and Divine Shield fit every minion alike. It takes the glow around the edge. */
+.minion.taunt::before { content: ''; position: absolute; inset: -5% -7% -6%; border-radius: 16% 16% 50% 50% / 12% 12% 44% 44%; border: 2px solid #c9ced3; background: linear-gradient(#9aa0a7, #555b62); box-shadow: 0 2px 6px #000a; }
+.ice, .bubble { position: absolute; inset: -6%; pointer-events: none; } .ice svg { display: block; width: 100%; height: 100%; overflow: visible; } .bubble { border-radius: 50%; border: 2px solid #ffe88f; background: radial-gradient(ellipse at 32% 24%, #fffbe0cc 0 6%, #fff2a833 22%, #ffd84a26 55%, #ffcf3a80 100%); box-shadow: 0 0 14px #ffd95a99; }
 .minion.stealth .oval img { opacity: .4; } .minion.stealth .oval { border-style: dashed; }
-.frozen .portrait::after { content: ''; position: absolute; inset: 0; background: #7fd0ff80; }
+.minion .ice, .hero .ice { inset: 0; filter: drop-shadow(0 0 3px #2f9df0); }
 .ready .oval, .ready .portrait, .power.ready { box-shadow: 0 0 0 3px var(--go), 0 0 14px var(--go); }
 .selected .oval, .selected .portrait, .power.selected { box-shadow: 0 0 0 4px #fff; }
 .targetable .oval, .targetable .portrait { box-shadow: 0 0 0 3px var(--aim), 0 0 16px var(--aim); }
 .targeting .targetable { cursor: crosshair; }
 .targetable.hovered .oval, .targetable.hovered .portrait { box-shadow: 0 0 0 5px #fff, 0 0 26px 8px var(--aim); filter: brightness(1.25); }
+.minion.taunt .oval { box-shadow: none !important; }
+.minion.taunt.ready::before { box-shadow: 0 0 0 3px var(--go), 0 0 14px var(--go); } .minion.taunt.selected::before { box-shadow: 0 0 0 4px #fff; }
+.minion.taunt.targetable::before { box-shadow: 0 0 0 3px var(--aim), 0 0 16px var(--aim); } .minion.taunt.targetable.hovered::before { box-shadow: 0 0 0 5px #fff, 0 0 26px 8px var(--aim); }
 .minion.placed { cursor: grab; } .minion.placed .oval { box-shadow: 0 0 0 4px #fff, 0 6px 16px #000a; }
 .hand-card.on-board { visibility: hidden; }
 .slot { width: clamp(18px, 3vw, 34px); min-width: 14px; height: var(--m); border: 2px dashed var(--go); border-radius: 10px; flex: 0 1 auto; } .board:has(.slot) { gap: 4px; }

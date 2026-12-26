@@ -293,6 +293,7 @@ function originOf(cause: Cause, shown: GameState): { cardId: string; look: Retur
   return { cardId, look: lookOf(cardId), from };
 }
 
+const iced = (g: GameState) => g.players.flatMap((pl, who) => [...(pl.heroFrozen ? [`h:${who}`] : []), ...pl.board.filter((m) => m.frozen).map((m) => `m:${m.iid}`)]);
 let missiles = 0;
 async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void, shown: GameState, after: GameState, slow: boolean): Promise<void> {
   const landing = lunging && beat.hits.some((h) => h.key === blow?.to) ? blow : null;
@@ -323,10 +324,10 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
     rest = Math.max(rest, 300);
   }
   const shields = new Map(harm.filter((h) => h.type === 'shield').map((h) => [h.key, placeOf(h.key)()]));
-  const frozen = new Set(shown.players.flatMap((pl) => pl.board).filter((m) => m.frozen).map((m) => m.iid));
+  const frozen = new Set(iced(shown));
   step();
   if (v.game !== shown) return;
-  for (const m of shown.players.flatMap((pl) => pl.board)) if (m.frozen && !frozen.has(m.iid)) growIce(() => keyEl(`m:${m.iid}`)?.querySelector<HTMLElement>('.ice'));
+  for (const key of iced(shown)) if (!frozen.has(key)) growIce(() => keyEl(key)?.querySelector<HTMLElement>('.ice'));
   if (landing) impact(keyEl(landing.to), landing);
   if (hero) void slash(spotOf(keyEl(landing!.to)) ?? landing!.at);
   const damaged = harm.filter((h) => h.type === 'damage');
@@ -369,7 +370,13 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
     return !at ? undefined : c.silenced ? closeRing(at) : c.raised && chosen(c.key) ? gather(at) : undefined;
   }));
   if (v.game !== shown) return;
+  const cold = [ME, FOE].filter((who) => shown.players[who].heroFrozen);
   apply();
+  for (const who of [ME, FOE]) {
+    const at = heroSpot(who);
+    if (after.players[who].heroFrozen && !cold.includes(who)) growIce(find(`h:${who}`, '.ice'));
+    else if (!after.players[who].heroFrozen && cold.includes(who) && at) breakIce(at, true);
+  }
   for (const w of armed) {
     if (cast !== 'VAN_CS2_074' && cast !== 'VAN_EX1_409') clang(keyEl(w.key));
     if (w.atk) pop(find(w.key, 'b.atk'));

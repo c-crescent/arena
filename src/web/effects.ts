@@ -1,5 +1,5 @@
 // Spells and effects, drawn on the same layer as the card movements.
-import { BUBBLE, ICE } from './art';
+import { BUBBLE, HERO_ICE, ICE } from './art';
 import type { Look } from './looks';
 import {
   actor, CARD, fly, inOut, layer, MINION, mix, part, present, quake, random, ripple, run, scatter, shatter, slash, slowing, spawn, spotOf, sustain, tempo,
@@ -371,11 +371,25 @@ export function burstBubble(at: Spot): void {
   void ripple(at, at.w * 2.4, 420);
   puff(at, 24, GOLD, { speed: 300, r: 3.5, pull: 160 });
 }
-export const growIce = (find: Find) => sustain(find, [{ clipPath: 'circle(0% at 50% 85%)', filter: 'brightness(2)' }, { clipPath: 'circle(110% at 50% 85%)', filter: 'none' }], 420);
-export function breakIce(at: Spot): void {
+// Ice slams shut around it, or bursts off it again.
+export function growIce(find: Find): void {
+  const at = spotOf(find());
+  if (!at || quiet()) return;
+  sustain(find, [
+    { scale: 1.7, opacity: 0, filter: 'brightness(2)' }, { scale: 0.9, opacity: 1, filter: 'brightness(2.4) drop-shadow(0 0 22px #9fe0ff)', offset: 0.38 },
+    { scale: 1.07, filter: 'brightness(1.5) drop-shadow(0 0 16px #55bdff)', offset: 0.62 }, { scale: 1, opacity: 1, filter: 'brightness(1) drop-shadow(0 0 3px #2f9df0)' },
+  ], 620);
+  void run(230, () => undefined).then(() => {
+    void glow(at, at.w * 2.3, COLORS.frost, 420);
+    void ripple(at, at.w * 2.2, 420);
+    puff(at, 26, COLORS.frost, { speed: 300, r: 3.5, pull: 240, from: at.w * 0.4 });
+  });
+}
+export function breakIce(at: Spot, hero = false): void {
   if (quiet()) return;
-  puff(at, 18, COLORS.frost, { speed: 200, r: 3, pull: 260 });
-  void shatter(shell(ICE), at, MINION, { f: 0.15, count: 9, colors: COLORS.frost, gray: 0 });
+  void glow(at, at.w * 1.8, COLORS.frost, 300);
+  puff(at, 30, COLORS.frost, { speed: 280, r: 4, pull: 320, from: at.w * 0.25 });
+  void shatter(hero ? `<div class="hero">${HERO_ICE}</div>` : shell(ICE), at, hero ? 1 : MINION, { f: 0.4, count: 13, colors: COLORS.frost, gray: 0 });
 }
 
 // Silence closes in, and what was added to the minion is stripped away.
