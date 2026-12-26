@@ -36,6 +36,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - Drafting moves too: heroes rise in, the one you choose flies to the top of your deck, and each picked card flies into
   its line in the deck list before the next three appear. Rare, epic and legendary cards bring their own light. The
   finished deck lights up and sends your hero forward.
+- The mana curve has a frame of its own in the deck list.
 - Attack and health on the board turn green above the card's own values, and health turns red once damaged, even if it is
   still higher than the card's. Weapons follow the same rule.
 - New faces: Elise, Sylvanas, Beatrix, Tyrande, Disidra, Nagmara and Annhylde join Jaina and Valeera as the nine heroes.

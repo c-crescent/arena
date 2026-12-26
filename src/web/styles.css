@@ -72,7 +72,7 @@ button.pick:hover { transform: translateY(-6px); }
 .deck li:hover { background: var(--panel2); }
 .deck li b { width: 1.3em; text-align: center; color: var(--mana); } .deck li span { flex: 1; } .deck li em { color: var(--gold); font-style: normal; }
 li.rarity-rare span { color: #8dbbff; } li.rarity-epic span { color: #d3a1ff; } li.rarity-legendary span { color: var(--legendary); }
-.curve { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; align-items: end; height: 88px; text-align: center; font-size: 12px; color: var(--muted); }
+.curve { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; align-items: end; flex: none; height: 95px; padding: 6px 8px 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: inset 0 2px 8px #0009; text-align: center; font-size: 12px; color: var(--muted); }
 .curve i { display: block; background: var(--mana); border-radius: 2px 2px 0 0; } .curve em { font-style: normal; color: var(--text); }
 
 .record { gap: 14px !important; } .score { font-size: 20px; color: var(--text) !important; }
