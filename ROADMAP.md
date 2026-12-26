@@ -9,8 +9,7 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
 - Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
   Today only its draft improves with your wins; it plays at full strength from the first match.
-- Tune how the AI mulligans and rates cards in the draft.
-- Try holding removal for bigger targets.
+- Tune how the AI rates cards in the draft.
 
 ## 0.5 to 0.7: card pools
 

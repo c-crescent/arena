@@ -154,6 +154,24 @@ For deeper stress, write a scratchpad script importing `playRandomGame`-style lo
 `src/engine/game` (see `test/sim.test.ts`). **Do not import test files from `tsx -e`** — the
 eval context is CJS and vitest refuses it; use a standalone `.ts` file run via `npx tsx`.
 
+## The AI (`src/ai/`)
+
+Each call picks one action. `imagine` deals ten possible worlds from what a player in that seat could know, `lethal`
+looks for a kill that wins in all of them, and otherwise `planner` searches whole turns in one world and scores the
+best plans across all of them, through the enemy's answer. `test/bot.test.ts` holds one or more tests per behaviour
+rule. A change to what the bot does should keep them passing.
+
+| File | Role |
+|---|---|
+| `planner.ts` | Turn search, minion placement, the enemy's answer, averaging over worlds. |
+| `lethal.ts` | Exhaustive kill search: sure lines and gambles. |
+| `imagine.ts` | Samples hidden cards, secrets, draw order and dice. Never reads them from the state. |
+| `evaluate.ts` | Position, hand, secret, danger, overextension and tempo scores. |
+| `mulligan.ts` | Opening hand. |
+| `knowledge.ts` | Card lists by role and what each class can plausibly do. New card pools need entries here. |
+
+`PlayerState.ruledOut` is kept by the engine: for each set secret, what it has been shown not to be.
+
 ## Tuning the AI
 
 | File | Role |
@@ -184,4 +202,7 @@ First cycle (win rate against the default at the time):
 | Hero power in the enemy reply | 49.3% ± 1.8 | deleted |
 | Twice as many plans checked against the enemy reply | 51.2% ± 1.5 | deleted |
 
-The slowest decision in 60 games took 27 ms in Node.
+That search took at most 27 ms per decision in Node.
+
+It was then rebuilt in one step around the behaviour rules, without per-part switches: 55.5% ± 1.9 against it over
+2,000 games, at 20 ms per decision on average, 151 ms at the 99th percentile and 629 ms at worst.

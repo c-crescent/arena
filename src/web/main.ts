@@ -1,4 +1,4 @@
-import { chooseMulligan } from '../ai/evaluate';
+import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';

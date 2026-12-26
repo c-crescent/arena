@@ -96,6 +96,8 @@ export interface PlayerState {
   hand: CardInstance[];
   board: Minion[];
   secrets: string[];
+  // For each set secret, the secrets it has been shown not to be: public knowledge an opponent can reason from.
+  ruledOut?: string[][];
   mana: number;
   maxMana: number;
   tempMana: number;

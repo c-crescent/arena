@@ -1,36 +1,42 @@
 import { apply, legalActions } from '../engine/game';
-import { nextRandom, shuffle } from '../engine/rng';
 import { cloneState } from '../engine/state';
+import { cardDef } from '../engine/data';
 import type { Action, GameState, PlayerId } from '../engine/types';
-import { evaluate, WIN } from './evaluate';
+import { basic, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
+import { imagine } from './imagine';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, HARD_REMOVAL } from './knowledge';
+import { findLethal } from './lethal';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
 
-// Hides what a player could not know: enemy secrets, upcoming draws and future random rolls.
-function imagine(state: GameState, rng: { rngState: number }): GameState {
-  const s = cloneState({ ...state, log: [] });
-  const me = s.players[s.active];
-  const foe = s.players[1 - s.active];
-  foe.secrets = [];
-  shuffle(rng, me.deck);
-  const unseen = shuffle(rng, [...foe.hand, ...foe.deck]);
-  foe.hand = unseen.slice(0, foe.hand.length);
-  foe.deck = unseen.slice(foe.hand.length);
-  s.rngState = Math.floor(nextRandom(rng) * 2 ** 32);
-  return s;
+const BEAM = 12;
+const MAX_DEPTH = 12;
+const WORLDS = 10;
+const PLANS = 16;
+const OPENINGS = 6;
+const REPLY_STEPS = 10;
+// A kill or a death seen in only some imagined worlds counts as this much, so a gamble is weighed and not chased.
+const DECIDED = 150;
+
+interface Plan { actions: Action[]; state: GameState; value: number; }
+
+// Minions go to the far right unless their place matters, when every place is tried.
+function placed(s: GameState, p: PlayerId, action: Action): Action[] {
+  if (action.type !== 'PLAY') return [action];
+  const me = s.players[p];
+  const card = me.hand.find((h) => h.iid === action.iid)!;
+  if (cardDef(card.cardId).type !== 'MINION' || !me.board.length) return [action];
+  const matters = ADJACENCY_AURAS.has(card.cardId) || ADJACENCY_BATTLECRIES.has(card.cardId) || me.board.some((m) => ADJACENCY_AURAS.has(m.cardId) && !m.silenced);
+  return matters ? Array.from({ length: me.board.length + 1 }, (_, position) => ({ ...action, position })) : [action];
 }
 
-interface Plan { first: Action; state: GameState; value: number; }
+const judge = (s: GameState, p: PlayerId, stance: Stance) => evaluate(s, p, stance) + tempo(s, p);
 
-const BEAM = 8;
-const MAX_DEPTH = 12;
-const REPLIES = 4;
-
-function expand(from: GameState, p: PlayerId, first?: Action): Plan[] {
-  return legalActions(from, p).filter((a) => a.type !== 'END_TURN').map((action) => {
-    const state = apply(from, action).state;
+function expand(from: Plan, p: PlayerId, stance: Stance): Plan[] {
+  return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN').flatMap((a) => placed(from.state, p, a)).map((action) => {
+    const state = apply(from.state, action).state;
     state.log = [];
-    return { first: first ?? action, state, value: evaluate(state, p) };
+    return { actions: [...from.actions, action], state, value: judge(state, p, stance) };
   });
 }
 
@@ -38,53 +44,129 @@ function expand(from: GameState, p: PlayerId, first?: Action): Plan[] {
 function positionKey(s: GameState): string {
   return s.players.map((pl) => [
     pl.hp, pl.armor, pl.mana, pl.heroPowerUsed, pl.heroAttacksThisTurn, pl.weapon?.durability, pl.hand.map((h) => h.cardId).sort(),
-    pl.board.map((m) => [m.cardId, m.attack, m.damage, m.attacksThisTurn, m.taunt, m.divineShield, m.frozen]).sort(),
+    pl.board.map((m) => [m.cardId, m.attack, m.damage, m.attacksThisTurn, m.taunt, m.divineShield, m.frozen]),
   ].join(':')).join('|');
 }
 
-function searchTurn(known: GameState, p: PlayerId): Plan[] {
+function searchTurn(start: Plan, p: PlayerId, stance: Stance): Plan[] {
   const found: Plan[] = [];
   const seen = new Set<string>();
-  let beam = expand(known, p);
+  let beam = expand(start, p, stance);
   for (let depth = 0; beam.length && depth < MAX_DEPTH; depth++) {
     beam = beam.sort((a, b) => b.value - a.value).filter(({ state }) => {
       const key = positionKey(state);
       return seen.size < seen.add(key).size;
     }).slice(0, BEAM);
     found.push(...beam);
-    if (beam[0]?.value === WIN) break;
-    beam = beam.flatMap((plan) => expand(plan.state, p, plan.first));
+    beam = beam.flatMap((plan) => expand(plan, p, stance));
   }
   return found;
 }
 
-// Ends the turn and lets the enemy board attack greedily, so plans that walk into a bad trade score badly.
-function afterReply(state: GameState, p: PlayerId): number {
-  let s = state.phase === 'PLAY' ? apply(state, { type: 'END_TURN', player: p }).state : state;
-  while (s.phase === 'PLAY') {
-    const foe = s.active;
-    let best: GameState | null = null;
-    let bestValue = evaluate(s, foe);
+// The enemy cards worth fearing: area damage, burn, removal, weapons and minions that act at once.
+function threatens(cardId: string): boolean {
+  const def = cardDef(cardId);
+  return AREA_DAMAGE.has(cardId) || HARD_REMOVAL.has(cardId) || cardId in BURN || def.type === 'WEAPON' || (def.mechanics ?? []).includes('CHARGE');
+}
+
+// The enemy's turn, played greedily with its board, hero power and whatever threats this world dealt it.
+export function reply(state: GameState): GameState {
+  let s = state;
+  const foe = s.active;
+  let value = basic(s, foe);
+  for (let step = 0; step < REPLY_STEPS && s.phase === 'PLAY'; step++) {
+    let next: GameState | null = null;
     for (const a of legalActions(s, foe)) {
-      if (a.type !== 'ATTACK') continue;
-      const next = apply(s, a).state;
-      const value = evaluate(next, foe);
-      if (value > bestValue) { best = next; bestValue = value; }
+      if (a.type === 'END_TURN') continue;
+      if (a.type === 'PLAY' && !threatens(s.players[foe].hand.find((h) => h.iid === a.iid)!.cardId)) continue;
+      const after = apply(s, a).state;
+      const worth = basic(after, foe);
+      if (worth > value) { next = after; value = worth; }
     }
-    if (!best) break;
-    s = best;
+    if (!next) break;
+    next.log = [];
+    s = next;
   }
-  return evaluate(s, p);
+  return s;
+}
+
+// How a plan fares on average across the worlds, through the enemy's answer.
+function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stance): number {
+  let total = 0;
+  for (const world of worlds) {
+    let s = world;
+    let burned = 0;
+    for (const a of actions) {
+      if (s.phase !== 'PLAY') break;
+      try {
+        const result = apply(s, a);
+        burned += result.events.filter((e) => e.type === 'burn' && e.player === p).length;
+        s = result.state;
+        s.log = [];
+      } catch { continue; }
+    }
+    let turn = tempo(s, p) - 5 * burned;
+    if (s.phase === 'PLAY') s = reply(apply(s, { type: 'END_TURN', player: p }).state);
+    if (s.phase === 'ENDED') turn = 0;
+    total += Math.max(-DECIDED, Math.min(DECIDED, evaluate(s, p, stance))) + turn;
+  }
+  return total / worlds.length;
+}
+
+// Against secrets, the same moves with the cheapest attacker and spell going first, to spring a trap on those.
+function probing(state: GameState, p: PlayerId, actions: Action[]): Action[] {
+  const me = state.players[p];
+  const price = (a: Action): number => {
+    if (a.type === 'ATTACK') return me.board.find((m) => m.iid === a.attacker)?.attack ?? 50;
+    if (a.type === 'PLAY') {
+      const card = me.hand.find((h) => h.iid === a.iid);
+      return card ? 100 + cardDef(card.cardId).cost : 200;
+    }
+    return 200;
+  };
+  return [...actions].sort((a, b) => price(a) - price(b));
+}
+
+function candidates(found: Plan[]): Action[][] {
+  const ranked = [...found].sort((a, b) => b.value - a.value);
+  const picked = ranked.slice(0, PLANS);
+  const openings = new Set(picked.map((plan) => JSON.stringify(plan.actions[0])));
+  for (const plan of ranked) {
+    if (picked.length >= PLANS + OPENINGS) break;
+    const first = JSON.stringify(plan.actions[0]);
+    if (!openings.has(first)) { openings.add(first); picked.push(plan); }
+  }
+  return picked.map((plan) => plan.actions);
 }
 
 export function createPolicy(_sw: Switches = {}): Policy {
   return (state, rng) => {
     const p = state.active;
-    const known = imagine(state, rng);
-    const stay: Plan = { first: { type: 'END_TURN', player: p }, state: known, value: evaluate(known, p) };
-    return [stay, ...searchTurn(known, p)].sort((a, b) => b.value - a.value).slice(0, REPLIES)
-      .map((plan) => ({ first: plan.first, value: afterReply(plan.state, p) }))
-      .reduce((best, plan) => (plan.value > best.value ? plan : best)).first;
+    const worlds = Array.from({ length: WORLDS }, () => imagine(state, rng));
+    const lethal = findLethal(worlds, p);
+    if (lethal.sure) return lethal.sure[0];
+    const stance = stanceOf(state, p);
+    const start: Plan = { actions: [], state: worlds[0], value: judge(worlds[0], p, stance) };
+    let plans = [...candidates(searchTurn(start, p, stance)), ...lethal.gambles, []];
+    if (state.players[1 - p].secrets.length) {
+      // Also plan as if no trap were there, so a full turn is on the table whichever secret this world guessed.
+      const open = cloneState(worlds[0]);
+      open.players[1 - p].secrets = [];
+      plans.push(...candidates(searchTurn({ ...start, state: open }, p, stance)));
+      plans = [...plans.map((actions) => probing(worlds[0], p, actions)), ...plans];
+    }
+    let chosen: Action[] = [];
+    let top = -WIN;
+    const scored = new Set<string>();
+    for (const actions of plans) {
+      const id = JSON.stringify(actions);
+      if (scored.has(id)) continue;
+      scored.add(id);
+      const value = score(worlds, actions, p, stance);
+      if (value > top) { top = value; chosen = actions; }
+    }
+    const first = chosen.find((a) => { try { apply(state, a); return true; } catch { return false; } });
+    return first ?? { type: 'END_TURN', player: p };
   };
 }
 
