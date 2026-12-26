@@ -8,7 +8,11 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ### Added
 - Sound effects for cards, coins, mana, attacks, spells, weapons, secrets, turns, results and more. A minion lands harder
-  the more it costs, and a poisonous kill sounds like a dropped flask. Volume and mute are behind the ? button.
+  the more it costs, and a poisonous kill sounds like a dropped flask. The volume is in the settings.
+
+### Changed
+- A gear in the bottom right corner of every screen opens the settings as a small popup. Conceding moved there from the log,
+  and the help has its own page behind How to play.
 
 ## [0.3.0] - 2026-12-26
 

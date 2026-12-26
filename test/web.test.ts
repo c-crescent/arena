@@ -188,11 +188,11 @@ describe('sounds', () => {
 
 describe('settings', () => {
   it('falls back to defaults for missing or damaged values', () => {
-    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', volume: 70, muted: false, seen: [] };
+    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', volume: 75, seen: [] };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
-    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', volume: 70, muted: false, seen: ['draft'] });
-    expect(parseSettings('{"scale":2,"volume":25,"muted":true}')).toMatchObject({ volume: 25, muted: true });
-    expect(parseSettings('{"volume":900,"muted":"no"}')).toMatchObject({ volume: 70, muted: false });
+    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', volume: 75, seen: ['draft'] });
+    expect(parseSettings('{"scale":2,"volume":0}').volume).toBe(0);
+    expect(parseSettings('{"volume":30}').volume).toBe(75);
     expect(parseSettings('{"scale":2,"mySpeed":"slow"}').mySpeed).toBe('normal');
   });
 

@@ -34,7 +34,7 @@ function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
 }
 
-const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: false, settings: loadSettings() };
+const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -1097,21 +1097,20 @@ function markSeen(tip: Tip): void {
   saveSettings();
 }
 
-function toggleMenu(): void {
-  v.menu = !v.menu;
+// The gear closes whatever is open.
+function openMenu(kind: string): void {
+  v.menu = kind === 'help' ? 'help' : kind === 'settings' && !v.menu ? 'settings' : '';
   draw();
-  if (!v.menu) resume?.();
+  if (v.menu) move(one('.menu-panel'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 140);
+  else resume?.();
 }
 
 // Buttons that change the page around the game, never the run itself.
 function clickPage(name: string, arg: string): boolean {
   if (name === 'log') toggleLog();
-  else if (name === 'menu') toggleMenu();
+  else if (name === 'menu') openMenu(arg);
   else {
-    if (name === 'mute') { v.settings.muted = !v.settings.muted; setVolume(v.settings.volume, v.settings.muted); }
-    else if (name === 'speed') v.settings.speed = arg as Speed;
-    else if (name === 'my-speed') v.settings.mySpeed = arg as Speed;
-    else if (name === 'tips-again') v.settings.seen = [];
+    if (name === 'tips-again') v.settings.seen = [];
     else if (name === 'tip') markSeen(arg as Tip);
     else return false;
     saveSettings();
@@ -1147,7 +1146,7 @@ function click(name: string, arg: string): void {
     clearTable();
     act({ type: 'MULLIGAN', player: ME, replace: v.mulligan });
     return;
-  } else if (name === 'concede') { if (!confirm('Concede this match? It counts as a loss.')) return; finish(FOE); }
+  } else if (name === 'concede') { if (!confirm('Concede this match? It counts as a loss.')) return; v.menu = ''; finish(FOE); resume?.(); }
   else if (name === 'finish') finish(v.game!.winner);
   else { matchClick(name, arg); return; }
   save();
@@ -1389,15 +1388,16 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 }
 app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); });
 
-app.addEventListener('input', (e) => {
-  const slider = e.target as HTMLInputElement;
-  if (!slider.matches('.volume input')) return;
-  Object.assign(v.settings, { volume: Number(slider.value), muted: false });
-  setVolume(v.settings.volume, false);
+app.addEventListener('change', (e) => {
+  const { dataset, value } = e.target as HTMLSelectElement;
+  if (dataset.setting === 'volume') setVolume(v.settings.volume = Number(value));
+  else if (dataset.setting === 'speed' || dataset.setting === 'mySpeed') v.settings[dataset.setting] = value as Speed;
+  else return;
+  saveSettings();
+  sound('select');
 });
-app.addEventListener('change', (e) => { if ((e.target as Element).matches('.volume input')) { saveSettings(); draw(); sound('select'); } });
 
-setVolume(v.settings.volume, v.settings.muted);
+setVolume(v.settings.volume);
 watchSound();
 watchArt(app);
 watchArt(preview);

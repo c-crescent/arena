@@ -30,7 +30,7 @@ ul:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .screen { min-height: 100vh; max-width: 1240px; margin: auto; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
 .screen p { color: var(--muted); max-width: 52ch; }
 .with-deck { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; }
-@media (min-width: 861px) and (max-width: 1340px) { .with-deck { padding-right: 56px; } } /* beside the ? button */
+@media (min-width: 861px) and (max-width: 1340px) { .with-deck { padding-right: 56px; } } /* beside the settings button */
 .with-deck > section { display: flex; flex-direction: column; align-items: center; gap: 24px; }
 .offer { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
 .offer.cards { gap: 14px; }
@@ -200,15 +200,17 @@ button.pick:hover { transform: translateY(-6px); }
 .ghost { position: absolute; transform: translate(-50%, -50%); opacity: .8; filter: drop-shadow(0 6px 10px #000); }
 .log-open .reveal { left: calc(var(--log) + 4px); }
 .page { position: relative; }
-.menu-button { position: absolute; z-index: 7; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-weight: bold; }
-.match + .menu-button { right: auto; left: 8px; }
-.menu { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 12px; background: #0b0805e0; }
-.menu-panel { width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; padding: 0 24px 20px; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; font-size: 15px; }
+.menu-button { position: fixed; z-index: 27; bottom: 8px; right: 8px; width: 40px; height: 40px; padding: 7px; border-radius: 50%; color: var(--gold); } .menu-button svg { display: block; width: 100%; height: 100%; }
+.backdrop { position: fixed; inset: 0; z-index: 25; background: #0b080599; } .help { background: #0b0805e0; }
+.menu { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 12px; pointer-events: none; } .popup { place-items: end; padding: 8px 8px 56px; }
+.menu-panel { width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; padding: 0 24px 20px; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; font-size: 15px; pointer-events: auto; }
+.popup .menu-panel { max-width: 340px; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 34px #000c; } .popup header { padding: 12px 0 2px; } .popup h1 { line-height: 0; } .popup h1 svg { width: 26px; height: 26px; } .popup hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); } .popup .note { margin-right: auto; font-size: 14px; }
+.popup label { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .popup select { flex: 0 0 130px; } .popup select, .popup > * > .btn { min-height: 42px; padding: 6px 12px; font: inherit; }
+.popup select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); cursor: pointer; } .popup select:hover { border-color: var(--gold); }
+.danger { border-color: #a5452f; color: #ffab97; }
 .menu-panel header { position: sticky; top: 0; z-index: 1; padding: 16px 0 10px; background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 12px; } .menu-panel h1 { font-size: 24px; }
 .menu-panel section { margin: 16px 0; } .menu-panel ul { list-style: disc; padding-left: 20px; } .menu-panel li { margin-top: 4px; } .menu-panel .note { color: var(--muted); }
-.speeds { display: flex; gap: 8px; margin-top: 8px; } .speeds .btn { flex: 1; padding-block: 9px; } .speeds [aria-pressed="true"] { background: var(--gold); color: #241804; font-weight: bold; }
 
-.volume { align-items: center; gap: 14px; } .volume .btn { flex: 0 0 96px; } .volume input { flex: 1; min-width: 0; height: 36px; accent-color: var(--gold); cursor: pointer; }
 .btn:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
 .tip { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 560px; padding: 14px 20px; text-align: center; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; font-size: 15px; line-height: 1.35; }
 .tip p { color: var(--text); max-width: none; } .tip .btn { margin-top: 4px; }
@@ -289,6 +291,7 @@ button.pick:hover { transform: translateY(-6px); }
   .mulligan { flex-wrap: nowrap; } .mulligan .pick { --w: min(16vw, (100dvh - 170px) * .72); }
   .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 34px; }
   .done { --rest: 118px; } .done h1 { font-size: clamp(26px, 4.4vw, 38px); line-height: 1; } .done .score { font-size: 16px; } .pips i { width: 15px; height: 15px; }
+  .popup .menu-panel { gap: 5px; padding-bottom: 10px; } .popup header { padding: 7px 0 0; } .popup select, .popup > * > .btn { min-height: 36px; padding-block: 4px; }
   .result { gap: 6px; --p: 74px; } .result .btn { padding-block: 7px; }
 }
 /* Upright phones are not supported. The size is also in main.ts, which holds the match still meanwhile. */

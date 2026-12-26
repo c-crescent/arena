@@ -23,8 +23,8 @@ let gain = 1;
 const buffers = new Map<Sound, Promise<AudioBuffer | null>>();
 const last = new Map<Sound, number>();
 
-export function setVolume(volume: number, muted: boolean): void {
-  gain = muted ? 0 : (volume / 100) ** 2 * 1.6;
+export function setVolume(volume: number): void {
+  gain = (volume / 100) ** 2 * 1.4;
   if (master) master.gain.value = gain;
 }
 

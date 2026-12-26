@@ -6,7 +6,7 @@ import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
-import { menuHtml, tipHtml } from './help';
+import { GEAR, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
@@ -24,7 +24,7 @@ export interface View {
   busy: boolean;
   next: GameState | null; // the match once everything that is still playing out is over
   waiting: number[]; // cards already played whose turn to move has not come
-  menu: boolean;
+  menu: '' | 'settings' | 'help';
   settings: Settings;
 }
 
@@ -98,7 +98,7 @@ function startScreen(): string {
   const fan = ['VAN_EX1_561', 'VAN_EX1_298', 'VAN_EX1_572'].map((id) => `<div>${cardFace(id)}</div>`).join('');
   return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><h1>Classic Arena</h1>
     <p>Draft 30 cards from the June 2014 card pool, then fight until you reach 12 wins or 3 losses.</p>
-    ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'open')}</main>`;
+    ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'help')}</main>`;
 }
 
 function classScreen(run: RunState, tip: string): string {
@@ -323,8 +323,7 @@ function revealHtml({ cardId, label }: NonNullable<View['reveal']>): string {
 
 function logPanel(v: View): string {
   return `<aside class="log-panel" aria-label="Match log"><header><h2>Match log</h2>${button('log', 'Close', 'small')}</header>
-    <ol class="log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol>
-    ${button('concede', 'Concede match', 'quiet')}</aside>`;
+    <ol class="log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol></aside>`;
 }
 
 function matchScreen(v: View): string {
@@ -370,6 +369,6 @@ function tip(v: View): string {
 }
 
 export function render(v: View): string {
-  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}
-    <button class="btn menu-button" data-act="menu" data-arg="open" aria-label="Help and settings">?</button></div>${v.menu ? menuHtml(v.settings, v.game?.phase === 'PLAY') : ''}`;
+  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED') : ''}
+    <button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`;
 }

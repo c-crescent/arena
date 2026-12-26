@@ -1,4 +1,4 @@
-import { SPEEDS, type Settings, type Tip } from './settings';
+import { SPEEDS, VOLUMES, type Settings, type Tip } from './settings';
 
 const touch = (onTouch: string, onMouse: string) => `<span class="on-touch">${onTouch}</span><span class="on-mouse">${onMouse}</span>`;
 
@@ -30,21 +30,28 @@ export function tipHtml(tip: Tip): string {
     <button class="btn small primary" data-act="tip" data-arg="${tip}">Got it</button></aside>`;
 }
 
-function speedChoice(title: string, act: string, names: string[], chosen: string): string {
-  return `<section><h2 id="${act}-label">${title}</h2><div class="speeds" role="group" aria-labelledby="${act}-label">${names.map((s) =>
-    `<button class="btn small" data-act="${act}" data-arg="${s}" aria-pressed="${s === chosen}">${s[0].toUpperCase()}${s.slice(1)}</button>`).join('')}</div></section>`;
+function choice(title: string, setting: string, options: [string | number, string][], chosen: string | number): string {
+  return `<label><span>${title}</span><select data-setting="${setting}">${options.map(([value, name]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
 }
+const PACES = Object.keys(SPEEDS).map((s): [string, string] => [s, s[0].toUpperCase() + s.slice(1)]);
 
-const soundChoice = ({ volume, muted }: Settings) => `<section><h2>Sound</h2><div class="speeds volume">
-    <input type="range" min="0" max="100" step="5" value="${volume}" aria-label="Volume"><button class="btn small" data-act="mute" data-arg="" aria-pressed="${muted}">${muted ? 'Muted' : 'Mute'}</button></div></section>`;
+export const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><circle cx="12" cy="12" r="8.4" stroke-width="3.4" stroke-dasharray="3.5 3.097"/></svg>';
+
+const panel = (kind: string, title: string, body: string, note = '') => `<div class="backdrop" data-act="menu" data-arg="close"></div>
+  <div class="menu ${kind}" role="dialog" aria-modal="true" aria-label="${title}"><div class="menu-panel">
+    <header><h1>${kind === 'popup' ? `${GEAR}<span class="sr-only">${title}</span>` : title}</h1><span class="note">${note}</span><button class="btn small" data-act="menu" data-arg="close">Close</button></header>${body}</div></div>`;
 
 export function menuHtml(settings: Settings, inMatch: boolean): string {
-  return `<div class="menu" role="dialog" aria-modal="true" aria-label="Help and settings"><div class="menu-panel">
-    <header><h1>Help and settings</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
-    ${inMatch ? '<p class="note">The match is paused.</p>' : ''}
-    ${speedChoice('Your animation speed', 'my-speed', Object.keys(SPEEDS), settings.mySpeed)}
-    ${speedChoice('Opponent speed', 'speed', Object.keys(SPEEDS), settings.speed)}
-    ${soundChoice(settings)}
+  return panel('popup', 'Settings', `
+    ${inMatch ? '<button class="btn danger" data-act="concede" data-arg="">Concede match</button><hr>' : ''}
+    ${choice('Your animation speed', 'mySpeed', PACES, settings.mySpeed)}
+    ${choice('Opponent speed', 'speed', PACES, settings.speed)}
+    ${choice('Sound', 'volume', VOLUMES.map((n) => [n, String(n)]), settings.volume)}
+    <button class="btn" data-act="menu" data-arg="help">How to play</button>`, inMatch ? 'The match is paused' : '');
+}
+
+export function helpHtml(settings: Settings): string {
+  return panel('help', 'How to play', `
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>
@@ -58,7 +65,7 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     <section><h2>Your turn</h2><ul>
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>
-      <li>Log lists everything that has happened. Conceding is in there too.</li></ul></section>
-    <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>
-  </div></div>`;
+      <li>Log lists everything that has happened.</li>
+      <li>The gear in the bottom right corner has the speeds, the sound and a way to concede.</li></ul></section>
+    <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>`);
 }

@@ -235,7 +235,6 @@ test('the log opens on the left, stays open while playing, and closes', async ({
   await expect(panel).toBeVisible();
   await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
   expect((await panel.boundingBox())!.width).toBeLessThan(page.viewportSize()!.width * 0.7);
-  await expect(panel.locator('[data-act="concede"]')).toBeInViewport();
   await page.locator('.end-turn').click();
   await expect(panel).toContainText("Opponent's turn");
   await panel.locator('[data-act="log"]').click();
@@ -597,10 +596,11 @@ test('conceding drops the plays that are still waiting', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI, YETI], 1, 10);
   page.on('dialog', (d) => void d.accept());
-  await page.locator('.log-toggle').click();
   const board = await center(page, '.field');
   await drag(page, await center(page, '.hand-card'), board);
   await drag(page, await cardSpot(page, 9001), board);
+  await page.locator('.menu-button').click();
+  await expect(page.locator('[data-act="concede"]')).toBeInViewport({ ratio: 1 });
   await page.locator('[data-act="concede"]').click();
   await expect(page.locator('.match')).toHaveCount(0);
   await expect(page.locator('#fx > *')).toHaveCount(0);
@@ -656,18 +656,33 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
   await expect(tip).toHaveCount(0);
 });
 
-test('help opens everywhere, fits the screen and closes', async ({ page }) => {
+test('settings open from the bottom right everywhere, fit the screen and close', async ({ page }) => {
   const menu = page.locator('.menu-panel');
   const check = async () => {
     await page.locator('.menu-button').click();
     await expect(menu).toContainText('Opponent speed');
+    await settled(page);
     const b = (await menu.boundingBox())!;
     expect(b.y).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1); // all of it shows at once
+    const gear = (await page.locator('.menu-button').boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    expect([width - gear.x - gear.width, height - gear.y - gear.height]).toEqual([8, 8]);
+    expect(b.y + b.height).toBeLessThanOrEqual(gear.y);
+    await page.locator('.menu [data-arg="help"]').click();
+    await expect(menu).toContainText('Playing cards');
+    expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await menu.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-    await expect(page.locator('.menu [data-act="menu"]')).toBeInViewport({ ratio: 1 });
-    await page.locator('.menu [data-act="menu"]').click();
+    await expect(page.locator('.menu [data-arg="close"]')).toBeInViewport({ ratio: 1 });
+    await page.locator('.menu [data-arg="close"]').click();
+    await expect(menu).toHaveCount(0);
+    await page.locator('.menu-button').click(); // the gear closes what it opened, and so does a click beside it
+    await page.locator('.menu-button').click();
+    await expect(menu).toHaveCount(0);
+    await page.locator('.menu-button').click();
+    await page.mouse.click(20, height / 2);
     await expect(menu).toHaveCount(0);
   };
   await check();
@@ -691,7 +706,7 @@ test('the opponent waits while help is open', async ({ page }) => {
   await expect(page.locator('.menu-panel')).toContainText('paused');
   await page.waitForTimeout(2500);
   await expect(page.locator('.result')).toHaveCount(0);
-  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.menu [data-arg="close"]').click();
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
@@ -700,9 +715,8 @@ test('opponent speed is remembered and changes the pace', async ({ page }) => {
   const time = async (speed: string) => {
     await setUp(page, [YETI], 0, 10, LETHAL);
     await page.locator('.menu-button').click();
-    await page.locator(`[data-act="speed"][data-arg="${speed}"]`).click();
-    await expect(page.locator(`[data-act="speed"][data-arg="${speed}"]`)).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.menu [data-act="menu"]').click();
+    await page.getByLabel('Opponent speed').selectOption(speed);
+    await page.locator('.menu [data-arg="close"]').click();
     const start = Date.now();
     await page.locator('.end-turn').click();
     await expect(page.locator('.result')).toBeVisible({ timeout: 10_000 });
@@ -739,9 +753,9 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
     for (let i = 0; i < times; i++) document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
   }, { act, times });
   await check('start');
-  await press('menu');
+  await page.locator('.menu-button').click();
   await check('help');
-  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.menu [data-arg="close"]').click();
   await press('new-run');
   await check('hero choice');
   await press('class');
@@ -1077,11 +1091,16 @@ test('tapping the table does not hurry the opponent', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   const board = await center(page, '.board.mine');
+  await page.evaluate(() => { // timed in the page, as a busy machine can notice the card late
+    const shown: number[] = [];
+    Object.assign(window, { shown });
+    new MutationObserver(() => { if (Boolean(document.querySelector('.reveal')) !== (shown.length % 2 === 1)) shown.push(performance.now()); }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.locator('.end-turn').click();
   await expect(page.locator('.reveal')).toBeVisible();
-  const start = Date.now();
   while (await page.locator('.reveal').count()) await page.mouse.click(board.x, board.y);
-  expect(Date.now() - start).toBeGreaterThan(700);
+  const [from, to] = await page.evaluate(() => (window as unknown as { shown: number[] }).shown);
+  expect(to - from).toBeGreaterThan(700);
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
@@ -1135,18 +1154,18 @@ test('a costly minion lands harder than a cheap one', async ({ page }) => {
 
 test('your own animation speed starts at normal, is remembered and changes only your actions', async ({ page }) => {
   await quickMatch(page);
-  const chosen = page.locator('[data-act="my-speed"][aria-pressed="true"]');
+  const chosen = page.getByLabel('Your animation speed');
   await page.locator('.menu-button').click();
-  await expect(chosen).toHaveText('Normal');
-  for (const act of ['speed', 'my-speed']) await expect(page.locator(`[data-act="${act}"]`)).toHaveText(['Normal', 'Fast', 'Very fast']);
-  await page.locator('.menu [data-act="menu"]').click();
+  await expect(chosen).toHaveValue('normal');
+  for (const name of ['Your animation speed', 'Opponent speed']) await expect(page.getByLabel(name).locator('option')).toHaveText(['Normal', 'Fast', 'Very fast']);
+  await expect(page.getByLabel('Sound').locator('option')).toHaveText(['0', '25', '50', '75', '100']);
+  await page.locator('.menu [data-arg="close"]').click();
   const time = async (speed: string) => {
     await setUp(page, [INTELLECT, YETI], 0);
     await page.locator('.menu-button').click();
-    await page.locator(`[data-act="my-speed"][data-arg="${speed}"]`).click();
-    await expect(chosen).toHaveAttribute('data-arg', speed);
-    await expect(page.locator('[data-act="speed"][aria-pressed="true"]')).toHaveText('Fast');
-    await page.locator('.menu [data-act="menu"]').click();
+    await chosen.selectOption(speed);
+    await expect(page.getByLabel('Opponent speed')).toHaveValue('fast');
+    await page.locator('.menu [data-arg="close"]').click();
     const card = await center(page, '.hand-card');
     const board = await center(page, '.board.mine');
     const start = Date.now();
@@ -1160,7 +1179,7 @@ test('your own animation speed starts at normal, is remembered and changes only 
   expect(slow).toBeGreaterThan(fastest + 600);
   await page.reload();
   await page.locator('.menu-button').click();
-  await expect(chosen).toHaveText('Very fast');
+  await expect(chosen).toHaveValue('very fast');
 });
 
 test('an attack shakes the board only when it hits hard, and the dead break apart', async ({ page }) => {
@@ -1242,7 +1261,7 @@ async function listen(page: Page): Promise<() => Promise<string[]>> {
   return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
 }
 
-test('a poisonous kill sounds like a dropped flask, and mute is remembered', async ({ page }) => {
+test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', async ({ page }) => {
   const heard = await listen(page);
   await quickMatch(page);
   await setUp(page, [YETI], 1, 10, { attack: 2 });
@@ -1254,21 +1273,21 @@ test('a poisonous kill sounds like a dropped flask, and mute is remembered', asy
   await page.reload();
   await page.locator('.menu-button').click(); // the first click allows sound
   await page.waitForTimeout(700);
-  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.menu [data-arg="close"]').click();
   await page.locator('.board.mine button.minion').click();
   await page.locator('.board.foe .targetable').click();
   await expect(page.locator('.board.foe > .minion')).toHaveCount(0);
   await expect.poll(heard).toEqual(expect.arrayContaining(['button', 'hit', 'poison', 'death']));
   await page.locator('.menu-button').click();
-  await page.locator('[data-act="mute"]').click();
-  await expect(page.locator('[data-act="mute"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Sound').selectOption('0');
   const before = (await heard()).length;
-  await page.locator('.menu [data-act="menu"]').click();
+  await page.locator('.menu [data-arg="close"]').click();
   await page.locator('.end-turn').click();
   await page.waitForTimeout(1500);
   expect((await heard()).length).toBe(before);
   await page.locator('.menu-button').click();
-  await page.locator('.volume input').fill('30');
-  await expect(page.locator('[data-act="mute"]')).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']))).toMatchObject({ volume: 30, muted: false });
+  await expect(page.getByLabel('Sound')).toHaveValue('0');
+  await page.getByLabel('Sound').selectOption('100');
+  await expect.poll(async () => (await heard()).length).toBeGreaterThan(before);
+  expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).volume)).toBe(100);
 });

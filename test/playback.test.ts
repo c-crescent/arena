@@ -112,7 +112,7 @@ describe('playback over whole games', () => {
         const { state, events } = apply(s, action);
         const beats = toBeats(events, action, 0);
         const shown = cloneState(s);
-        const view: View = { run: null, game: shown, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next: null, waiting: [], menu: false, settings: parseSettings(null) };
+        const view: View = { run: null, game: shown, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next: null, waiting: [], menu: '', settings: parseSettings(null) };
         for (const b of beats) { applyBeat(shown, b, state); render(view); }
         for (const b of beats) if ('who' in b && b.who === 1) expect(leaks(b), JSON.stringify(b)).toBe(false);
         for (const p of [0, 1]) {
@@ -142,7 +142,7 @@ describe('playing ahead of the animations', () => {
     const next = cloneState(shown);
     shown.players[0].deck = ['VAN_CS2_182', 'VAN_CS2_182', 'VAN_CS2_182'].map((cardId) => ({ ...shown.players[0].hand[0], cardId }));
     next.players[0].deck = ['VAN_CS2_200', 'VAN_CS2_200', 'VAN_CS2_200'].map((cardId) => ({ ...shown.players[0].hand[0], cardId }));
-    const html = render({ run: null, game: shown, sel: { src: 'card', iid }, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next, waiting: [], menu: false, settings: parseSettings(null) });
+    const html = render({ run: null, game: shown, sel: { src: 'card', iid }, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: true, next, waiting: [], menu: '', settings: parseSettings(null) });
     const offer = html.slice(html.indexOf('class="modal"'));
     expect(offer).toContain('Boulderfist Ogre');
     expect(offer).not.toContain('Chillwind Yeti');
