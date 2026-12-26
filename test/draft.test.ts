@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cardWeight, GUARANTEED_PICKS, offerCards, offerClasses, RARITY_MIX } from '../src/draft/arena';
 import { ARENA_EXCLUDED, cardPool, draftRarity, type DraftRarity } from '../src/draft/cardPool';
-import { choosePick, draftDeck, rateCard } from '../src/draft/drafter';
+import { choosePick, draftDeck } from '../src/draft/drafter';
+import { cardRating, CURVE, curveMisses, deckScore, pickValue } from '../src/draft/judge';
 import { cardDef, PLAYABLE_CLASSES } from '../src/engine/data';
 import { seedFromString } from '../src/engine/rng';
 
@@ -66,18 +67,55 @@ describe('arena offers', () => {
   });
 });
 
-describe('drafter', () => {
-  it('takes the best rated card at full skill', () => {
-    const offer = ['VAN_CS2_182', 'VAN_EX1_045', 'VAN_CS2_231'];
-    const best = [...offer].sort((a, b) => rateCard(cardDef(b)) - rateCard(cardDef(a)))[0];
-    expect(offer[choosePick(rngOf('x'), offer, 1)]).toBe(best);
+const YETI = 'VAN_CS2_182';
+const RAPTOR = 'VAN_CS2_172';
+const WISP = 'VAN_CS2_231';
+const LIGHTS_JUSTICE = 'VAN_CS2_091';
+
+describe('deck judge', () => {
+  it('rates every card a deck can hold', () => {
+    for (const cls of PLAYABLE_CLASSES) {
+      for (const c of cardPool(cls)) {
+        for (const held of [[], [c.id]]) expect([1, 2, 3, 4, 5]).toContain(cardRating(c.id, held));
+      }
+    }
   });
 
-  it('drafts better rated decks as skill rises', () => {
+  it('has a curve that a 30 card deck can meet', () => {
+    expect(CURVE.reduce((sum, s) => sum + (s.min + s.max) / 2, 0)).toBe(30);
+  });
+
+  it('rates a second copy lower where the card says so', () => {
+    expect(cardRating(LIGHTS_JUSTICE, [LIGHTS_JUSTICE])).toBeLessThan(cardRating(LIGHTS_JUSTICE));
+    expect(cardRating(YETI, [YETI])).toBe(cardRating(YETI));
+  });
+
+  it('counts each card off the curve once', () => {
+    const fits = [1, 8, 7, 6, 3, 3, 2].flatMap((n, i) => {
+      const card = cardPool('MAGE').find((c) => c.cost === i + 1)!;
+      return Array<string>(n).fill(card.id);
+    });
+    expect(curveMisses(fits)).toBe(0);
+    expect(curveMisses(Array<string>(30).fill(RAPTOR))).toBe(22);
+    expect(deckScore(Array<string>(30).fill(RAPTOR))).toBe(30 * cardRating(RAPTOR) - 22);
+  });
+
+  it('passes on a cost the deck already has enough of', () => {
+    expect(pickValue(YETI, Array<string>(6).fill(YETI))).toBeLessThan(pickValue(YETI, []));
+  });
+});
+
+describe('drafter', () => {
+  it('takes the most valuable card at full skill', () => {
+    const offer = [WISP, YETI, RAPTOR];
+    expect(offer[choosePick(rngOf('x'), offer, [], 1)]).toBe(YETI);
+  });
+
+  it('drafts better decks as skill rises', () => {
     const avg = (skill: number) => {
       let sum = 0;
-      for (let i = 0; i < 40; i++) for (const id of draftDeck(rngOf(`d${i}`), 'WARRIOR', skill)) sum += rateCard(cardDef(id));
-      return sum / 1200;
+      for (let i = 0; i < 40; i++) sum += deckScore(draftDeck(rngOf(`d${i}`), 'WARRIOR', skill));
+      return sum / 40;
     };
     expect(avg(0.5)).toBeGreaterThan(avg(0));
     expect(avg(1)).toBeGreaterThan(avg(0.5));

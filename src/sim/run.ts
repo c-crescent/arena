@@ -29,7 +29,7 @@ export function simulateRun(seed: string, { draftSkill = 0.5, policies = [random
   const rng = { rngState: seedFromString(`${seed}:drafter`) };
   let run = newRun(seed);
   run = chooseClass(run, pick(rng, run.classOffer));
-  while (run.phase === 'DRAFT') run = pickCard(run, choosePick(rng, run.cardOffer, draftSkill));
+  while (run.phase === 'DRAFT') run = pickCard(run, choosePick(rng, run.cardOffer, run.deck, draftSkill));
   while (run.phase === 'PLAY') run = recordResult(run, playGame(nextMatch(run), policies).winner);
   return run;
 }
