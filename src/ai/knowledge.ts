@@ -19,7 +19,7 @@ export const HARD_REMOVAL = new Set([
 export const AREA_DAMAGE = new Set([
   'VAN_CS2_032', 'VAN_CS2_028', 'VAN_CS2_025', 'VAN_CS2_093', 'VAN_CS1_112', 'VAN_CS2_062', 'VAN_EX1_259',
   'VAN_CS2_012', 'VAN_NEW1_007', 'VAN_EX1_129', 'VAN_EX1_400', 'VAN_CS2_233', 'VAN_EX1_407', 'VAN_EX1_312',
-  'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114',
+  'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114', 'FP1_019', 'FP1_021',
 ]);
 
 // Buffs for one turn that only pay off with a board ready to attack.
@@ -65,6 +65,13 @@ export const ENGINES: Record<string, number> = {
   VAN_EX1_531: 2, VAN_tt_004: 2, VAN_CS2_237: 3, VAN_EX1_084: 3, VAN_DS1_178: 3, VAN_EX1_608: 3, VAN_EX1_315: 3,
   VAN_EX1_076: 1, VAN_EX1_055: 1, VAN_EX1_080: 1, VAN_EX1_341: 2, VAN_EX1_557: 3, VAN_NEW1_009: 1, VAN_CS2_051: 0,
   VAN_EX1_350: 5, VAN_EX1_563: 4, VAN_EX1_058: 0, VAN_CS2_059: 2, VAN_EX1_274: 2, VAN_NEW1_040: 4,
+  FP1_013: 6, FP1_010: 4, FP1_005: 2, FP1_031: 2, FP1_028: 1, FP1_027: 1, FP1_008: 1,
+};
+
+// What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
+export const DEATHRATTLES: Record<string, number> = {
+  FP1_002: 4, FP1_007: 6, FP1_012: 3, FP1_011: 1.5, FP1_023: 2, FP1_022: 2, FP1_004: 1.5, FP1_014: 2, FP1_015: 2,
+  FP1_001: -1.5, FP1_029: -1.5, FP1_009: -4,
 };
 
 // Minions that react to what is played after them.
