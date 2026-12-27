@@ -9,11 +9,16 @@ import {
 } from './knowledge';
 
 export const WIN = 1e6;
+// How badly `danger` rates a position the enemy can certainly kill from.
+export const DOOMED = 60;
 const CARD = 1.5;
 
 export function minionValue(m: Minion): number {
   if (m.corruption || m.dieAtTurnEnd) return 0;
-  const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0);
+  const own = cardDef(m.cardId);
+  // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
+  const granted = 3 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
+  const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0) + granted;
   return (m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
@@ -138,7 +143,7 @@ export function danger(state: GameState, p: PlayerId): number {
   const hand = foe.hand.length ? best(CLASS_BURST[foe.heroClass], mana) : 0;
   const power = mana >= 2 ? POWER_DAMAGE[foe.heroPowerId] ?? 0 : 0;
   if (state.active !== p) return -8 * Math.max(0, Math.min(1, (board + power) / life * 1.6 - 0.6));
-  if (board + power >= life) return -60;
+  if (board + power >= life) return -DOOMED;
   return board + power + hand >= life ? -9 : 0;
 }
 

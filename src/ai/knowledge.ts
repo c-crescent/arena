@@ -74,6 +74,8 @@ export const ENGINES: Record<string, number> = {
 
 // What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
 export const DEATHRATTLES: Record<string, number> = {
+  VAN_EX1_012: 1.5, VAN_EX1_016: 5, VAN_EX1_029: 1, VAN_EX1_096: 1.5, VAN_EX1_097: 1, VAN_EX1_110: 7, VAN_EX1_383: 5,
+  VAN_EX1_534: 5, VAN_EX1_556: 2.5, VAN_EX1_577: -2, FP1_024: 0.5, FP1_026: -0.5, GVG_076: 0.5, GVG_078: 0.5,
   FP1_002: 4, FP1_007: 6, FP1_012: 3, FP1_011: 1.5, FP1_023: 2, FP1_022: 2, FP1_004: 1.5, FP1_014: 2, FP1_015: 2,
   FP1_001: -1.5, FP1_029: -1.5, FP1_009: -4,
   GVG_035: 3, GVG_082: 1.5, GVG_096: 3, GVG_105: 5, GVG_110t: 2.5, GVG_114: 7, GVG_115: 1.5,
