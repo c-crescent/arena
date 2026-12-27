@@ -1,0 +1,27 @@
+name: Build Android app
+# Builds the unsigned APK in android/ whenever it changes. The app loads the live site, so game updates need no new APK.
+# Signing happens outside GitHub with the app's key, which is never committed (see android/README.md).
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle --no-daemon assembleRelease
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic-arena-unsigned
+          path: android/app/build/outputs/apk/release/*.apk
