@@ -5,7 +5,7 @@ import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, ENGINES, FACE_ONLY, HARD_REMOVAL, isSecretCard, POWER_DAMAGE, TEAM_BUFFS, WEAPON_CLASSES,
+  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, isSecretCard, POWER_DAMAGE, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
 
 export const WIN = 1e6;
@@ -13,7 +13,7 @@ const CARD = 1.5;
 
 export function minionValue(m: Minion): number {
   if (m.corruption || m.dieAtTurnEnd) return 0;
-  const engine = m.silenced ? 0 : ENGINES[m.cardId] ?? 0;
+  const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0);
   return (m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
