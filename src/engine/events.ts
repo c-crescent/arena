@@ -132,6 +132,17 @@ function summonAt(state: GameState, p: PlayerId, cardId: string, position: numbe
   return m;
 }
 
+export function runDeathrattles(state: GameState, m: Minion, pos: number): void {
+  // Baron Rivendare must still be in play: one dying alongside doubles nothing.
+  const times = state.players[m.owner].board.some((x) => x.cardId === 'FP1_031' && !x.silenced && !x.pendingDestroy) ? 2 : 1;
+  for (let t = 0; t < times; t++) {
+    const dr = deathrattleLookup(m.cardId);
+    if (dr) dr(state, m);
+    for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
+    for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
+  }
+}
+
 const THADDIUS_PARTS = ['FP1_014', 'FP1_015'];
 
 export function processDeaths(state: GameState): void {
@@ -157,14 +168,7 @@ export function processDeaths(state: GameState): void {
       emit(state, { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos });
       afterDeathHook(state, m.owner);
       if (m.silenced) continue;
-      // Baron Rivendare must still be in play: one dying alongside doubles nothing.
-      const times = state.players[m.owner].board.some((x) => x.cardId === 'FP1_031' && !x.silenced && !x.pendingDestroy) ? 2 : 1;
-      for (let t = 0; t < times; t++) {
-        const dr = deathrattleLookup(m.cardId);
-        if (dr) dr(state, m);
-        for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
-        for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
-      }
+      runDeathrattles(state, m, pos);
     }
   }
   checkGameOver(state);

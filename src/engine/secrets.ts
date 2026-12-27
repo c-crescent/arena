@@ -1,6 +1,6 @@
 import { emit, noteUntriggered, registerAfterDeathHook, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
-import { allMinions, findMinion, health, other, refreshAll, sameTarget, velenMult } from './state';
+import { allMinions, findMinion, health, heroImmune, other, refreshAll, sameTarget, velenMult } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
@@ -21,7 +21,7 @@ function secretDamage(state: GameState, p: PlayerId, amount: number): number {
 function misdirectTargets(state: GameState, attackerPlayer: PlayerId, attacker: Minion | null, defender: Target): Target[] {
   return P.allCharacters(state).filter((t) => {
     if (sameTarget(t, defender)) return false;
-    if (t.kind === 'hero') return !(attacker === null && t.player === attackerPlayer) && !state.players[t.player].heroImmune;
+    if (t.kind === 'hero') return !(attacker === null && t.player === attackerPlayer) && !heroImmune(state.players[t.player]);
     const m = findMinion(state, t.iid)!;
     return m !== attacker && !m.immune && !doomed(m);
   });

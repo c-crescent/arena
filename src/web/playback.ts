@@ -17,7 +17,7 @@ export type Beat =
   | { kind: 'attack'; who: PlayerId; from: string; to: string; damage: number }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
   | { kind: 'secret'; who: PlayerId; cardId: string }
-  | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' }
+  | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' | 'exploded' }
   | { kind: 'hits'; hits: Hit[]; cause?: Cause; more?: boolean }
   | { kind: 'deaths'; iids: number[]; cause?: Cause }
   | { kind: 'changes' }
@@ -93,6 +93,8 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'secretPlayed': beats.push({ kind: 'secretSet', who, cardId: hidden(cardId) }); break;
       case 'secretRevealed': acting = { who, cardId, from: `h:${who}` }; beats.push({ kind: 'secret', who, cardId }); break;
       case 'burn': beats.push({ kind: 'lost', who, cardId, how: 'burned' }); break;
+      case 'explode': beats.push({ kind: 'lost', who, cardId, how: 'exploded' }); break;
+      case 'shuffled': beats.push({ kind: 'leave', iid }); break;
       case 'discard': beats.push({ kind: 'lost', who, cardId, how: 'discarded' }); break;
       case 'damage': case 'heal': hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e); break;
       case 'armor': {

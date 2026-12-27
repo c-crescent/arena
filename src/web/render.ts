@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt, OUTDATED, SKULL } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -41,7 +41,8 @@ const waiting = (v: View) => v.busy && v.game?.active === FOE;
 const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 
-export function cardFace(id: string, cost?: number): string {
+// `grown` is what a card gained while in hand.
+export function cardFace(id: string, cost?: number, grown?: { handAttack?: number; handHealth?: number }): string {
   const def = hasDef(id) ? cardDef(id) : null;
   const url = cardUrl(id);
   const printed = def?.cost ?? 2;
@@ -49,9 +50,10 @@ export function cardFace(id: string, cost?: number): string {
   const last = def?.type === 'WEAPON' ? def.durability : def?.health;
   const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
   const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
-  return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
+  const old = OUTDATED.has(id);
+  return `<span class="face art ${old ? '' : artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${artImg(url)}${changed}</span>`;
+    ${old ? '' : artImg(url)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
 }
 
 export function cardBack(style = ''): string {
@@ -181,6 +183,10 @@ function runScreen(run: RunState, tip: string): string {
     </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 
+const printedDeathrattle = (id: string) => (cardDef(id).mechanics ?? []).includes('DEATHRATTLE');
+// Its own, or one given by Soul of the Forest or Ancestral Spirit.
+const hasDeathrattle = (m: Minion) => !m.silenced && (printedDeathrattle(m.cardId) || m.soulOfForest > 0 || m.ancestralSpirit > 0);
+
 // Green above what the card says, and red once damaged, even if it is still above it.
 const statColor = (now: number, printed = 0, damaged = false) => (damaged ? 'hurt' : now > printed ? 'up' : '');
 
@@ -189,13 +195,14 @@ export function minionTile(m: Minion, cls: string, act: string): string {
   const def = cardDef(m.cardId);
   const hp = m.maxHealth - m.damage;
   const states = ([['taunt', m.taunt], ['shield', m.divineShield], ['stealth', m.stealth], ['frozen', m.frozen]] as const).filter(([, on]) => on).map(([n]) => n);
-  const tags = [...states, ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
+  const rattles = hasDeathrattle(m);
+  const tags = [...states, ...(rattles ? ['deathrattle'] : []), ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
   const health = m.cardId === 'VAN_EX1_165' ? Math.max(def.health!, m.baseHealth) : def.health; // Bear Form is a 4/6
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
     aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
     <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>${m.frozen ? ICE : ''}${m.divineShield ? BUBBLE : ''}
     ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
-    <b class="atk ${statColor(m.attack, def.attack)}">${m.attack}</b>
+    ${rattles ? SKULL : ''}<b class="atk ${statColor(m.attack, def.attack)}">${m.attack}</b>
     <b class="hp ${statColor(m.maxHealth, health, m.damage > 0)}">${hp}</b></button>`;
 }
 
@@ -210,8 +217,8 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const weaponArt = pl.weapon && boardArt(pl.weapon.cardId);
   const plain = pl.weapon && cardDef(pl.weapon.cardId);
   const weapon = pl.weapon && weaponArt && plain
-    ? `<div class="weapon" data-key="w:${p}" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability">
-      <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span><b class="atk ${statColor(weaponAttack(g, p), plain.attack)}">${weaponAttack(g, p)}</b><b class="hp ${statColor(pl.weapon.durability, plain.durability, pl.weapon.durability < (plain.durability ?? 0))}">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
+    ? `<div class="weapon" data-key="w:${p}" data-card="${pl.weapon.cardId}" role="img" aria-label="${cardName(pl.weapon.cardId)}, ${weaponAttack(g, p)} attack, ${pl.weapon.durability} durability${printedDeathrattle(pl.weapon.cardId) ? ', deathrattle' : ''}">
+      <span class="oval art ${weaponArt.cls}"><span class="plain">${cardName(pl.weapon.cardId)}</span>${weaponArt.img}</span>${printedDeathrattle(pl.weapon.cardId) ? SKULL : ''}<b class="atk ${statColor(weaponAttack(g, p), plain.attack)}">${weaponAttack(g, p)}</b><b class="hp ${statColor(pl.weapon.durability, plain.durability, pl.weapon.durability < (plain.durability ?? 0))}">${pl.weapon.durability}</b></div>` : '<div class="weapon none"></div>';
   const powerUsable = mine && !waiting(v) && canUsePower(v.next ?? g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');
@@ -295,7 +302,7 @@ function handRow(v: View, legal: Action[], step: Step | null): string {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
     return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''} ${v.waiting.includes(h.iid) ? 'queued' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
-      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
+      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h), h)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -307,7 +314,7 @@ function reader(v: View, step: Step | null): string {
   const def = cardDef(h.cardId);
   const cost = effectiveCost(v.game!, ME, h);
   const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
-  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost)}
+  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost, h)}
     <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 

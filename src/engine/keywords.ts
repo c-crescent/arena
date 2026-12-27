@@ -8,6 +8,7 @@ export const ENRAGE: Record<string, EnrageSpec> = {
   VAN_EX1_390: { attack: 3 },
   VAN_EX1_009: { attack: 5 },
   VAN_EX1_414: { attack: 6 },
+  GVG_051: { attack: 1 },
 };
 
 export const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298']);
@@ -33,4 +34,9 @@ export function enrageActive(m: Minion): EnrageSpec | null {
 
 export function hasWindfury(m: Minion): boolean {
   return m.windfury || enrageActive(m)?.windfury === true;
+}
+
+export function attacksAllowed(m: Minion, def: CardDef): number {
+  if (!m.silenced && hasMechanic(def, 'MEGA_WINDFURY')) return 4;
+  return hasWindfury(m) ? 2 : 1;
 }

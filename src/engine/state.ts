@@ -46,6 +46,8 @@ export function refreshStats(state: GameState, m: Minion): void {
   m.maxHealth = maxHealth;
   let atk = m.baseAttack + m.buffAttack + m.auraAttack + m.tempAttack + (enrageActive(m)?.attack ?? 0);
   if (m.cardId === 'VAN_EX1_335' && !m.silenced) atk = m.maxHealth - m.damage;
+  if (m.cardId === 'GVG_013' && !m.silenced && hasMech(state.players[m.owner])) atk += 2;
+  if (m.cardId === 'GVG_095' && !m.silenced && state.players[other(m.owner)].hand.length >= 6) atk += 4;
   if (m.cardId === 'VAN_EX1_062' && !m.silenced) {
     for (const p of state.players) for (const x of p.board) {
       if (x !== m && cardDef(x.cardId).race === 'MURLOC') atk += 1;
@@ -74,10 +76,23 @@ export function health(m: Minion): number {
   return m.maxHealth - m.damage;
 }
 
+export function neighbours(state: GameState, m: Minion): Minion[] {
+  const b = state.players[m.owner].board;
+  const i = b.indexOf(m);
+  return [b[i - 1], b[i + 1]].filter(Boolean) as Minion[];
+}
+
+export function heroImmune(pl: PlayerState): boolean {
+  return pl.heroImmune || pl.board.some((m) => m.cardId === 'GVG_021' && !m.silenced);
+}
+
+const hasMech = (pl: PlayerState) => pl.board.some((m) => !m.pendingDestroy && cardDef(m.cardId).race === 'MECHANICAL');
+
 export function weaponAttack(state: GameState, p: PlayerId): number {
   const pl = state.players[p];
   if (!pl.weapon) return 0;
   let atk = pl.weapon.attack;
+  if (pl.weapon.cardId === 'GVG_024' && hasMech(pl)) atk += 2;
   if (pl.board.some((m) => m.cardId === 'VAN_CS2_221' && !m.silenced && m.damage > 0)) atk += 2;
   return atk;
 }

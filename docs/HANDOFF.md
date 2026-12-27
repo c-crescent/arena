@@ -9,13 +9,6 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
-## Next step
-
-Implement the Goblins vs Gnomes card pool (0.6): card data from the
-[HearthstoneJSON API](https://api.hearthstonejson.com/v1/latest/enUS/cards.json) (see
-[hearthstonejson.com](https://hearthstonejson.com/)) and card details from the
-[Hearthstone Wiki](https://hearthstone.wiki.gg/wiki/Goblins_vs_Gnomes), following the `data/build-naxx.mjs` pattern.
-
 ## Architecture map (`src/engine/`)
 
 | File | Role |
@@ -34,6 +27,7 @@ Implement the Goblins vs Gnomes card pool (0.6): card data from the
 | `effects/naxx.ts` | Curse of Naxxramas scripts (ids `FP1_*`). Echoing Ooze, Loatheb, Kel'Thuzad and Stalagg/Feugen keep state in `Minion.echo`, `PlayerState.spellsCostMore`, `PlayerState.diedThisTurn` and `GameState.fallen`, all optional so older saves still load. |
 | `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
 | `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
+| `effects/gvg.ts` | Goblins vs Gnomes scripts (ids `GVG_*`, Spare Parts `PART_*`). Mechs are `race: 'MECHANICAL'`. Wee Spellstopper sets `Minion.auraElusive`; Mal'Ganis is read by `heroImmune` in `state.ts`; V-07-TR-0N has `MEGA_WINDFURY` (`attacksAllowed` in `keywords.ts`). |
 | Shared rules for later pools | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -45,7 +39,7 @@ Implement the Goblins vs Gnomes card pool (0.6): card data from the
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic + Naxxramas) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic + Naxxramas, Classic to Goblins vs Gnomes) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
@@ -134,6 +128,11 @@ Decisions:
 - Naxxramas cards come from `data/build-naxx.mjs`, which swaps them into `cards.json` without touching the rest:
   shape from the latest data, cost, stats and wording from build 6024 (Sept 2014, the oldest served), so Sludge
   Belcher is 3/5 and Reincarnate costs 2 and hits any minion. Their `set` is `NAXX`, which is what pools filter on.
+- Goblins vs Gnomes cards come from `data/build-gvg.mjs` the same way, with name, cost, stats and wording from the launch
+  build 7234 (King of Beasts is a 5-mana 2/6 with a Battlecry, Mistress of Pain has no Lifesteal keyword). It also marks
+  the Classic Mechs. The wiki's pictures show later versions of some cards: those are listed in `OUTDATED` in
+  `web/art.ts` and drawn as text faces.
+- The Goblins vs Gnomes entries in `data/ratings.json` are provisional guesses, not yet in the owner's spreadsheet.
 - A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
 - Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
@@ -151,7 +150,7 @@ Decisions:
 - `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
 - Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
-- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts`, and the rest
+- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, and the rest
   by random-game stress.
 - The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 

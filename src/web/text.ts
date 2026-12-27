@@ -48,7 +48,7 @@ export function cardLabel(id: string, cost?: number): string {
 }
 
 export function choiceTexts(id: string): string[] {
-  return (cardDef(id).text ?? '').replace(/^<b>Choose One -<\/b>\s*/, '').split(/; or /).map(format);
+  return (cardDef(id).text ?? '').replace(/^.*?<b>Choose One -<\/b>\s*/, '').split(/; or /).map(format);
 }
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
@@ -74,6 +74,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     return before.players[p][pile].some((c) => c.cardId === cardId && !later.some((x) => x.iid === c.iid));
   };
   const setSecrets = new Set(events.filter((e) => e.type === 'secretPlayed').map((e) => `${String(e.player)}:${String(e.cardId)}`));
+  const stolen = new Set(events.filter((e) => e.type === 'secretStolen').map((e) => e.cardId));
   for (const e of arrange(events, action)) {
     const who = (e.player ?? null) as PlayerId | null;
     const you = who === human;
@@ -103,6 +104,9 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
       const hidden = !you && isSecretCard(cardId!);
       lines.push(hidden ? { who, text: 'The secret is countered' } : { who, text: `${cardName(cardId!)} is countered`, cardId });
     }
+    else if (e.type === 'shuffled') lines.push({ who, text: `${start(whose(e.iid))} is shuffled into ${side(who)} deck`, cardId });
+    else if (e.type === 'explode') lines.push({ who, text: `${cardName(cardId!)} explodes`, cardId });
+    else if (e.type === 'secretStolen') lines.push({ who, text: `${verb('take')} the secret ${cardName(cardId!)}`, cardId });
     else if (e.type === 'burn') lines.push({ who, text: `${cardName(cardId!)} burned, hand full`, cardId });
     else if (e.type === 'fatigue') lines.push({ who, text: `${verb('take')} ${String(e.amount)} fatigue damage` });
   }
@@ -111,7 +115,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     const more = (now.spellsCostMore ?? 0) - (was.spellsCostMore ?? 0);
     if (more > 0) lines.push({ who: p, text: `${p === human ? 'Your' : "The opponent's"} spells cost ${more} more next turn` });
     for (const id of now.secrets) {
-      if (was.secrets.includes(id) || setSecrets.has(`${p}:${id}`)) continue;
+      if (was.secrets.includes(id) || setSecrets.has(`${p}:${id}`) || stolen.has(id)) continue;
       lines.push(p === human ? { who: p, text: `${cardName(id)} goes into play from your deck`, cardId: id } : { who: p, text: "A secret goes into play from the opponent's deck" });
     }
   }

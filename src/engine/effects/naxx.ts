@@ -1,4 +1,4 @@
-import { allCards, cardDef } from '../data';
+import { cardDef, poolCards } from '../data';
 import { processDeaths } from '../events';
 import { hasMechanic } from '../keywords';
 import { pick } from '../rng';
@@ -9,9 +9,6 @@ import * as P from './primitives';
 // Curse of Naxxramas, July 2014.
 
 const hasDeathrattle = (id: string) => hasMechanic(cardDef(id), 'DEATHRATTLE');
-let beasts: string[] | null = null;
-// Webspinner only exists in the Naxxramas pool, so its Beasts come from Classic and Naxxramas.
-const beastCards = () => (beasts ??= allCards().filter((d) => d.collectible && d.type === 'MINION' && d.race === 'BEAST' && (d.set === 'VANILLA' || d.set === 'NAXX')).map((d) => d.id).sort());
 const damageAllMinions = (c: Parameters<typeof dmg>[0], n: number) => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, n, { player: c.player }); };
 
 // ---------------- Neutral ----------------
@@ -59,7 +56,11 @@ reg('FP1_013', { triggers: { turnEnd: (c) => {
 } } });
 
 // ---------------- Class ----------------
-reg('FP1_011', { deathrattle: (c) => P.addCardToHand(c.state, c.player, pick(c.state, beastCards())) });
+// A Webspinner in a Classic match (only tests make one) still spins Naxxramas-era Beasts.
+reg('FP1_011', { deathrattle: (c) => {
+  const beasts = poolCards(c.state.pool === 'GVG' ? 'GVG' : 'NAXX').filter((d) => d.type === 'MINION' && d.race === 'BEAST');
+  P.addCardToHand(c.state, c.player, pick(c.state, beasts).id);
+} });
 reg('FP1_019', { spell: (c) => {
   const counts = [c.state.players[0].board.length, c.state.players[1].board.length];
   for (const m of allMinions(c.state)) P.destroy(m);

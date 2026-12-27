@@ -499,7 +499,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'lost': {
-      const label = `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
+      const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} Mine explodes` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
       const held = () => shown.players[beat.who].hand.map((h) => h.iid);
       const hand = held();
       const spots = new Map(hand.map((iid) => [iid, handSpot(iid)]));
@@ -684,7 +684,7 @@ function arrival(beat: Extract<Beat, { kind: 'summon' }>, shown: GameState, afte
 }
 
 // Minions that grow by themselves, at the start of a turn or when another is summoned, swell as they do.
-const GROWS = new Set(['FP1_005', 'FP1_028']);
+const GROWS = new Set(['FP1_005', 'FP1_028', 'GVG_067', 'GVG_068', 'GVG_103', 'GVG_106']);
 function grow(shown: GameState, after: GameState): void {
   if (v.game !== shown) return;
   const grown = shown.players.flatMap((pl) => pl.board).filter((m) => GROWS.has(m.cardId) && (findMinion(after, m.iid)?.attack ?? 0) > m.attack);

@@ -63,7 +63,7 @@ export function helpHtml(settings: Settings): string {
   return panel('help', 'How to play', `
     <header><h1>How to play</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
-    <section><h2>Card pools</h2><p>Each run drafts from one card pool, chosen before you pick a hero. Classic has the cards of June 2014. Classic + Naxxramas adds the cards of July 2014, so its decks lean on Deathrattles. Your opponents draft from the same pool, and random cards in a match come from it too. The pool screen keeps your last choice first.</p></section>
+    <section><h2>Card pools</h2><p>Each run drafts from one card pool, chosen before you pick a hero. Classic has the cards of June 2014. Classic + Naxxramas adds the cards of July 2014, so its decks lean on Deathrattles. Classic to Goblins vs Gnomes also adds the cards of December 2014, with Mechs and Spare Parts. Your opponents draft from the same pool, and random cards in a match come from it too. The pool screen keeps your last choice first.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>
       <li>Drag a spell that needs a target onto that target. Drag anything else onto the board.</li>
@@ -72,7 +72,8 @@ export function helpHtml(settings: Settings): string {
     <section><h2>Attacking</h2><ul>
       <li>Drag a minion, or your hero with a weapon, onto an enemy. You can also ${touch('tap', 'click')} one, then the other.</li>
       <li>A green glow means it can act. A new minion waits a turn unless it has Charge.</li>
-      <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li></ul></section>
+      <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li>
+      <li>A skull marks a Deathrattle: something happens when it dies.</li></ul></section>
     <section><h2>Your turn</h2><ul>
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>

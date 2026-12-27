@@ -83,6 +83,8 @@ export interface Minion {
   borrowedFrom: number;
   // Echoing Ooze: copy this minion at the end of the turn.
   echo?: boolean;
+  // Wee Spellstopper beside it.
+  auraElusive?: boolean;
 }
 
 export interface PlayerState {
@@ -143,7 +145,7 @@ export interface GameEvent {
 }
 
 // Which card pool a run drafts from. Random cards in a game come from it too.
-export type PoolId = 'CLASSIC' | 'NAXX';
+export type PoolId = 'CLASSIC' | 'NAXX' | 'GVG';
 
 export interface GameState {
   rngState: number;

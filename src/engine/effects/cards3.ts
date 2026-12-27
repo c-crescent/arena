@@ -144,7 +144,7 @@ reg('VAN_HERO_01bp', { heroPower: (c) => P.gainArmor(c.state, c.player, 2) });
 reg('VAN_HERO_02bp', { heroPower: (c) => { const pl = c.state.players[c.player]; const totems = ['VAN_CS2_050', 'VAN_CS2_051', 'VAN_CS2_052', 'VAN_NEW1_009'].filter((t) => !pl.board.some((m) => m.cardId === t)); if (totems.length) P.summon(c.state, c.player, pick(c.state, totems)); } });
 reg('VAN_HERO_03bp', { heroPower: (c) => P.equipWeapon(c.state, c.player, 'VAN_CS2_082') });
 reg('VAN_HERO_04bp', { heroPower: (c) => P.summon(c.state, c.player, 'VAN_CS2_101t') });
-reg('VAN_HERO_05bp', { heroPower: (c) => P.damageHero(c.state, foe(c), 2, { player: c.player }) });
+reg('VAN_HERO_05bp', { heroPower: (c) => (c.target ? P.dealDamage(c.state, c.target, 2, { player: c.player }) : P.damageHero(c.state, foe(c), 2, { player: c.player })) });
 reg('VAN_HERO_06bp', { heroPower: (c) => { c.state.players[c.player].heroAttack += 1; P.gainArmor(c.state, c.player, 1); } });
 reg('VAN_HERO_07bp', { heroPower: (c) => { P.damageHero(c.state, c.player, 2, { player: c.player }, true); P.drawCards(c.state, c.player, 1); } });
 reg('VAN_HERO_08bp', { heroPower: (c) => c.target && dmg(c, c.target, 1) });
