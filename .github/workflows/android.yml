@@ -19,7 +19,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle --no-daemon assembleRelease
+      # A failure's last lines become annotations, readable without the full log.
+      - run: |
+          set -o pipefail
+          gradle --no-daemon assembleRelease 2>&1 | tee build.log || { grep -E "error|What went wrong|FAILED|\\.java:|\\.xml:" build.log | tail -25 | sed 's/^/::error::/'; exit 1; }
         working-directory: android
       # Also kept on a draft release, which only people with access to the repository can see, for signing.
       - run: |
