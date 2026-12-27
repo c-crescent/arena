@@ -4,7 +4,7 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-12-27
 
 Versions 0.4 and 0.5 are released together as 0.5.0.
 
@@ -19,6 +19,8 @@ Versions 0.4 and 0.5 are released together as 0.5.0.
 - The log says which minion Deathlord or Voidcaller brings out, when Loatheb makes spells cost more, which minions are
   summoned without being played, and when Mad Scientist puts a secret into play. An enemy secret stays unnamed.
 - The help explains card pools.
+- The opponent knows the Naxxramas cards: it weighs what a Deathrattle leaves behind, saves Poison Seeds for a crowded
+  board, and counts the board damage of Death's Bite.
 - Every Classic card with card text now has its own test, including spell damage, Silence and full-board cases.
 - Sound effects for cards, coins, mana, attacks, spells, weapons, secrets, turns, results and more. A minion lands harder
   the more it costs, and a poisonous kill sounds like a dropped flask. The volume is in the settings.
