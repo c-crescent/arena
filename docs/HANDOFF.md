@@ -9,6 +9,26 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
+## Next step: Blackrock Mountain (0.7)
+
+31 collectible cards, all `set: 'BRM'` in HearthstoneJSON. The oldest build that serves them is 8311; take name, cost,
+stats and wording from it, in a `data/build-brm.mjs` shaped like the GvG one. It differs from today's cards in:
+Emperor Thaurissan (6 mana 5/5), Dark Iron Skulker (5 mana), Axe Flinger (2/5), Blackwing Corruptor (3 damage), and
+Fireguard Destroyer has no race. Tokens: `BRM_004t`, `006t`, `010t`, `010t2`, `022t`, Nefarian's `030t`, and
+Majordomo's Ragnaros (`027h`) with its hero power (`027p`).
+
+New to the engine:
+- Costs that fall with each minion that died this turn, on either side (`PlayerState.diedThisTurn` has each side's).
+- "If you're holding a Dragon", and Dragon Consort's discount on the next Dragon.
+- Triggers after a spell (Flamewaker), on damage survived (Grim Patron), and on being targeted by a spell
+  (Dragonkin Sorcerer).
+- Chromaggus copying each draw, Majordomo replacing the hero, Resurrect (needs every friendly death of the game),
+  Gang Up, and Lava Shock clearing Overload.
+
+Then, as for the last pool: `POOL_SETS` and `POOLS`, ratings (the owner rates them; a `dragon` entry in `SYNERGIES`),
+`ai/knowledge.ts` (including `DEATHRATTLE_STATS`), card pictures (check them for later reworks), sounds
+(`data/build-voices.mjs`, `web/effectFiles.ts`), help text and tests.
+
 ## Architecture map (`src/engine/`)
 
 | File | Role |
