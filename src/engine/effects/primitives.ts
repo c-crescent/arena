@@ -1,11 +1,11 @@
-import { cardDef } from '../data';
+import { cardDef, poolCards } from '../data';
 import { destroyWeapon, emit, log, runHeroDamageHooks } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
   allMinions, createMinion, findMinion, health, other, refreshAll,
 } from '../state';
-import type { GameState, Minion, PlayerId, Target } from '../types';
+import type { CardDef, GameState, Minion, PlayerId, Target } from '../types';
 
 export interface Source { player: PlayerId; iid?: number; }
 
@@ -90,7 +90,7 @@ export function drawCards(state: GameState, p: PlayerId, n: number, costMod = 0)
     if (pl.hand.length >= 10) { log(state, 'burn', { player: p, cardId: card.cardId }); continue; }
     card.costMod += costMod;
     pl.hand.push(card);
-    emit(state, { type: 'draw', player: p, cardId: card.cardId });
+    emit(state, { type: 'draw', player: p, cardId: card.cardId, iid: card.iid });
   }
 }
 
@@ -254,4 +254,10 @@ export function allCharacters(state: GameState): Target[] {
   const ts: Target[] = allMinions(state).map((m) => ({ kind: 'minion', iid: m.iid }));
   ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
   return ts;
+}
+
+// A random collectible card from the match's pool, so a Classic match never makes a card from a later set.
+export function randomPoolCard(state: GameState, filter: (d: CardDef) => boolean): string | undefined {
+  const ids = poolCards(state.pool).filter(filter);
+  return ids.length ? pick(state, ids).id : undefined;
 }

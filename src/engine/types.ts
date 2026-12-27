@@ -33,6 +33,9 @@ export interface CardInstance {
   iid: number;
   cardId: string;
   costMod: number;
+  // Stats a minion card gained while in hand, added when it is played.
+  handAttack?: number;
+  handHealth?: number;
 }
 
 export interface Weapon {

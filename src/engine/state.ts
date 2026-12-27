@@ -109,3 +109,8 @@ export function velenMult(state: GameState, p: PlayerId): number {
   const n = state.players[p].board.filter((m) => m.cardId === 'VAN_EX1_350' && !m.silenced).length;
   return 2 ** n;
 }
+
+// Friendly minions of a tribe in play, optionally leaving one out (usually the minion asking).
+export function countRace(state: GameState, p: PlayerId, race: string, except?: Minion): number {
+  return state.players[p].board.filter((m) => m !== except && !m.pendingDestroy && cardDef(m.cardId).race === race).length;
+}

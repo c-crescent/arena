@@ -1,5 +1,5 @@
 import { createMinion, findMinion, health, other, refreshAll } from './state';
-import type { GameEvent, GameState, Minion, PlayerId } from './types';
+import type { CardInstance, GameEvent, GameState, Minion, PlayerId } from './types';
 
 export type TriggerFn = (state: GameState, ev: GameEvent, owner: PlayerId, src?: Minion) => void;
 export type DeathrattleFn = (state: GameState, src: Minion) => void;
@@ -9,6 +9,8 @@ export type HeroDamageHook = (state: GameState, p: PlayerId, amount: number) => 
 let lookup: (cardId: string, event: string) => TriggerFn | null = () => null;
 let deathrattleLookup: (cardId: string) => DeathrattleFn | null = () => null;
 let weaponDeathrattleLookup: (cardId: string) => ((state: GameState, owner: PlayerId) => void) | null = () => null;
+export type HandTriggerFn = (state: GameState, ev: GameEvent, owner: PlayerId, card: CardInstance) => void;
+let handLookup: (cardId: string, event: string) => HandTriggerFn | null = () => null;
 let secretLookup: (secretId: string, event: string) => SecretFn | null = () => null;
 const heroDamageHooks: HeroDamageHook[] = [];
 let afterDeathHook: (state: GameState, owner: PlayerId) => void = () => {};
@@ -16,6 +18,11 @@ let emitDepth = 0;
 
 export function registerTriggerLookup(fn: (cardId: string, event: string) => TriggerFn | null): void {
   lookup = fn;
+}
+
+// Cards that react while in a hand (grow, change cost, act when drawn).
+export function registerHandTriggerLookup(fn: (cardId: string, event: string) => HandTriggerFn | null): void {
+  handLookup = fn;
 }
 
 export function registerDeathrattleLookup(fn: (cardId: string) => DeathrattleFn | null): void {
@@ -67,6 +74,12 @@ export function emit(state: GameState, ev: GameEvent): void {
     for (const p of [state.active, other(state.active)]) {
       const weapon = state.players[p].weapon;
       if (weapon) lookup(weapon.cardId, ev.type)?.(state, ev, p);
+    }
+    for (const p of [state.active, other(state.active)]) {
+      for (const card of [...state.players[p].hand]) {
+        if (!state.players[p].hand.includes(card)) continue;
+        handLookup(card.cardId, ev.type)?.(state, ev, p, card);
+      }
     }
     dispatchSecrets(state, ev);
   } finally {

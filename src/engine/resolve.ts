@@ -61,6 +61,7 @@ export function playCard(
   if (def.type === 'MINION') {
     const m = P.summon(state, p, hand.cardId, position);
     if (!m) throw new Error('board full');
+    if (hand.handAttack || hand.handHealth) { P.buff(m, hand.handAttack ?? 0, hand.handHealth ?? 0); refreshAll(state); }
     script?.battlecry?.({ state, player: p, target, choice, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;

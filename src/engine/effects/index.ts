@@ -1,4 +1,4 @@
-import { registerDeathrattleLookup, registerTriggerLookup, registerWeaponDeathrattleLookup } from '../events';
+import { registerDeathrattleLookup, registerHandTriggerLookup, registerTriggerLookup, registerWeaponDeathrattleLookup } from '../events';
 import type { CardScript, Ctx } from './cards';
 import { SCRIPTS } from './cards';
 import './cards2';
@@ -33,4 +33,10 @@ registerWeaponDeathrattleLookup((cardId) => {
   const fn = SCRIPTS[cardId]?.deathrattle;
   if (!fn) return null;
   return (state, owner) => fn({ state, player: owner, sd: 0 });
+});
+
+registerHandTriggerLookup((cardId, event) => {
+  const fn = SCRIPTS[cardId]?.handTriggers?.[event];
+  if (!fn) return null;
+  return (state, ev, owner, card) => fn({ state, player: owner, sd: state.players[owner].spellDamageTotal }, ev, card);
 });
