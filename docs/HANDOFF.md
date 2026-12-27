@@ -9,6 +9,13 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
+## Next step
+
+Implement the Goblins vs Gnomes card pool (0.6): card data from the
+[HearthstoneJSON API](https://api.hearthstonejson.com/v1/latest/enUS/cards.json) (see
+[hearthstonejson.com](https://hearthstonejson.com/)) and card details from the
+[Hearthstone Wiki](https://hearthstone.wiki.gg/wiki/Goblins_vs_Gnomes), following the `data/build-naxx.mjs` pattern.
+
 ## Architecture map (`src/engine/`)
 
 | File | Role |
