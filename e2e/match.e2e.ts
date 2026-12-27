@@ -1157,7 +1157,7 @@ test('decks sit at the far right and drawn cards land in the hand', async ({ pag
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
-test('a card drawn with a full hand burns, and a discarded card is torn', async ({ page }) => {
+test('a card drawn with a full hand burns, and a discarded card is torn', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [INTELLECT, ...Array<string>(9).fill(YETI)], 0);
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
