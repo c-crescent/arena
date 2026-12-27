@@ -1,5 +1,5 @@
 import raw from '../../data/cards.json';
-import type { CardDef } from './types';
+import type { CardDef, PoolId } from './types';
 
 const EXTRA_DEFS: CardDef[] = [
   { id: 'hexfrog', name: 'Frog', cardClass: 'NEUTRAL', type: 'MINION', cost: 1, attack: 0, health: 1, mechanics: ['TAUNT'], collectible: false, set: 'VANILLA' },
@@ -39,3 +39,28 @@ export const HERO_POWER_BY_CLASS: Record<string, string> = {
 export const PLAYABLE_CLASSES = [
   'DRUID', 'HUNTER', 'MAGE', 'PALADIN', 'PRIEST', 'ROGUE', 'SHAMAN', 'WARLOCK', 'WARRIOR',
 ] as const;
+
+// The sets each pool draws from. Each pool builds on the last. Random cards in a match come from its pool too.
+export const POOL_SETS: Record<PoolId, readonly string[]> = {
+  CLASSIC: ['VANILLA'],
+  NAXX: ['VANILLA', 'NAXX'],
+};
+
+// Promo set: the only cards excluded from Arena before 2016 (hearthstone.wiki.gg/wiki/Arena).
+export const ARENA_EXCLUDED = new Set(['VAN_PRO_001', 'VAN_EX1_112']);
+
+const poolCache = new Map<PoolId, CardDef[]>();
+// Every collectible card a match's pool can hold, of any class, in a stable order.
+export function poolCards(pool: PoolId = 'CLASSIC'): CardDef[] {
+  let cards = poolCache.get(pool);
+  if (!cards) {
+    const sets = POOL_SETS[pool] ?? POOL_SETS.CLASSIC;
+    cards = defs.filter((c) => c.collectible && !ARENA_EXCLUDED.has(c.id) && sets.includes(c.set ?? '')).sort((a, b) => a.id.localeCompare(b.id));
+    poolCache.set(pool, cards);
+  }
+  return cards;
+}
+
+export function isRace(cardId: string, race: string): boolean {
+  return byId.get(cardId)?.race === race;
+}

@@ -2,7 +2,7 @@ import { cardDef } from '../data';
 import { destroyWeapon, log } from '../events';
 import { pick, randInt } from '../rng';
 import { allMinions, findMinion, health, other, refreshAll } from '../state';
-import type { GameEvent, GameState, Minion, PlayerId, Target } from '../types';
+import type { CardInstance, GameEvent, GameState, Minion, PlayerId, Target } from '../types';
 import * as P from './primitives';
 
 export interface Ctx {
@@ -21,6 +21,8 @@ export interface CardScript {
   deathrattle?: (c: Ctx) => void;
   triggers?: Record<string, (c: Ctx, ev: GameEvent) => void>;
   heroPower?: (c: Ctx) => void;
+  // While the card is in its owner's hand. The card itself is passed, so a script can tell its own draw apart.
+  handTriggers?: Record<string, (c: Ctx, ev: GameEvent, card: CardInstance) => void>;
   onAttack?: (c: Ctx) => void;
   chooseOne?: boolean;
 }

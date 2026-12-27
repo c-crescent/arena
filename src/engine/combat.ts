@@ -2,9 +2,10 @@ import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
 import { destroyWeapon, emit, processDeaths } from './events';
-import { hasWindfury } from './keywords';
+import { hasMechanic, hasWindfury } from './keywords';
 import { beforeAttack } from './secrets';
 import { findMinion, other, sameTarget, weaponAttack } from './state';
+import { nextRandom, pick } from './rng';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
@@ -53,6 +54,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
     state.players[p].heroAttacksThisTurn += 1;
   }
 
+  target = misfire(state, p, attacker, target);
   target = beforeAttack(state, p, attacker, target);
   const attackerGone = () => attacker !== null && !findMinion(state, attacker.iid);
   if (attackerGone()) { processDeaths(state); return; }
@@ -97,4 +99,21 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
     }
   }
   processDeaths(state);
+}
+
+// A card with the MISFIRE mechanic (a minion, or the attacking hero's weapon) has a 50% chance to attack another
+// enemy character instead, chosen at random among the rest, ignoring Taunt. Stealthed and dying minions are left out.
+export function misfire(state: GameState, p: PlayerId, attacker: Minion | null, target: Target): Target {
+  const id = attacker ? (attacker.silenced ? null : attacker.cardId) : state.players[p].weapon?.cardId;
+  if (!id || !hasMechanic(cardDef(id), 'MISFIRE')) return target;
+  const foe = other(p);
+  const others: Target[] = state.players[foe].board
+    .filter((m) => !m.stealth && !m.pendingDestroy)
+    .map((m): Target => ({ kind: 'minion', iid: m.iid }));
+  others.push({ kind: 'hero', player: foe });
+  const rest = others.filter((t) => !sameTarget(t, target));
+  if (!rest.length || nextRandom(state) >= 0.5) return target;
+  const to = pick(state, rest);
+  emit(state, { type: 'misfire', player: p, attacker: attacker ? attacker.iid : 'hero', from: target, to });
+  return to;
 }
