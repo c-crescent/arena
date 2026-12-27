@@ -6,14 +6,15 @@ import { esc } from './text';
 const loaded = new Set<string>();
 const failed = new Set<string>();
 
-// Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids.
-const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
+// Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids. Mistress of
+// Pain was renamed, and her picture under that name is filed by the build it is from.
+const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2', GVG_018: 'GVG_018_build31268' };
 
 // Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
 // the earlier upload, filed by when it was replaced.
 const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]));
 // For these it has no earlier one, so their own text face is drawn.
-export const OUTDATED = new Set(['018', '053', '056t', '072', '109'].map((n) => `GVG_${n}`));
+export const OUTDATED = new Set(['053', '056t', '072', '109'].map((n) => `GVG_${n}`));
 
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
 

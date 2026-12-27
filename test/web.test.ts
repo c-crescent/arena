@@ -237,6 +237,6 @@ describe('card pictures', () => {
   it('are the earlier upload for a card since reworked, where the wiki has one', () => {
     expect(cardUrl('GVG_004')).toBe('https://hearthstone.wiki.gg/images/archive/20230913150939%21GVG_004.png');
     expect(cardUrl('GVG_054')).toBe('https://hearthstone.wiki.gg/images/thumb/GVG_054.png/235px-GVG_054.png');
-    expect([...OUTDATED]).toEqual(['GVG_018', 'GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
+    expect([...OUTDATED]).toEqual(['GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
   });
 });
