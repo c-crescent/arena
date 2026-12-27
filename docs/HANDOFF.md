@@ -52,9 +52,8 @@ Decisions:
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
-- Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games each, ±1.5 points), skill 1 decks
-  beat skill 0 decks 71%, and beat the skill 1 decks of the earlier stats-and-keywords heuristic 67%. That heuristic only
-  beat skill 0 decks 55%. Measure again after changing how picks are valued.
+- Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games
+  each, ±1.5 points), skill 1 decks beat skill 0 decks 71%. Measure again after changing how picks are valued.
 
 ## Web and AI map
 
@@ -144,7 +143,8 @@ Decisions:
 - `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
 - Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
-- Per-card tests exist only for a subset; most coverage is via random-game stress.
+- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts`, and the rest
+  by random-game stress.
 - The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 
 ## Project taste (requirements, not suggestions)
@@ -199,25 +199,6 @@ rule. A change to what the bot does should keep them passing.
   the switch. With several switches in one run, expect an occasional false "better".
 - 500 pairs take about 30 s and resolve differences of roughly 2 points.
 
-First cycle (win rate against the default at the time):
-
-| Experiment | Result | Outcome |
-|---|---|---|
-| Whole-turn search | 66.1% ± 1.6 | promoted |
-| Whole-turn search + enemy reply | 74.9% ± 1.6 | promoted |
-| Low health and lethal danger | 53.9% ± 1.8, confirmed 52.9% ± 1.6 | promoted |
-| Beam of 8 instead of 4 | 54.1% ± 2.0, confirmed 52.8% ± 1.3 | promoted |
-| Hand valued by card cost | 52.0% alone, 49.6% ± 1.8 on top of the search | deleted |
-| Cards in hand worth more | 49.4% ± 2.1 | deleted |
-| Bonus for lasting effects | 49.4% ± 1.9 | deleted |
-| Attack above health | 47.5% ± 1.9 | deleted |
-| Hero power in the enemy reply | 49.3% ± 1.8 | deleted |
-| Twice as many plans checked against the enemy reply | 51.2% ± 1.5 | deleted |
-
-That search took at most 27 ms per decision in Node.
-
-It was then rebuilt in one step around the behaviour rules and tuned by reading whole games turn by turn. Then it
-learned to draw first and replan, and to steer each turn by tempo and card advantage: 51.6% ± 1.7 against the bot
-before that, over 1,000 games, at 22 ms per decision on average, 155 ms at the 99th percentile and 803 ms at worst.
+The bot takes about 22 ms per decision on average in Node, 155 ms at the 99th percentile and 803 ms at worst.
 
 Compare a change only against the bot on `main`, never against earlier versions.

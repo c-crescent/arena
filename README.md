@@ -17,10 +17,11 @@ press and hold to read a card.
 Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights
-- **Faithful June 2014 pool** — the 382 collectible Classic (`VAN_`) cards, stats frozen at launch.
+- **Faithful June 2014 pool**: the 380 Classic (`VAN_`) cards with their launch stats, and Curse of Naxxramas
+  as a second pool to choose before a run.
 - **TypeScript, one engine** shared by a browser GUI and a headless Node simulator.
-- **Static GitHub Pages deploy** — no backend; card art hotlinked from the Hearthstone wiki.
-- **Tunable AI** — strategy changes are default-off experiment switches, compared in batch
+- **Static GitHub Pages deploy**: no backend; card art hotlinked from the Hearthstone wiki.
+- **Tunable AI**: strategy changes are default-off experiment switches, compared in batch
   "tune runs"; winning switches get promoted to defaults, losing ones removed.
 
 ## Layout
