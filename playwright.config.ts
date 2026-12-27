@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
   fullyParallel: true,
-  workers: 8,
+  // The tests mostly wait, so 8 at once suit a fast computer. GitHub's 4-core runner times out with more than 4.
+  workers: process.env.CI ? 4 : 8,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { browserName: 'chromium', baseURL: 'http://127.0.0.1:5392' },
