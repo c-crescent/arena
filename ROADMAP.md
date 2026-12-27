@@ -3,19 +3,13 @@
 Where Classic Arena goes after **0.5**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## 0.4: fair difficulty and audio
-
-*Done, released with 0.5 as 0.5.0.* Opponents draft by card ratings and a mana curve, their strength follows your wins
-minus losses, and the game has sound. Keep adjusting difficulty from beta feedback.
-
-## 0.5 to 0.7: card pools
+## 0.6 and 0.7: card pools
 
 *Each is done when its expansion can be drafted and played, by you and by the opponent.*
 
 You choose the card pool before a run, and the opponent drafts from the same one. Each pool builds on the last:
-Classic, then Classic and Naxxramas, and so on. One expansion joins per version:
+Classic, then Classic and Naxxramas (since 0.5.0), and so on. One expansion joins per version:
 
-- ~~**0.5: Curse of Naxxramas** (2014), together with the choice of pool itself.~~ Done in 0.5.0.
 - **0.6: Goblins vs Gnomes** (2014), with Mechs and Spare Parts.
 - **0.7: Blackrock Mountain** (2015).
 
@@ -23,8 +17,7 @@ Classic, then Classic and Naxxramas, and so on. One expansion joins per version:
 
 *Done when every card with an effect has its own test.*
 
-- ~~Finish the per-card tests for Classic.~~ Done: all 368 Classic cards with card text have a targeted test.
-- Do the same for the cards the expansions added.
+- Give every card the expansions added its own test, as every Classic card with card text already has.
 - Bring trigger ordering closer to 2014, including battlecries and spell triggers.
 - Close the known rule gaps: Nozdormu's 15-second turns, Sacrificial Pact on Lord Jaraxxus, the
   turn-90 tie, Power of the Horde's own minions, and Velen doubling Life Tap fatigue.
