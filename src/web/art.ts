@@ -9,13 +9,17 @@ const failed = new Set<string>();
 // Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids.
 const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
 
-// Cards reworked since December 2014. The wiki's picture shows the new numbers or rules, so their own text face is drawn.
-export const OUTDATED = new Set('004 006 007 009 011 015 018 024 035 036 043 046 050 053 054 056 056t 059 072 073 109 114 123'.split(' ').map((n) => `GVG_${n}`));
+// Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
+// the earlier upload, filed by when it was replaced.
+const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]));
+// For these it has no earlier one, so their own text face is drawn.
+export const OUTDATED = new Set(['018', '053', '056t', '072', '109'].map((n) => `GVG_${n}`));
 
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
 
 export function cardUrl(id: string): string {
   const art = ART_ID[id] ?? id;
+  if (EARLIER[id]) return `https://hearthstone.wiki.gg/images/archive/${EARLIER[id]}%21${art}.png`;
   return `https://hearthstone.wiki.gg/images/thumb/${art}.png/235px-${art}.png`;
 }
 

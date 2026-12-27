@@ -8,6 +8,7 @@ import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interac
 import { poisons } from '../src/web/looks';
 import { soundFile, SOUNDS } from '../src/web/sound';
 import { effectUrl, voiceUrl } from '../src/web/voice';
+import { OUTDATED } from '../src/web/art';
 import { SPELLS } from '../src/web/effectFiles';
 import cards from '../data/cards.json';
 import { parseSettings } from '../src/web/settings';
@@ -229,5 +230,13 @@ describe('spoken card labels', () => {
     expect(cardLabel(FIREBALL, 2)).toBe('Fireball, 2 mana, spell. Deal 6 damage.');
     expect(cardLabel('VAN_CS2_106')).toBe('Fiery War Axe, 2 mana, weapon, 3 attack, 2 durability');
     expect(cardLabel('SHADOWFORM_1')).toBe('Mind Spike. Deal 2 damage.');
+  });
+});
+
+describe('card pictures', () => {
+  it('are the earlier upload for a card since reworked, where the wiki has one', () => {
+    expect(cardUrl('GVG_004')).toBe('https://hearthstone.wiki.gg/images/archive/20230913150939%21GVG_004.png');
+    expect(cardUrl('GVG_054')).toBe('https://hearthstone.wiki.gg/images/thumb/GVG_054.png/235px-GVG_054.png');
+    expect([...OUTDATED]).toEqual(['GVG_018', 'GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
   });
 });
