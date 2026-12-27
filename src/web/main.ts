@@ -16,6 +16,7 @@ import {
 import { hitsAll, lookOf, poisons, splits } from './looks';
 import { setVolume, sound, watchSound, type Sound } from './sound';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
+import { setUpInstall, updateIfSafe } from './install';
 import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
@@ -144,6 +145,7 @@ function draw(): void {
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
+  updateIfSafe();
 }
 
 // Shows a new selection. While something is playing out only the marks change, because replacing an element would cut its
@@ -1454,5 +1456,7 @@ watchArt(app);
 watchArt(preview);
 watchArt(fx);
 load();
+// Reloading for an update is safe outside a match, with nothing animating and no menu open.
+setUpInstall(() => (!v.game || v.game.phase === 'ENDED') && !v.busy && !v.menu);
 draw();
 if (v.game?.phase === 'PLAY' && v.game.active === FOE) void playOut();

@@ -6,6 +6,11 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- Install the game on a phone or tablet. Chrome offers to install it, and it opens from its own icon, fullscreen and
+  sideways. The game works offline, though card pictures still need a connection and show plain faces without one.
+  Updates download in the background and wait until no match is under way. Computers see no change.
+
 ### Fixed
 - A Warlock opponent Life Taps before anything else in its turn, or not at all, so it plays with the card it drew.
 
