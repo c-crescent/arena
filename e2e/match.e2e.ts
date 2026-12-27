@@ -36,6 +36,7 @@ async function quickMatch(page: Page): Promise<void> {
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
+    click('pool');
     click('class');
     for (let i = 0; i < 30; i++) click('pick');
     click('fight');
@@ -52,6 +53,7 @@ async function hurry(page: Page): Promise<void> {
 async function newMatch(page: Page): Promise<void> {
   await hurry(page);
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await page.locator('[data-act="class"]').first().click();
   for (let i = 1; i <= 30; i++) {
     await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
@@ -188,6 +190,8 @@ test('no screen is taller or wider than the window, so the page never scrolls', 
   await hurry(page);
   expect(await overflow(), 'title').toEqual([0, 0]);
   await page.locator('[data-act="new-run"]').click();
+  expect(await overflow(), 'pool').toEqual([0, 0]);
+  await page.locator('[data-act="pool"]').first().click();
   expect(await overflow(), 'class').toEqual([0, 0]);
   await page.locator('[data-act="class"]').first().click();
   for (let i = 1; i <= 30; i++) {
@@ -664,6 +668,7 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
     expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   };
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await expect(tip).toContainText('12 wins or 3 losses');
   await inView();
   await tip.locator('button').click();
@@ -722,6 +727,7 @@ test('settings open from the bottom right everywhere, fit the screen and close',
   };
   await check();
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await check();
   await page.locator('[data-act="class"]').first().click();
   await check();
@@ -776,9 +782,9 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
     await page.reload();
   }
   const check = async (screen: string) => {
-    if (['hero choice', 'draft', 'run'].includes(screen)) {
+    if (['pool choice', 'hero choice', 'draft', 'run'].includes(screen)) {
       await expect(page.locator('h1')).toBeVisible();
-      await expect(page.locator('.hero-pick, .pick, [data-act="fight"]').first()).toBeVisible();
+      await expect(page.locator('.pool-pick, .hero-pick, .pick, [data-act="fight"]').first()).toBeVisible();
     }
     await settled(page); // text that is still fading in fails the contrast rule
     if (art) await expect(page.locator('.face.art:not(.art-ok)')).toHaveCount(0);
@@ -794,6 +800,8 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await check('help');
   await page.locator('.menu [data-arg="close"]').click();
   await press('new-run');
+  await check('pool choice');
+  await press('pool');
   await check('hero choice');
   await press('class');
   await press('pick', 12);
@@ -865,6 +873,7 @@ const drafted = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.g
 
 test('the next picks wait until the card is in the deck list, and an early tap neither hurries it nor picks another', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await page.locator('[data-act="class"]').first().click();
   await expect(page.locator('.summary .portrait')).toBeVisible();
   await settled(page);
@@ -899,6 +908,7 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
+    click('pool');
     click('class');
     for (let i = 0; i < 29; i++) click('pick');
   });
@@ -943,6 +953,7 @@ test('reloading while a picked card is on its way keeps the pick, and the last o
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
+    click('pool');
     click('class');
     for (let i = 0; i < 28; i++) click('pick');
   });
@@ -968,6 +979,7 @@ test('with reduced motion drafting only fades', async ({ page }) => {
     new MutationObserver((all) => { seen.flew += all.flatMap((m) => [...m.addedNodes]).length; }).observe(document.getElementById('fx')!, { childList: true });
   });
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await page.locator('[data-act="class"]').first().click();
   for (let i = 1; i <= 30; i++) {
     await expect(page.locator('h1')).toHaveText(`Pick ${i} of 30`);
@@ -979,6 +991,7 @@ test('with reduced motion drafting only fades', async ({ page }) => {
 
 test('a match opens with both heroes and deals the hand, and a tap does not skip it', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-act="class"]')!.click();
     for (let i = 0; i < 30; i++) document.querySelector<HTMLElement>('[data-act="pick"]')!.click();
