@@ -1,9 +1,9 @@
 import { allCards } from '../engine/data';
-import type { CardClass, CardDef, Rarity } from '../engine/types';
+import type { CardClass, CardDef, PoolId, Rarity } from '../engine/types';
+
+export type { PoolId };
 
 export type DraftRarity = Exclude<Rarity, 'FREE'>;
-
-export type PoolId = 'CLASSIC' | 'NAXX';
 
 export interface PoolInfo {
   id: PoolId;

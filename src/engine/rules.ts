@@ -2,7 +2,7 @@ import { HERO_POWER_BY_CLASS } from './data';
 import { checkGameOver, emit, log, processDeaths } from './events';
 import { randInt, seedFromString, shuffle } from './rng';
 import { allMinions, createPlayer, other, refreshAll } from './state';
-import type { CardClass, GameState, PlayerId } from './types';
+import type { CardClass, GameState, PlayerId, PoolId } from './types';
 import * as P from './effects/primitives';
 
 export interface NewGameOptions {
@@ -10,6 +10,7 @@ export interface NewGameOptions {
   classes: [CardClass, CardClass];
   decks: [string[], string[]];
   firstPlayer?: PlayerId;
+  pool?: PoolId;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -26,6 +27,7 @@ export function createGame(opts: NewGameOptions): GameState {
     winner: null,
     log: [],
     spellMult: 1,
+    ...(opts.pool && { pool: opts.pool }),
   };
   for (const p of [0, 1] as PlayerId[]) {
     state.players[p].deck = shuffle(

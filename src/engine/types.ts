@@ -139,6 +139,9 @@ export interface GameEvent {
   [key: string]: unknown;
 }
 
+// Which card pool a run drafts from. Random cards in a game come from it too.
+export type PoolId = 'CLASSIC' | 'NAXX';
+
 export interface GameState {
   rngState: number;
   turn: number;
@@ -149,6 +152,7 @@ export interface GameState {
   winner: PlayerId | null;
   log: GameEvent[];
   spellMult: number;
+  pool?: PoolId;
   // Stalagg and Feugen, once either has died this game.
   fallen?: string[];
 }

@@ -90,8 +90,17 @@ describe('card pools', () => {
     for (const id of [...run.deck, ...nextMatch(run).decks[1]]) expect(cardDef(id).set).toBe('VANILLA');
   });
 
-  it('refuses a pool that is not ready yet', () => {
-    expect(() => newRun('naxx', 'NAXX')).toThrow();
+  it('drafts Naxxramas cards only in a Naxxramas run, and the match knows its pool', () => {
+    const sets = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      let run = newRun(`naxx${i}`, 'NAXX');
+      run = chooseClass(run, run.classOffer[0]);
+      while (run.phase === 'DRAFT') run = pickCard(run, 0);
+      const match = nextMatch(run);
+      expect(match.pool).toBe('NAXX');
+      for (const id of [...run.deck, ...match.decks[1]]) sets.add(cardDef(id).set!);
+    }
+    expect([...sets].sort()).toEqual(['NAXX', 'VANILLA']);
   });
 
   it('treats runs saved before pools as Classic runs', () => {

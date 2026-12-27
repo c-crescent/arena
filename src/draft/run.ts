@@ -63,7 +63,7 @@ export function nextMatch(run: RunState): NewGameOptions {
   const seed = `${run.seed}:match${run.wins + run.losses + run.ties}`;
   const rng = { rngState: seedFromString(`${seed}:opponent`) };
   const cls = pick(rng, PLAYABLE_CLASSES);
-  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins, run.losses), run.pool)] };
+  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins, run.losses), run.pool)], pool: run.pool };
 }
 
 export function recordResult(run: RunState, winner: PlayerId | null): RunState {
