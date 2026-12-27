@@ -16,7 +16,7 @@ export interface PoolInfo {
 // Each pool builds on the last. A pool that is not ready is shown but cannot be chosen.
 export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: ['VANILLA'], ready: true },
-  { id: 'NAXX', name: 'Classic + Naxxramas', about: 'Adds the 30 cards of July 2014. Coming in 0.5.', sets: ['VANILLA', 'NAXX'], ready: false },
+  { id: 'NAXX', name: 'Classic + Naxxramas', about: 'Adds the 30 cards of July 2014.', sets: ['VANILLA', 'NAXX'], ready: true },
 ];
 
 export const DEFAULT_POOL: PoolId = 'CLASSIC';

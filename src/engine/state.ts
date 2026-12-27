@@ -91,12 +91,13 @@ function clonePlayer(pl: PlayerState): PlayerState {
     board: pl.board.map((m) => ({ ...m, wisdom: [...m.wisdom] })),
     weapon: pl.weapon && { ...pl.weapon },
     secrets: [...pl.secrets],
+    ...(pl.diedThisTurn && { diedThisTurn: [...pl.diedThisTurn] }),
     ...(pl.ruledOut && { ruledOut: pl.ruledOut.map((r) => [...r]) }),
   };
 }
 
 export function cloneState(state: GameState): GameState {
-  return { ...state, players: [clonePlayer(state.players[0]), clonePlayer(state.players[1])], log: [...state.log] };
+  return { ...state, players: [clonePlayer(state.players[0]), clonePlayer(state.players[1])], log: [...state.log], ...(state.fallen && { fallen: [...state.fallen] }) };
 }
 
 export function sameTarget(a: Target, b: Target): boolean {

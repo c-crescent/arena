@@ -19,6 +19,7 @@ export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance)
     const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced).length;
     if (portals > 0 && def.cost > 0) cost = Math.max(1, cost);
   } else if (def.type === 'SPELL') {
+    cost += pl.spellsCostMore ?? 0;
     if (pl.enemySpellsCostZero) cost = 0;
     if (isSecret(def) && pl.nextSecretCostZero) cost = 0;
     if (pl.preparationActive) cost = Math.max(0, cost - 3);

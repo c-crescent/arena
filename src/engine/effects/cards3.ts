@@ -1,5 +1,5 @@
 import { cardDef } from '../data';
-import { processDeaths } from '../events';
+import { destroyWeapon, processDeaths } from '../events';
 import { pick, randInt } from '../rng';
 import { allMinions, findMinion, health, refreshAll, weaponAttack } from '../state';
 import type { Target } from '../types';
@@ -20,7 +20,7 @@ reg('VAN_CS2_074', { spell: (c) => { const w = c.state.players[c.player].weapon;
 reg('VAN_CS2_075', { spell: (c) => dmg(c, { kind: 'hero', player: foe(c) }, 3 + c.sd) });
 reg('VAN_CS2_076', { spell: (c) => { const m = tm(c); if (m) P.destroy(m); } });
 reg('VAN_CS2_077', { spell: (c) => P.drawCards(c.state, c.player, 4) });
-reg('VAN_CS2_233', { spell: (c) => { const pl = c.state.players[c.player]; const w = pl.weapon; if (!w) return; const atk = weaponAttack(c.state, c.player) + c.sd; pl.weapon = null; for (const m of enemyMinions(c)) P.damageMinion(c.state, m, atk, { player: c.player }); P.damageHero(c.state, foe(c), atk, { player: c.player }); } });
+reg('VAN_CS2_233', { spell: (c) => { const pl = c.state.players[c.player]; const w = pl.weapon; if (!w) return; const atk = weaponAttack(c.state, c.player) + c.sd; destroyWeapon(c.state, c.player); for (const m of enemyMinions(c)) P.damageMinion(c.state, m, atk, { player: c.player }); P.damageHero(c.state, foe(c), atk, { player: c.player }); } });
 reg('VAN_EX1_124', { spell: (c) => c.target && dmg(c, c.target, (c.combo ? 4 : 2) + c.sd) });
 reg('VAN_EX1_126', { spell: (c) => { const m = tm(c); if (m) for (const a of adjacents(c, m)) P.damageMinion(c.state, a, m.attack, { player: m.owner, iid: m.iid }); } });
 reg('VAN_EX1_128', { spell: (c) => { for (const m of friendlyMinions(c)) if (!m.stealth) { m.stealth = true; m.tempStealth = true; } } });

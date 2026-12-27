@@ -140,6 +140,8 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_EX1_410: S('anyMinion'),
   VAN_EX1_607: S('anyMinion'),
 
+  FP1_025: S('anyMinion'),
+
   EX1_014t: S('anyMinion'),
   VAN_DREAM_04: S('anyMinion'),
   VAN_DREAM_05: S('anyMinion'),

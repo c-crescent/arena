@@ -21,6 +21,7 @@ Work happens on `main`. Every push to `main` runs all tests and deploys the live
 | `effects/cards.ts` | `Ctx`/`CardScript` types, `reg`, shared helpers (`tm`, `foe`, `dmg`, …), neutral + Druid scripts. Exports `SCRIPTS`. |
 | `effects/cards2.ts` | Hunter/Mage/Paladin/Priest scripts. |
 | `effects/cards3.ts` | Rogue/Shaman/Warlock/Warrior/rest of Priest, remaining neutrals, hero powers (incl. `SHADOWFORM_1/2` pseudo-ids), tokens, Coin, Dream cards, `HERO_POWER_TARGETS`. |
+| `effects/naxx.ts` | Curse of Naxxramas scripts (ids `FP1_*`). Echoing Ooze, Loatheb, Kel'Thuzad and Stalagg/Feugen keep state in `Minion.echo`, `PlayerState.spellsCostMore`, `PlayerState.diedThisTurn` and `GameState.fallen`, all optional so older saves still load. |
 | `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
 | `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
@@ -118,6 +119,10 @@ Decisions:
 - Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
   at load. `cards.json` predates the last fixes to
   `build-cards.mjs`: do not regenerate it without re-checking weapon handling.
+- Naxxramas cards come from `data/build-naxx.mjs`, which swaps them into `cards.json` without touching the rest:
+  shape from the latest data, cost, stats and wording from build 6024 (Sept 2014, the oldest served), so Sludge
+  Belcher is 3/5 and Reincarnate costs 2 and hits any minion. Their `set` is `NAXX`, which is what pools filter on.
+- A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
 - Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
   `Mekka1`…). Always copy exact ids from cards.json; `cardDef` throws on unknown ids.
