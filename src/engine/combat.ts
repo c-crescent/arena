@@ -105,7 +105,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
 }
 
 // A card with the MISFIRE mechanic (a minion, or the attacking hero's weapon) has a 50% chance to attack another
-// enemy character instead, chosen at random among the rest, ignoring Taunt. Stealthed and dying minions are left out.
+// enemy character instead, chosen at random among the rest, ignoring Taunt and Stealth. Dying minions are left out.
 // Mogor the Ogre gives every minion that chance. It does not stack.
 export function misfire(state: GameState, p: PlayerId, attacker: Minion | null, target: Target): Target {
   const id = attacker ? (attacker.silenced ? null : attacker.cardId) : state.players[p].weapon?.cardId;
@@ -113,7 +113,7 @@ export function misfire(state: GameState, p: PlayerId, attacker: Minion | null, 
   if (!mogor && (!id || !hasMechanic(cardDef(id), 'MISFIRE'))) return target;
   const foe = other(p);
   const others: Target[] = state.players[foe].board
-    .filter((m) => !m.stealth && !m.pendingDestroy)
+    .filter((m) => !m.pendingDestroy)
     .map((m): Target => ({ kind: 'minion', iid: m.iid }));
   others.push({ kind: 'hero', player: foe });
   const rest = others.filter((t) => !sameTarget(t, target));

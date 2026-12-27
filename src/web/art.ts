@@ -6,16 +6,27 @@ import { esc } from './text';
 const loaded = new Set<string>();
 const failed = new Set<string>();
 
-// Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids.
-const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
+// Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids. Mistress of
+// Pain was renamed, and her picture under that name is filed by the build it is from.
+const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2', GVG_018: 'GVG_018_build31268' };
 
-// Cards reworked since December 2014. The wiki's picture shows the new numbers or rules, so their own text face is drawn.
-export const OUTDATED = new Set('004 006 007 009 011 015 018 024 035 036 043 046 050 053 054 056 056t 059 072 073 109 114 123'.split(' ').map((n) => `GVG_${n}`));
+// Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
+// the earlier upload, filed by when it was replaced.
+const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]));
+// For these it has no earlier one, so what has changed since is painted over the picture: the cost, the Attack, or the text,
+// given here line by line.
+export const PATCHES: Record<string, { cost?: true; attack?: true; text?: string[] }> = {
+  GVG_053: { cost: true },
+  GVG_056t: { cost: true },
+  GVG_072: { text: ['Whenever a character', 'is healed, deal 1 damage', 'to a random enemy.'] },
+  GVG_109: { cost: true, attack: true },
+};
 
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
 
 export function cardUrl(id: string): string {
   const art = ART_ID[id] ?? id;
+  if (EARLIER[id]) return `https://hearthstone.wiki.gg/images/archive/${EARLIER[id]}%21${art}.png`;
   return `https://hearthstone.wiki.gg/images/thumb/${art}.png/235px-${art}.png`;
 }
 
@@ -122,4 +133,7 @@ function ice(height: number, bottom: number): string {
 export const ICE = ice(118, 2);
 export const HERO_ICE = ice(100, 7);
 export const BUBBLE = '<span class="bubble" aria-hidden="true"></span>';
+// Streaks of wind that run round a minion with Windfury. The delay keeps them where they were when the board is redrawn.
+const gust = (rx: number, ry: number, from: number) => `<ellipse cx="50" cy="59" rx="${rx}" ry="${ry}" pathLength="100" style="--from:${from}"/>`;
+export const wind = () => `<span class="wind" aria-hidden="true" style="--at:-${Math.round(performance.now()) % 1400}ms"><svg viewBox="0 0 100 118">${gust(52, 57, 0)}${gust(46, 62, 37)}${gust(56, 49, 71)}</svg></span>`;
 export const SKULL = '<span class="skull" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#e9e4d4" d="M12 2C6.5 2 3 5.6 3 10.2c0 2.8 1.3 4.700 3.200 5.900V19c0 .8.6 1.400 1.400 1.400h1.200V18h1.600v2.400h3.200V18h1.600v2.400h1.200c.8 0 1.400-.6 1.400-1.400v-2.900c1.900-1.2 3.200-3.1 3.200-5.900C21 5.6 17.500 2 12 2z"/><circle cx="8.3" cy="11" r="2.4" fill="#1c1712"/><circle cx="15.7" cy="11" r="2.4" fill="#1c1712"/><path fill="#1c1712" d="m12 13 1.5 3h-3z"/></svg></span>';

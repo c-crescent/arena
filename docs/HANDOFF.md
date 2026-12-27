@@ -132,8 +132,9 @@ Decisions:
   Belcher is 3/5 and Reincarnate costs 2 and hits any minion. Their `set` is `NAXX`, which is what pools filter on.
 - Goblins vs Gnomes cards come from `data/build-gvg.mjs` the same way, with name, cost, stats and wording from the launch
   build 7234 (King of Beasts is a 5-mana 2/6 with a Battlecry, Mistress of Pain has no Lifesteal keyword). It also marks
-  the Classic Mechs. The wiki's pictures show later versions of some cards: those are listed in `OUTDATED` in
-  `web/art.ts` and drawn as text faces.
+  the Classic Mechs. The wiki's pictures show later versions of some cards: `web/art.ts` links the earlier
+  upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
+  (`PATCHES`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
 - The Goblins vs Gnomes entries in `data/ratings.json` are provisional guesses, not yet in the owner's spreadsheet.
 - A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.

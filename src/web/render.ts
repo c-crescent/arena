@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt, OUTDATED, SKULL } from './art';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt, PATCHES, SKULL, wind } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -41,6 +41,19 @@ const waiting = (v: View) => v.busy && v.game?.active === FOE;
 const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 
+// Drawn in the picture's own measure (235 by 306), so that it stays in place at every size.
+function patch(id: string): string {
+  const parts = PATCHES[id];
+  if (!parts) return '';
+  const def = cardDef(id);
+  const number = (x: number, y: number, rim: string, fill: string, value: number) =>
+    `<ellipse cx="${x}" cy="${y - 1}" rx="16" ry="18" fill="${rim}" opacity=".6"/><ellipse cx="${x}" cy="${y - 1}" rx="14" ry="17" fill="${fill}"/><text class="num" x="${x}" y="${y + 11}">${value}</text>`;
+  const lines = parts.text ?? [];
+  const text = lines.length ? `<rect x="47" y="208" width="145" height="50" rx="12" fill="#a8917c"/>${lines.map((line, i) =>
+    `<text class="words" x="118" y="${236 + (i - (lines.length - 1) / 2) * 13}">${line}</text>`).join('')}` : '';
+  return `<svg class="patch" viewBox="0 0 235 306" aria-hidden="true">${text}${parts.cost ? number(48, 55, '#376de7', '#2f62c4', def.cost) : ''}${parts.attack ? number(52, 270, '#debc4b', '#b8901f', def.attack!) : ''}</svg>`;
+}
+
 // `grown` is what a card gained while in hand.
 export function cardFace(id: string, cost?: number, grown?: { handAttack?: number; handHealth?: number }): string {
   const def = hasDef(id) ? cardDef(id) : null;
@@ -50,10 +63,9 @@ export function cardFace(id: string, cost?: number, grown?: { handAttack?: numbe
   const last = def?.type === 'WEAPON' ? def.durability : def?.health;
   const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
   const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
-  const old = OUTDATED.has(id);
-  return `<span class="face art ${old ? '' : artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
+  return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${old ? '' : artImg(url)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
+    ${artImg(url)}${patch(id)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
 }
 
 export function cardBack(style = ''): string {
@@ -201,7 +213,7 @@ export function minionTile(m: Minion, cls: string, act: string): string {
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
     aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
     <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>${m.frozen ? ICE : ''}${m.divineShield ? BUBBLE : ''}
-    ${m.silenced ? '<em>silenced</em>' : hasWindfury(m) ? '<em>windfury</em>' : ''}
+    ${hasWindfury(m) ? wind() : ''}${m.silenced ? '<em>silenced</em>' : ''}
     ${rattles ? SKULL : ''}<b class="atk ${statColor(m.attack, def.attack)}">${m.attack}</b>
     <b class="hp ${statColor(m.maxHealth, health, m.damage > 0)}">${hp}</b></button>`;
 }

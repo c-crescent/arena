@@ -189,6 +189,18 @@ describe('50% to attack the wrong enemy', () => {
     }
     return n;
   };
+  it('can land on a Stealthed minion', () => {
+    let hit = 0;
+    for (let i = 0; i < 100; i++) {
+      const s = gvg();
+      s.rngState = i * 7919;
+      const brute = putMinion(s, 0, 'GVG_065');
+      const hidden = putMinion(s, 1, WISP);
+      hidden.stealth = true;
+      if (!apply(s, { type: 'ATTACK', player: 0, attacker: brute.iid, target: face(1) }).state.players[1].board.length) hit++;
+    }
+    expect(hit).toBeGreaterThan(30);
+  });
   it('applies to the ogres, the Warmaul, and every minion beside Mogor', () => {
     for (const id of ['GVG_065', 'GVG_066', 'GVG_054']) expect(misses(id, false, id === 'GVG_054')).toBeGreaterThan(60);
     expect(misses(YETI, true)).toBeGreaterThan(60);
