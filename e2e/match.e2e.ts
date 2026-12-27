@@ -192,6 +192,7 @@ test('no screen is taller or wider than the window, so the page never scrolls', 
   await page.locator('[data-act="new-run"]').click();
   expect(await overflow(), 'pool').toEqual([0, 0]);
   await page.locator('[data-act="pool"]').first().click();
+  await settled(page); // the heroes rise in from below
   expect(await overflow(), 'class').toEqual([0, 0]);
   await page.locator('[data-act="class"]').first().click();
   for (let i = 1; i <= 30; i++) {
