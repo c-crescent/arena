@@ -122,3 +122,4 @@ function ice(height: number, bottom: number): string {
 export const ICE = ice(118, 2);
 export const HERO_ICE = ice(100, 7);
 export const BUBBLE = '<span class="bubble" aria-hidden="true"></span>';
+export const SKULL = '<span class="skull" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#e9e4d4" d="M12 2C6.5 2 3 5.6 3 10.2c0 2.8 1.3 4.700 3.200 5.900V19c0 .8.6 1.400 1.400 1.400h1.200V18h1.600v2.400h3.200V18h1.600v2.400h1.200c.8 0 1.400-.6 1.400-1.400v-2.900c1.900-1.2 3.200-3.1 3.200-5.900C21 5.6 17.500 2 12 2z"/><circle cx="8.3" cy="11" r="2.4" fill="#1c1712"/><circle cx="15.7" cy="11" r="2.4" fill="#1c1712"/><path fill="#1c1712" d="m12 13 1.5 3h-3z"/></svg></span>';

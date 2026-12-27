@@ -5,6 +5,7 @@ import { SPARE_PARTS } from '../src/engine/effects/gvg';
 import { cardPool } from '../src/draft/cardPool';
 import { allCards, apply, cardDef, legalActions, newGame } from '../src/engine/game';
 import { refreshAll, weaponAttack } from '../src/engine/state';
+import { minionTile } from '../src/web/render';
 import type { GameState, PlayerId } from '../src/engine/types';
 import {
   at, attack, AXE, BOAR, canAttack, canPlay, COIN, costIn, end, equip, face, FIREBALL, get, giveCard, handIds,
@@ -760,3 +761,19 @@ describe('whole games in the Goblins vs Gnomes pool', () => {
   }, 300_000);
 });
 
+
+describe('the Deathrattle skull', () => {
+  const tile = (s: GameState, id: string, change?: (m: ReturnType<typeof putMinion>) => void) => {
+    const m = putMinion(s, 0, id);
+    change?.(m);
+    return minionTile(m, '', 'x');
+  };
+  it('marks printed and granted Deathrattles, and goes with Silence', () => {
+    const s = gvg();
+    expect(tile(s, 'GVG_096')).toContain('class="skull"');
+    expect(tile(s, YETI)).not.toContain('class="skull"');
+    expect(tile(s, YETI, (m) => { m.soulOfForest = 1; })).toContain('class="skull"');
+    expect(tile(s, YETI, (m) => { m.ancestralSpirit = 1; })).toContain('class="skull"');
+    expect(tile(s, 'GVG_096', (m) => { m.silenced = true; })).not.toContain('class="skull"');
+  });
+});

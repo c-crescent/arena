@@ -72,7 +72,8 @@ export function helpHtml(settings: Settings): string {
     <section><h2>Attacking</h2><ul>
       <li>Drag a minion, or your hero with a weapon, onto an enemy. You can also ${touch('tap', 'click')} one, then the other.</li>
       <li>A green glow means it can act. A new minion waits a turn unless it has Charge.</li>
-      <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li></ul></section>
+      <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li>
+      <li>A skull marks a Deathrattle: something happens when it dies.</li></ul></section>
     <section><h2>Your turn</h2><ul>
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>

@@ -10,6 +10,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - A third card pool, Classic to Goblins vs Gnomes, with the 123 cards of December 2014 at their launch stats and
   wording, Mechs and Spare Parts. Your opponent drafts from it too.
 - A card that grows while in your hand shows what it has gained.
+- Minions and weapons with a Deathrattle show a skull on the board.
 
 ### Changed
 - The pool screen lays the pools side by side on a sideways phone.
