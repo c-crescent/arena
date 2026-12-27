@@ -140,6 +140,11 @@ button.pick:hover { transform: translateY(-6px); }
    as repeated shadows, which follow its outline and keep the line solid. */
 .minion.taunt::before { content: ''; position: absolute; inset: -5% -4% -9%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -6 108 135' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23a4aab1'/%3E%3Cstop offset='1' stop-color='%235a6068'/%3E%3C/linearGradient%3E%3Cpath d='M-2-2Q24 2 50-5Q76 2 102-2V60C102 92 82 112 50 128C18 112-2 92-2 60z' fill='url(%23g)' stroke='%233a3e43' stroke-width='3'/%3E%3Cpath d='M-2-2Q24 2 50-5Q76 2 102-2V60C102 92 82 112 50 128C18 112-2 92-2 60z' fill='none' stroke='%23dfe3e7' stroke-width='1.2'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: drop-shadow(0 2px 3px #000a); }
 .ice, .bubble { position: absolute; inset: -6%; pointer-events: none; } .ice svg { display: block; width: 100%; height: 100%; overflow: visible; } .bubble { border-radius: 50%; border: 2px solid #ffe88f; background: radial-gradient(ellipse at 32% 24%, #fffbe0cc 0 6%, #fff2a833 22%, #ffd84a26 55%, #ffcf3a80 100%); box-shadow: 0 0 14px #ffd95a99; }
+/* Windfury: wind that keeps circling. */
+.wind { position: absolute; inset: -7%; pointer-events: none; filter: drop-shadow(0 0 3px #7fd8ff); } .wind svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wind ellipse { fill: none; stroke: #e4f8ff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 17 83; opacity: .85; animation: gust 1.4s linear var(--at) infinite; }
+@keyframes gust { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: calc(var(--from) - 100); } }
+@media (prefers-reduced-motion: reduce) { .wind ellipse { animation: none; } }
 /* Deathrattle: a skull between Attack and Health. */
 .minion .skull, .weapon .skull { position: absolute; bottom: -5px; left: 50%; translate: -50%; width: clamp(16px, calc(var(--m) / 4), 26px); aspect-ratio: 1; padding: 2px; border-radius: 50%; background: #1c1712; box-shadow: 0 0 0 1.5px #8d7a52; z-index: 1; pointer-events: none; }
 .skull svg { display: block; width: 100%; height: 100%; }

@@ -14,6 +14,7 @@ Notable changes to Classic Arena, newest first. The format follows
   wording, Mechs and Spare Parts. Your opponent drafts from it too.
 - A card that grows while in your hand shows what it has gained.
 - Minions and weapons with a Deathrattle show a skull on the board.
+- Wind circles a minion with Windfury.
 
 ### Fixed
 - Goblins vs Gnomes cards that showed as plain text now have pictures: the originals, or for four of them the current
