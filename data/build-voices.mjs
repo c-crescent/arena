@@ -1,4 +1,5 @@
-// Writes data/voices.json: for every minion, the names of the wiki.gg files heard when it is played, attacks and dies.
+// Writes data/voices.json: for every minion, the names of the wiki.gg files heard when it is played, attacks and dies,
+// and for a legendary a fourth, its entrance music.
 // Only names are stored; the game links to the recordings. They are read off each card's wiki page, since the files are
 // named in several ways. Usage: node data/build-voices.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -8,13 +9,14 @@ const KINDS = [/(enter)?play(?!cardstinger)/i, /attack/i, /death/i];
 // Music, background layers, hero lines and reprints.
 const OTHER_MATTER = /underlay|stinger|hero|boss|error|core /i;
 
-// Tokens whose recordings are filed under another card.
+// Tokens whose recordings are filed under another card, and Classic Illidan, whose lines are on a page of their own.
 const treant = ['EX1_158tTreant_EnterPlay1.wav', 'EX1_158tTreant_Attack2.wav', 'EX1_158tTreant_Death2.wav'];
 const BORROWED = {
   EX1_573t: treant, FP1_019t: treant, VAN_EX1_tk9: treant, VAN_EX1_tk9b: treant,
   EX1_116t: ['Ds1_whelptoken_Whelp_EnterPlay1.wav', 'Ds1_whelptoken_Whelp_Attack1.wav', 'Ds1_whelptoken_Whelp_Death2.wav'],
   PRO_001at: ['EX1_506_Murloc_Scout_EnterPlay1.wav', 'EX1_506_Murloc_Scout_Attack2.wav', 'EX1_506_Murloc_Scout_Death2.wav'],
   VAN_skele11: ['', 'NAX4_03_Skeleton_Attack.wav', 'NAX4_03_Skeleton_Death.wav'],
+  VAN_EX1_614: ['VO_TUTORIAL_05_ILLIDAN_01_02.wav', 'VO_TUTORIAL_05_ILLIDAN_04_05.wav', 'VO_EX1_614_Death_01.wav', 'Pegasus_Stinger_Demon_HumanVillain.wav'],
 };
 
 const minions = JSON.parse(readFileSync(new URL('./cards.json', import.meta.url), 'utf8')).filter((c) => c.type === 'MINION');
@@ -57,7 +59,7 @@ async function audioFiles(titles) {
 const pages = await audioFiles([...new Set(minions.map((c) => c.name))]);
 const voices = {};
 const missing = [];
-for (const { id, name } of minions) {
+for (const { id, name, rarity } of minions) {
   const base = id.replace(/^VAN_/, '');
   // The card's own id, and not a later reprint of it such as CORE_EX1_116.
   const own = new RegExp(`(^|^(VO|SFX|Pegasus|WoW|Felstalker|HarrisonJ) )${base.replace(/_/g, ' ')}(?![0-9a-z])`, 'i');
@@ -71,7 +73,9 @@ for (const { id, name } of minions) {
     picked = picked.map((f, i) => f || (found.find((g) => KINDS[i].test(g.replace(own, ''))) ?? ''));
   }
   picked = BORROWED[id] ?? picked;
-  if (picked.some(Boolean)) voices[id] = picked.map((f) => f.replace(/ /g, '_'));
+  const music = rarity === 'LEGENDARY' ? listed.find((f) => /stinger/i.test(f)) : undefined;
+  const all = music ? [...picked, music] : picked;
+  if (all.some(Boolean)) voices[id] = all.map((f) => f.replace(/ /g, '_'));
   if (!picked.every(Boolean)) missing.push(`${id} ${name} [${(pages.get(name) ?? []).join(', ')}]`);
 }
 writeFileSync(new URL('./voices.json', import.meta.url), `{\n${Object.entries(voices).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(',\n')}\n}\n`);

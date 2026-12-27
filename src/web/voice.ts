@@ -1,9 +1,11 @@
-// What minions say or sound like when played, attacking and dying: recordings linked from hearthstone.wiki.gg.
+// What minions say or sound like when played, attacking and dying, and a legendary's entrance music: recordings
+// linked from hearthstone.wiki.gg.
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
 
-export type Voice = 'play' | 'attack' | 'death';
-const KINDS: Voice[] = ['play', 'attack', 'death'];
+export type Voice = 'play' | 'attack' | 'death' | 'music';
+const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
+const UNDER = 0.6; // the music's level beside the quote
 const LATE = 1200; // one still loading after this long would no longer match what is on screen
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
@@ -17,16 +19,17 @@ let unlocked = false;
 let level = 1;
 const recent = new Map<string, number>(); // so that several of one token are heard once
 const started = new WeakMap<HTMLAudioElement, number>();
+const mix = new WeakMap<HTMLAudioElement, number>();
 
 export function setVoiceLevel(value: number): void {
   level = Math.min(1, value);
-  for (const p of players) { p.volume = level; if (!level) p.pause(); }
+  for (const p of players) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
 }
 
 // Phones only let an element play later if it was first started by a tap, so a few are made then and used again.
 export function wakeVoices(): void {
   if (unlocked || !('Audio' in window)) return;
-  if (!players.length) players = Array.from({ length: 4 }, () => new Audio());
+  if (!players.length) players = Array.from({ length: 6 }, () => new Audio());
   for (const p of players) {
     if (!p.paused) continue;
     p.src = SILENCE;
@@ -55,7 +58,8 @@ export function voice(id: string, kind: Voice, delay = 0): void {
     const player = players.find((p) => p.paused || p.ended) ?? players.reduce((a, b) => (started.get(a)! < started.get(b)! ? a : b));
     started.set(player, due);
     player.src = url;
-    player.volume = level;
+    mix.set(player, kind === 'music' ? UNDER : 1);
+    player.volume = level * mix.get(player)!;
     player.onplaying = () => { if (performance.now() - due > LATE) player.pause(); };
     void player.play().catch(() => undefined);
   }, delay);

@@ -8,6 +8,7 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ### Added
 - Minions are heard when you or your opponent play or summon them, when they attack and when they die.
+  Legendary minions arrive with their entrance music.
 - A third card pool, Classic to Goblins vs Gnomes, with the 123 cards of December 2014 at their launch stats and
   wording, Mechs and Spare Parts. Your opponent drafts from it too.
 - A card that grows while in your hand shows what it has gained.

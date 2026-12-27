@@ -576,6 +576,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
       voice(beat.cardId, 'play');
+      voice(beat.cardId, 'music');
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
       if (way?.from && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (way?.how === 'risen') { riseBack(() => keyEl(key)); sound('shadow', { volume: 0.6 }); }

@@ -1409,6 +1409,19 @@ test('summoned tokens are heard, once for a pair of the same', async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(['CS2_mirror_EnterPlay.wav']);
 });
 
+test('a legendary arrives with its music as well as its quote', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_116'], 0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken))
+    .toEqual(expect.arrayContaining(['VO_EX1_116_Play_01.wav', 'Pegasus_Stinger_Leeroy_Jenkins.wav']));
+});
+
 test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
