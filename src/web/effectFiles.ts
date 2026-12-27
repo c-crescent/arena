@@ -31,6 +31,12 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
   end: ['FX EndTurn Down'], // also confirms the mulligan, as in Hearthstone
 };
 
+// Heard after an interface sound, this many milliseconds later: the button turning over after its click.
+export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
+
+// The opponent handing the turn back.
+export const ENEMY_PASS = 'FX EndTurn Enemy';
+
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.
 export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Ancestral Healing': { cast: 'Shaman AncestralHealing Impact' },

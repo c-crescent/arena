@@ -14,7 +14,7 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { enemyPass, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
@@ -673,6 +673,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'turn':
       step();
       if (beat.who === ME) sound('turn');
+      if (action.type === 'END_TURN' && action.player === FOE) enemyPass();
       if (beat.who === ME) void banner('Your turn', bannerSpot());
       else lightUp(() => keyEl(`h:${FOE}`));
       grow(shown, after);

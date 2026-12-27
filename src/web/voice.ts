@@ -2,7 +2,7 @@
 // a legendary's entrance music, and spell and interface effects.
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
-import { INTERFACE, SPELLS } from './effectFiles';
+import { ENEMY_PASS, INTERFACE, SPELLS, THEN } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
 const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
@@ -39,6 +39,7 @@ export function wakeVoices(): void {
     // The end of a match is long to download and heard once, so it is left until it comes.
     const atTheEnd = ['victory', 'defeat', 'shatter'];
     preload(Object.entries(INTERFACE).filter(([name]) => !atTheEnd.includes(name)).flatMap(([, files]) => files.map(effectUrl)));
+    preload([ENEMY_PASS, ...Object.values(THEN).map((t) => t.file)].map(effectUrl));
   }
   for (const p of [...players, ...effects]) {
     if (!p.paused) continue;
