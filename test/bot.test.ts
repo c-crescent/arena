@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL, evaluate, exposure, handValue, secretWorth, stanceOf, tempo } from '../src/ai/evaluate';
+import { CONTROL, evaluate, minionValue, exposure, handValue, secretWorth, stanceOf, tempo } from '../src/ai/evaluate';
 import { imagine } from '../src/ai/imagine';
 import { chooseMulligan } from '../src/ai/mulligan';
 import { createPolicy, reply } from '../src/ai/planner';
@@ -638,5 +638,28 @@ describe('tempo and card advantage', () => {
       (evaluate(s, 0, { ...CONTROL, hand: from, pressure }) - evaluate(s, 0, { ...CONTROL, hand: 5, pressure })) / (5 - from);
     expect(perCard(2)).toBeGreaterThan(perCard(3));
     expect(perCard(3, 1)).toBeLessThan(0);
+  });
+});
+
+describe('Naxxramas minions', () => {
+  const CREEPER = 'FP1_002', EGG = 'FP1_007', DEATHLORD = 'FP1_009';
+
+  it('counts what a Deathrattle leaves behind, until it is silenced', () => {
+    const s = table();
+    const creeper = putMinion(s, 0, CREEPER);
+    const before = minionValue(creeper);
+    creeper.silenced = true;
+    expect(before).toBeGreaterThan(minionValue(creeper));
+    const deathlord = putMinion(s, 1, DEATHLORD);
+    const giving = minionValue(deathlord);
+    deathlord.silenced = true;
+    expect(giving).toBeLessThan(minionValue(deathlord));
+  });
+
+  it('goes face rather than hatching an enemy egg it gains nothing from killing', () => {
+    const s = table('WARRIOR', 'MAGE');
+    putMinion(s, 0, 'VAN_CS2_172');
+    putMinion(s, 1, EGG);
+    expect(turn(s).actions.every(faceAttack)).toBe(true);
   });
 });
