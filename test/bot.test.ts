@@ -564,6 +564,26 @@ describe('draw first, then plan again', () => {
     expect(after.players[0].board.map((m) => m.cardId)).toEqual([RAIDER]);
   });
 
+  it('does not tap once it has spent mana this turn', () => {
+    const s = table('WARLOCK', 'PRIEST', 4);
+    s.players[0].mana = 2;
+    expect(turn(s).actions).toEqual([]);
+    s.players[0].mana = 4;
+    expect(turn(s).actions).toEqual([{ type: 'POWER', player: 0 }]);
+  });
+
+  it('may play the Coin before tapping, since it spends no mana', () => {
+    const s = table('WARLOCK', 'PRIEST', 5);
+    giveCard(s, 0, COIN);
+    const yeti = giveCard(s, 0, YETI);
+    const { actions } = turn(s);
+    const tap = actions.findIndex((a) => a.type === 'POWER');
+    expect(tap).toBeGreaterThanOrEqual(0);
+    expect(tap).toBeLessThan(actions.findIndex((a) => a.type === 'PLAY' && a.iid === yeti));
+  });
+
+
+
   it('casts its card draw before the rest of the turn', () => {
     for (const [card, mana] of [[INTELLECT, 5], [ENGINEER, 4]] as const) {
       const s = table('MAGE', 'PRIEST', mana);

@@ -4,6 +4,11 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A Warlock opponent Life Taps before anything else in its turn, or not at all, so it plays with the card it drew.
+
 ## [0.5.0] - 2026-12-27
 
 Versions 0.4 and 0.5 are released together as 0.5.0.
