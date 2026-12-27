@@ -67,6 +67,7 @@ button.pick:hover { transform: translateY(-6px); }
 .hero-pick:hover { background: var(--panel); border-color: var(--gold); }
 .hero-pick strong { font-size: 22px; } .hero-pick > span:last-child { color: var(--muted); }
 .pools { flex-direction: column; align-items: stretch; max-width: 460px; margin-inline: auto; }
+.screen.rising { overflow-y: clip; }
 .pool-pick { display: grid; gap: 4px; padding: 16px 20px; text-align: left; border-radius: 14px; border: 1px solid var(--line, #444); background: var(--panel); }
 .pool-pick:hover:not(:disabled) { border-color: var(--gold); }
 .pool-pick:disabled { opacity: 0.5; cursor: default; }

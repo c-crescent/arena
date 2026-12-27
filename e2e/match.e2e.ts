@@ -672,9 +672,13 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
     // A tip floats over the screen and never pushes the rest of it out of view, once the screen has slid in.
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   };
+  // Not even while the pools and heroes rise in does the page grow taller than the screen.
+  await page.evaluate(() => { const w = window as unknown as { over: number }; w.over = 0; const look = () => { w.over = Math.max(w.over, document.documentElement.scrollHeight - innerHeight); requestAnimationFrame(look); }; look(); });
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="pool"]').first().click();
   await expect(tip).toContainText('12 wins or 3 losses');
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => (window as unknown as { over: number }).over)).toBeLessThanOrEqual(1);
   await inView();
   await tip.locator('button').click();
   await expect(tip).toHaveCount(0);
