@@ -1379,6 +1379,63 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).volume)).toBe(100);
 });
 
+test('minions are heard from the wiki when played, attacking and dying', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 10, { attack: 6 });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.board.foe .targetable').click();
+  await expect.poll(spoken).toEqual(expect.arrayContaining(['CS2_182_ChillwindYeti_Attack1.wav', 'CS2_182_ChillwindYeti_Death4.wav']));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(spoken).toContain('CS2_182_ChillwindYeti_EnterPlay1.wav');
+});
+
+test('summoned tokens are heard, once for a pair of the same', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, ['VAN_CS2_027'], 0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+  await page.waitForTimeout(1500);
+  const spoken = await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  expect(spoken.filter((file) => file.startsWith('CS2_'))).toEqual(['CS2_mirror_EnterPlay.wav']);
+});
+
+test('a legendary arrives with its music as well as its quote', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_116'], 0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken))
+    .toEqual(expect.arrayContaining(['VO_EX1_116_Play_01.wav', 'Pegasus_Stinger_Leeroy_Jenkins.wav']));
+});
+
+test('a spell has its own sounds from the wiki, as it is cast and as it lands', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [FIREBALL], 1);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.foe button.minion'));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken))
+    .toEqual(expect.arrayContaining(['FX_FireballEvent01_BirthStart_01.wav', 'FX_FireballEvent04_SpellImpact_01.wav']));
+});
+
 test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');

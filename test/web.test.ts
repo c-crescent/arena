@@ -7,6 +7,9 @@ import { cardUrl, fullArtUrl, HERO_ART, heroArt } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { poisons } from '../src/web/looks';
 import { soundFile, SOUNDS } from '../src/web/sound';
+import { effectUrl, voiceUrl } from '../src/web/voice';
+import { SPELLS } from '../src/web/effectFiles';
+import cards from '../data/cards.json';
 import { parseSettings } from '../src/web/settings';
 import { cardLabel, choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -179,6 +182,20 @@ describe('targeting arrow', () => {
 describe('sounds', () => {
   it('have a file each', () => {
     expect(SOUNDS.filter((name) => !soundFile(name))).toEqual([]);
+  });
+
+  it('link a minion\'s recordings on the wiki', () => {
+    expect(voiceUrl('VAN_EX1_116', 'play')).toBe('https://hearthstone.wiki.gg/images/VO_EX1_116_Play_01.wav');
+    expect(voiceUrl('GVG_110', 'death')).toBe('https://hearthstone.wiki.gg/images/GVG_110_DrBoom_Death.wav');
+    expect(voiceUrl('VAN_EX1_014', 'attack')).toBeUndefined();
+    expect(voiceUrl('VAN_EX1_116', 'music')).toBe('https://hearthstone.wiki.gg/images/Pegasus_Stinger_Leeroy_Jenkins.wav');
+    expect(voiceUrl('VAN_CS2_182', 'music')).toBeUndefined();
+  });
+
+  it('give spell effects to cards that exist', () => {
+    const names = new Set(cards.map((c) => c.name));
+    expect(Object.keys(SPELLS).filter((name) => !names.has(name))).toEqual([]);
+    expect(effectUrl('Holy Nova cast')).toBe('https://hearthstone.wiki.gg/images/Holy_Nova_cast.wav');
   });
 
   it('know a poisonous minion by its text', () => {

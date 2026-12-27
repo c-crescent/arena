@@ -1,5 +1,16 @@
 # Sounds
 
+Minions' own sounds, when played or summoned, attacking and dying, and legendaries' entrance music, are Blizzard's. They are not stored here: the game links to
+them on hearthstone.wiki.gg, using the file names in `data/voices.json` (`node data/build-voices.mjs` rebuilds it). A few
+minions have none on the wiki and stay quiet. They follow the Sound setting, except that iPhones ignore its level and only
+honour 0.
+
+## Effects
+
+Much of the interface, and many spells and hero powers, are heard in Blizzard's own effects, linked from hearthstone.wiki.gg.
+`src/web/effectFiles.ts` lists them, each picked by name. When one has not started within 0.3 s (offline, slow or not yet
+downloaded), the recording below is played instead. Everything else always uses the recordings below.
+
 Every recording is CC0 (public domain) from [OpenGameArt](https://opengameart.org), so no credit is required. Thank you all the
 same to the people who made them. They were trimmed, levelled, made mono and in some cases slowed down or layered.
 The files are in `src/web/sounds/`, and `src/web/sound.ts` sets how loud each one plays.

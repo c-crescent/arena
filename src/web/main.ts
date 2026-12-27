@@ -14,7 +14,8 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { setVolume, sound, watchSound, type Sound } from './sound';
+import { setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
 import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
@@ -133,7 +134,8 @@ function draw(): void {
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   app.innerHTML = render(v);
   hold?.();
-  v.game?.players[ME].hand.forEach((card) => preloadArt(card.cardId));
+  v.game?.players[ME].hand.forEach((card) => { preloadArt(card.cardId); preloadSounds(card.cardId, cardDef(card.cardId).name); });
+  v.game?.players.forEach(({ heroPowerId }) => preloadSounds(heroPowerId, cardDef(heroPowerId).name));
   hideArriving();
   if (before) slide(before);
   resumeMotions();
@@ -270,7 +272,7 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
   const from = slow ? pileSpot('fan', FOE) : null;
   step();
   if (slow) {
-    if (cardId) preloadArt(cardId);
+    if (cardId) { preloadArt(cardId); preloadSounds(cardId, cardDef(cardId).name); }
     v.reveal = { cardId, label: 'Opponent plays' };
     draw();
     const shownFace = () => app.querySelector<HTMLElement>('.reveal .face');
@@ -292,6 +294,7 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
     const hero = beat.target ? spotOf(keyEl(`h:${ME}`)) : null;
     castAt = at = hero ? { ...hero, w: hero.w * 0.8 } : at;
   }
+  spellSound(cardDef(cardId).name, 'cast');
   if (at) void castCard(face, at, lookOf(cardId));
   if (beat.target && (slow || tempo.calm)) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 220);
   else await pause(FLARE);
@@ -320,7 +323,7 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   const thrown = harm.filter((h) => h.key !== beat.cause?.from && !(beat.cause?.from.startsWith('p:') && h.key === `h:${beat.cause.who}`));
   const delays = new Map<string, number>();
   let rest = 0;
-  if (origin && thrown.length) sound(MAGIC[origin.look]);
+  if (origin && thrown.length) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
   if (origin?.from && thrown.length && !tempo.calm) {
     if (hitsAll(origin.cardId)) {
       const row = (key: string) => { const m = key.startsWith('m:') ? findMinion(shown, Number(key.slice(2))) : null; return m ? String(m.owner) : null; };
@@ -429,7 +432,7 @@ let shownCard: string | null = null;
 async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boolean> {
   const origin = originOf(cause, shown);
   const whole = keys.filter((key) => { const m = findMinion(shown, Number(key.slice(2))); return m && m.maxHealth > m.damage && key !== cause.from; });
-  if (origin && whole.length) sound(MAGIC[origin.look]);
+  if (origin && whole.length) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
   if (!origin?.from || !whole.length || tempo.calm) return false;
   if (origin.cardId === 'VAN_EX1_312') {
     const all = keys.flatMap((key) => { const el = keyEl(key); const at = spotOf(el); return el && at ? [{ html: inert(el.outerHTML), at }] : []; });
@@ -465,6 +468,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'card': return showPlay(beat, step, slow);
     case 'power':
       firing = tempo.calm ? null : beat.who; // it turns over once it is done
+      spellSound(cardDef(shown.players[beat.who].heroPowerId).name, 'cast');
       step();
       if (beat.target && (slow || tempo.calm)) await aim(`p:${beat.who}`, beat.target, slow ? 600 : 200);
       else if (slow) await pause(300);
@@ -481,6 +485,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       duel = beat;
       if (!from || !to) return;
       lunger = beat.from;
+      if (beat.from.startsWith('m:')) voice(findMinion(shown, Number(beat.from.slice(2)))?.cardId ?? '', 'attack');
       blow = await lunge(() => keyEl(beat.from), to, beat.from, beat.to, force(beat.damage));
       lunger = null;
       lunging = blow !== null;
@@ -492,6 +497,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const mark = spotOf(keyEl(`s:${beat.who}-${Math.max(0, shown.players[beat.who].secrets.indexOf(beat.cardId))}`));
       step();
       sound('reveal');
+      spellSound(cardDef(beat.cardId).name, 'cast');
       if (tempo.calm || !mark) await showCard(beat.cardId, label, 1400);
       else await unveil(cardFace(beat.cardId), cardBack(), mark, centreSpot(), label, () => spotOf(keyEl(`h:${beat.who}`)));
       await menuClosed();
@@ -527,6 +533,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const poisoned = venom.size > 0;
       if (poisoned) sound('poison');
       for (let i = 0; i < Math.min(3, keys.length); i++) sound('death', { delay: (poisoned ? 160 : 0) + i * 70, volume: i ? 0.6 : 1 });
+      // Two voices at most, so that a cleared board is not a din.
+      [...new Set(keys.map((key) => idOf(key)))].filter((id) => id && voiceUrl(id, 'death')).slice(0, 2).forEach((id, i) => voice(id!, 'death', i * 250));
       const gap = Math.min(50, 200 / keys.length);
       keys.forEach((key, i) => {
         const el = keyEl(key);
@@ -571,6 +579,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const key = `m:${beat.iid}`;
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
+      voice(beat.cardId, 'play');
+      voice(beat.cardId, 'music');
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
       if (way?.from && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (way?.how === 'risen') { riseBack(() => keyEl(key)); sound('shadow', { volume: 0.6 }); }
@@ -605,6 +615,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (from) played = null;
       if (v.game === shown) breakWeapon(beat.who, shown, after, true);
       step();
+      spellSound(cardDef(beat.cardId).name, 'cast');
       const key = `w:${beat.who}`;
       const el = keyEl(key);
       if (from && el) void arrive(key, equip(cardFace(beat.cardId), inert(el.outerHTML), from, () => spotOf(keyEl(key)))).then(() => { clang(keyEl(key)); sound('equip'); });
