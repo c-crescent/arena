@@ -3,8 +3,11 @@
 Read [`DESIGN.md`](DESIGN.md) first: it says what the game must be. This file covers how the code is laid
 out, the decisions behind it, and the gotchas. [`ROADMAP.md`](../ROADMAP.md) has what comes next.
 
-Work happens on `main`. Every push to `main` runs all tests and deploys the live site
-(`.github/workflows/pages.yml`), so ask before pushing. Record user-visible changes in `CHANGELOG.md`.
+Work happens in pull requests to `main`. Each pull request runs all tests on GitHub (`.github/workflows/test.yml`),
+and branch protection lets it merge only once that `test` check has passed against the latest `main`: a pull request
+that falls behind must merge `main` in and pass again. Nobody can push to `main` directly, admins included. Every merge
+builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
+Record user-visible changes in `CHANGELOG.md`.
 
 ## Architecture map (`src/engine/`)
 
