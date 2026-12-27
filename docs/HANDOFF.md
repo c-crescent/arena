@@ -74,6 +74,7 @@ Decisions:
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
 | `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
+| `src/web/install.ts`, `src/sw.js` | Installing on phones only (`hover: none` and `pointer: coarse`): the manifest link and service worker are added at run time, so computers get neither. `sw.js` is filled in by the plugin in `vite.config.ts` with every built file and a hash of them, serves each version from its own cache, and activates a new one only when `main.ts` says no match is under way. Card art is deliberately not cached: the wiki sends no CORS header, and Chrome counts every opaque response as about 5 MB of quota. Manifest and icons are in `public/`; `icon.svg` is the source of the PNGs. |
 
 - `act` in `main.ts` settles an action at once (`settleAction` applies and saves it) and adds it to `plays`. `playOut`
   shows them one by one with `perform`, on a display copy (`v.game` is that copy meanwhile, so never save it), and then
