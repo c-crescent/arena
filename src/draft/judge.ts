@@ -2,7 +2,21 @@ import data from '../../data/ratings.json';
 import { cardDef } from '../engine/data';
 import { DECK_SIZE } from './arena';
 
-const RATINGS: Record<string, { rating: number; repeat?: number }> = data;
+const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
+
+const has = (race: string) => (id: string) => cardDef(id).race === race;
+// What a card's `with` counts in the rest of the deck, and how many of those earn +1 and, where there are two, +2.
+const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] }> = {
+  mech: { counts: has('MECHANICAL'), at: [3, 5] },
+  beast: { counts: has('BEAST'), at: [3, 5] },
+  deathrattle: { counts: (id) => cardDef(id).type === 'MINION' && (cardDef(id).mechanics ?? []).includes('DEATHRATTLE'), at: [3, 5] },
+  weapon: { counts: (id) => cardDef(id).type === 'WEAPON', at: [2] },
+  murloc: { counts: has('MURLOC'), at: [2, 4] },
+  demon: { counts: has('DEMON'), at: [2, 4] },
+  pirate: { counts: has('PIRATE'), at: [2, 4] },
+  spell: { counts: (id) => cardDef(id).type === 'SPELL', at: [8] },
+};
+export const TOP_RATING = 5;
 
 export const CURVE = [
   { to: 1, min: 0, max: 2 }, { to: 2, min: 7, max: 8 }, { to: 3, min: 6, max: 7 }, { to: 4, min: 5, max: 6 },
@@ -12,10 +26,16 @@ export const CURVE_PENALTY = 1;
 
 const slot = (id: string) => CURVE.findIndex((s) => cardDef(id).cost <= s.to);
 
-export function cardRating(id: string, held: readonly string[] = []): number {
+// `held` decides whether this is a second copy; `others`, the rest of the deck, decides the synergy bonus.
+export function cardRating(id: string, held: readonly string[] = [], others: readonly string[] = held): number {
   const r = RATINGS[id];
   if (!r) throw new Error(`no rating: ${id}`);
-  return held.includes(id) ? r.repeat ?? r.rating : r.rating;
+  // A second weapon is worth one less, unless the sheet gives its own figure.
+  const base = held.includes(id) ? r.repeat ?? r.rating - (cardDef(id).type === 'WEAPON' ? 1 : 0) : r.rating;
+  const synergy = r.with ? SYNERGIES[r.with] : undefined;
+  if (!synergy) return base;
+  const count = others.filter(synergy.counts).length;
+  return Math.min(TOP_RATING, base + synergy.at.filter((n) => count >= n).length);
 }
 
 function slotCounts(deck: readonly string[]): number[] {
@@ -32,7 +52,7 @@ export function curveMisses(deck: readonly string[]): number {
 }
 
 export function deckScore(deck: readonly string[]): number {
-  const ratings = deck.reduce((sum, id, i) => sum + cardRating(id, deck.slice(0, i)), 0);
+  const ratings = deck.reduce((sum, id, i) => sum + cardRating(id, deck.slice(0, i), deck.filter((_, j) => j !== i)), 0);
   return ratings - CURVE_PENALTY * curveMisses(deck);
 }
 

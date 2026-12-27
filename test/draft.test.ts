@@ -121,3 +121,19 @@ describe('drafter', () => {
     expect(avg(1)).toBeGreaterThan(avg(0.5));
   });
 });
+
+describe('synergy and second-weapon ratings', () => {
+  it('rates a second weapon one lower, unless the sheet says otherwise', () => {
+    expect(cardRating('VAN_CS2_106', ['VAN_CS2_106'])).toBe(cardRating('VAN_CS2_106') - 1);
+    expect(cardRating('VAN_EX1_411', ['VAN_EX1_411'])).toBe(3);
+    expect(cardRating('VAN_CS2_182', ['VAN_CS2_182'])).toBe(cardRating('VAN_CS2_182'));
+  });
+
+  it('adds to a card the deck supports, up to 5', () => {
+    const mech = 'GVG_044', beast = 'VAN_CS2_172';
+    expect([0, 2, 3, 5].map((n) => cardRating('GVG_080', Array<string>(n).fill(beast)))).toEqual([2, 2, 3, 4]);
+    expect(cardRating('GVG_036', Array<string>(9).fill(mech))).toBe(5);
+    // The bonus counts the whole deck, so the order the cards were taken in makes no difference.
+    expect(deckScore(['GVG_080', beast, beast, beast])).toBe(deckScore([beast, beast, beast, 'GVG_080']));
+  });
+});
