@@ -7,6 +7,7 @@ Notable changes to Classic Arena, newest first. The format follows
 ## [0.4.0] - Unreleased
 
 ### Added
+- Every Classic card with card text now has its own test, including spell damage, Silence and full-board cases.
 - Sound effects for cards, coins, mana, attacks, spells, weapons, secrets, turns, results and more. A minion lands harder
   the more it costs, and a poisonous kill sounds like a dropped flask. The volume is in the settings.
 
@@ -23,6 +24,8 @@ Notable changes to Classic Arena, newest first. The format follows
   and skipping card draw while under attack.
 
 ### Fixed
+- Silence now restores the Attack and Health that Hunter's Mark, Equality, Aldor Peacekeeper, Inner Fire and Crazed
+  Alchemist set, as it did in 2014. Silenced minions used to keep the changed stats.
 - Desktop browsers no longer show a one-pixel scrollbar on every screen. A hidden screen-reader line sat just below
   the window and made the page one pixel too tall.
 

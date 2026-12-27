@@ -3,6 +3,7 @@ import { pick, seedFromString } from '../engine/rng';
 import type { NewGameOptions } from '../engine/rules';
 import type { CardClass, PlayerId } from '../engine/types';
 import { DECK_SIZE, offerCards, offerClasses } from './arena';
+import { DEFAULT_POOL, poolInfo, type PoolId } from './cardPool';
 import { draftDeck } from './drafter';
 
 export const MAX_WINS = 12;
@@ -11,6 +12,7 @@ export const HUMAN: PlayerId = 0;
 
 export interface RunState {
   seed: string;
+  pool: PoolId;
   rngState: number;
   phase: 'CLASS' | 'DRAFT' | 'PLAY' | 'DONE';
   classOffer: CardClass[];
@@ -22,11 +24,12 @@ export interface RunState {
   ties: number;
 }
 
-export function newRun(seed: string): RunState {
+export function newRun(seed: string, pool: PoolId = DEFAULT_POOL): RunState {
+  if (!poolInfo(pool).ready) throw new Error(`pool not ready: ${pool}`);
   const rng = { rngState: seedFromString(`${seed}:run`) };
   const classOffer = offerClasses(rng);
   return {
-    seed, rngState: rng.rngState, phase: 'CLASS', classOffer, heroClass: null, cardOffer: [], deck: [],
+    seed, pool, rngState: rng.rngState, phase: 'CLASS', classOffer, heroClass: null, cardOffer: [], deck: [],
     wins: 0, losses: 0, ties: 0,
   };
 }
@@ -35,7 +38,7 @@ export function chooseClass(run: RunState, cls: CardClass): RunState {
   if (run.phase !== 'CLASS') throw new Error('class already chosen');
   if (!run.classOffer.includes(cls)) throw new Error(`class not offered: ${cls}`);
   const next: RunState = { ...run, phase: 'DRAFT', heroClass: cls };
-  next.cardOffer = offerCards(next, cls, 1);
+  next.cardOffer = offerCards(next, cls, 1, run.pool);
   return next;
 }
 
@@ -45,7 +48,7 @@ export function pickCard(run: RunState, index: number): RunState {
   if (!cardId) throw new Error(`invalid pick: ${index}`);
   const next: RunState = { ...run, deck: [...run.deck, cardId], cardOffer: [] };
   if (next.deck.length === DECK_SIZE) next.phase = 'PLAY';
-  else next.cardOffer = offerCards(next, run.heroClass!, next.deck.length + 1);
+  else next.cardOffer = offerCards(next, run.heroClass!, next.deck.length + 1, run.pool);
   return next;
 }
 
@@ -60,7 +63,7 @@ export function nextMatch(run: RunState): NewGameOptions {
   const seed = `${run.seed}:match${run.wins + run.losses + run.ties}`;
   const rng = { rngState: seedFromString(`${seed}:opponent`) };
   const cls = pick(rng, PLAYABLE_CLASSES);
-  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins, run.losses))] };
+  return { seed, classes: [run.heroClass!, cls], decks: [[...run.deck], draftDeck(rng, cls, opponentSkill(run.wins, run.losses), run.pool)], pool: run.pool };
 }
 
 export function recordResult(run: RunState, winner: PlayerId | null): RunState {
@@ -71,4 +74,9 @@ export function recordResult(run: RunState, winner: PlayerId | null): RunState {
   else next.losses++;
   if (next.wins === MAX_WINS || next.losses === MAX_LOSSES) next.phase = 'DONE';
   return next;
+}
+
+// Runs saved before pools existed are Classic runs.
+export function upgradeRun(run: RunState | null): RunState | null {
+  return run && { ...run, pool: run.pool ?? DEFAULT_POOL };
 }

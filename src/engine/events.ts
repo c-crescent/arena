@@ -8,8 +8,10 @@ export type HeroDamageHook = (state: GameState, p: PlayerId, amount: number) => 
 
 let lookup: (cardId: string, event: string) => TriggerFn | null = () => null;
 let deathrattleLookup: (cardId: string) => DeathrattleFn | null = () => null;
+let weaponDeathrattleLookup: (cardId: string) => ((state: GameState, owner: PlayerId) => void) | null = () => null;
 let secretLookup: (secretId: string, event: string) => SecretFn | null = () => null;
 const heroDamageHooks: HeroDamageHook[] = [];
+let afterDeathHook: (state: GameState, owner: PlayerId) => void = () => {};
 let emitDepth = 0;
 
 export function registerTriggerLookup(fn: (cardId: string, event: string) => TriggerFn | null): void {
@@ -20,8 +22,24 @@ export function registerDeathrattleLookup(fn: (cardId: string) => DeathrattleFn 
   deathrattleLookup = fn;
 }
 
+export function registerWeaponDeathrattleLookup(fn: (cardId: string) => ((state: GameState, owner: PlayerId) => void) | null): void {
+  weaponDeathrattleLookup = fn;
+}
+
+// Every way a weapon leaves play goes through here, so its Deathrattle runs.
+export function destroyWeapon(state: GameState, p: PlayerId): void {
+  const w = state.players[p].weapon;
+  if (!w) return;
+  state.players[p].weapon = null;
+  weaponDeathrattleLookup(w.cardId)?.(state, p);
+}
+
 export function registerSecretLookup(fn: (secretId: string, event: string) => SecretFn | null): void {
   secretLookup = fn;
+}
+
+export function registerAfterDeathHook(fn: (state: GameState, owner: PlayerId) => void): void {
+  afterDeathHook = fn;
 }
 
 export function registerHeroDamageHook(fn: HeroDamageHook): void {
@@ -65,7 +83,7 @@ function dispatchSecrets(state: GameState, ev: GameEvent): void {
       if (fn(state, p, ev)) {
         const s = state.players[p].secrets;
         const i = s.indexOf(id);
-        if (i >= 0) s.splice(i, 1);
+        if (i >= 0) { s.splice(i, 1); state.players[p].ruledOut?.splice(i, 1); }
         emit(state, { type: 'secretRevealed', player: p, cardId: id });
       }
     }
@@ -100,6 +118,8 @@ function summonAt(state: GameState, p: PlayerId, cardId: string, position: numbe
   return m;
 }
 
+const THADDIUS_PARTS = ['FP1_014', 'FP1_015'];
+
 export function processDeaths(state: GameState): void {
   for (let iter = 0; iter < 30; iter++) {
     refreshAll(state);
@@ -118,12 +138,19 @@ export function processDeaths(state: GameState): void {
     refreshAll(state);
     for (const m of dying) {
       const pos = positions.get(m.iid) ?? 0;
+      (state.players[m.owner].diedThisTurn ??= []).push(m.cardId);
+      if (THADDIUS_PARTS.includes(m.cardId) && !state.fallen?.includes(m.cardId)) (state.fallen ??= []).push(m.cardId);
       emit(state, { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos });
+      afterDeathHook(state, m.owner);
       if (m.silenced) continue;
-      const dr = deathrattleLookup(m.cardId);
-      if (dr) dr(state, m);
-      for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
-      for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
+      // Baron Rivendare must still be in play: one dying alongside doubles nothing.
+      const times = state.players[m.owner].board.some((x) => x.cardId === 'FP1_031' && !x.silenced && !x.pendingDestroy) ? 2 : 1;
+      for (let t = 0; t < times; t++) {
+        const dr = deathrattleLookup(m.cardId);
+        if (dr) dr(state, m);
+        for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
+        for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
+      }
     }
   }
   checkGameOver(state);

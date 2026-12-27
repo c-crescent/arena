@@ -1,5 +1,5 @@
 import { cardDef } from '../data';
-import { emit, log, runHeroDamageHooks } from '../events';
+import { destroyWeapon, emit, log, runHeroDamageHooks } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
@@ -102,7 +102,7 @@ function clearEnchantments(m: Minion): void {
 
 export function copyMinion(m: Minion, from: Minion): void {
   const { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom } = m;
-  Object.assign(m, structuredClone(from), { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom });
+  Object.assign(m, structuredClone(from), { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom, echo: false });
 }
 
 export function summon(state: GameState, p: PlayerId, cardId: string, position?: number, copyOf?: Minion): Minion | null {
@@ -131,6 +131,14 @@ export function destroy(m: Minion): void {
 export function silence(state: GameState, m: Minion): void {
   m.silenced = true;
   clearEnchantments(m);
+  // Attack and Health set by a card (Hunter's Mark, Equality, Aldor Peacekeeper, Inner Fire, Crazed Alchemist)
+  // are enchantments too, so Silence restores the printed stats. Druid of the Claw's forms stay: they are
+  // transformations.
+  if (m.cardId !== 'VAN_EX1_165') {
+    const def = cardDef(m.cardId);
+    m.baseAttack = def.attack ?? 0;
+    m.baseHealth = def.health ?? 1;
+  }
   m.taunt = false; m.charge = false; m.divineShield = false; m.stealth = false;
   m.windfury = false; m.frozen = false; m.cannotAttack = false; m.spellDamage = 0;
   refreshAll(state);
@@ -162,6 +170,7 @@ export function gainArmor(state: GameState, p: PlayerId, n: number): void {
 
 export function equipWeapon(state: GameState, p: PlayerId, cardId: string): void {
   const def = cardDef(cardId);
+  destroyWeapon(state, p);
   state.players[p].weapon = { cardId, attack: def.attack ?? 0, durability: def.durability ?? 0 };
   log(state, 'weapon', { player: p, cardId });
 }

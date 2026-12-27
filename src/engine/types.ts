@@ -78,6 +78,8 @@ export interface Minion {
   tempStealth: boolean;
   immuneTurn: boolean;
   borrowedFrom: number;
+  // Echoing Ooze: copy this minion at the end of the turn.
+  echo?: boolean;
 }
 
 export interface PlayerState {
@@ -115,6 +117,10 @@ export interface PlayerState {
   mulliganDone: boolean;
   headcrackReturn: number;
   shoutActive: boolean;
+  // Loatheb: added to the cost of this player's spells until the end of their turn.
+  spellsCostMore?: number;
+  // Friendly minions that died this turn, in order, for Kel'Thuzad.
+  diedThisTurn?: string[];
 }
 
 export type Target =
@@ -133,6 +139,9 @@ export interface GameEvent {
   [key: string]: unknown;
 }
 
+// Which card pool a run drafts from. Random cards in a game come from it too.
+export type PoolId = 'CLASSIC' | 'NAXX';
+
 export interface GameState {
   rngState: number;
   turn: number;
@@ -143,6 +152,9 @@ export interface GameState {
   winner: PlayerId | null;
   log: GameEvent[];
   spellMult: number;
+  pool?: PoolId;
+  // Stalagg and Feugen, once either has died this game.
+  fallen?: string[];
 }
 
 export interface ApplyResult {

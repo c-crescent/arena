@@ -1,7 +1,7 @@
 import { PLAYABLE_CLASSES } from '../engine/data';
 import { nextRandom, shuffle } from '../engine/rng';
 import type { CardClass, CardDef } from '../engine/types';
-import { cardPool, draftRarity, type DraftRarity } from './cardPool';
+import { cardPool, DEFAULT_POOL, draftRarity, type DraftRarity, type PoolId } from './cardPool';
 
 export const DECK_SIZE = 30;
 export const GUARANTEED_PICKS: ReadonlySet<number> = new Set([1, 10, 20, 30]);
@@ -32,9 +32,9 @@ export function rollRarity(rng: Rng, pickNumber: number): DraftRarity {
   return roll < RARITY_MIX.LEGENDARY + RARITY_MIX.EPIC ? 'EPIC' : 'RARE';
 }
 
-export function offerCards(rng: Rng, cls: CardClass, pickNumber: number): string[] {
+export function offerCards(rng: Rng, cls: CardClass, pickNumber: number, from: PoolId = DEFAULT_POOL): string[] {
   const rarity = rollRarity(rng, pickNumber);
-  const pool = cardPool(cls).filter((c) => draftRarity(c) === rarity);
+  const pool = cardPool(cls, from).filter((c) => draftRarity(c) === rarity);
   const offer: string[] = [];
   while (offer.length < 3) {
     let roll = nextRandom(rng) * pool.reduce((sum, c) => sum + cardWeight(c), 0);

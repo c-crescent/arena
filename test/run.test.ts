@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chooseClass, HUMAN, newRun, nextMatch, opponentSkill, pickCard, recordResult, type RunState } from '../src/draft/run';
+import { chooseClass, HUMAN, newRun, nextMatch, opponentSkill, pickCard, recordResult, upgradeRun, type RunState } from '../src/draft/run';
 import { simulateRun, winDistribution } from '../src/sim/run';
 import { PLAYABLE_CLASSES } from '../src/engine/data';
+import { cardDef } from '../src/engine/data';
 
 function drafted(seed = 'run'): RunState {
   let run = newRun(seed);
@@ -79,4 +80,32 @@ describe('simulated runs', () => {
     expect(winDistribution(runs).reduce((a, b) => a + b)).toBe(6);
     expect(simulateRun('s0')).toEqual(runs[0]);
   }, 30000);
+});
+
+describe('card pools', () => {
+  it('starts a Classic run by default and keeps the pool through the draft and matches', () => {
+    let run = chooseClass(newRun('pool'), newRun('pool').classOffer[0]);
+    expect(run.pool).toBe('CLASSIC');
+    while (run.phase === 'DRAFT') run = pickCard(run, 0);
+    for (const id of [...run.deck, ...nextMatch(run).decks[1]]) expect(cardDef(id).set).toBe('VANILLA');
+  });
+
+  it('drafts Naxxramas cards only in a Naxxramas run, and the match knows its pool', () => {
+    const sets = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      let run = newRun(`naxx${i}`, 'NAXX');
+      run = chooseClass(run, run.classOffer[0]);
+      while (run.phase === 'DRAFT') run = pickCard(run, 0);
+      const match = nextMatch(run);
+      expect(match.pool).toBe('NAXX');
+      for (const id of [...run.deck, ...match.decks[1]]) sets.add(cardDef(id).set!);
+    }
+    expect([...sets].sort()).toEqual(['NAXX', 'VANILLA']);
+  });
+
+  it('treats runs saved before pools as Classic runs', () => {
+    const { pool: _, ...old } = newRun('old');
+    expect(upgradeRun(old as RunState)!.pool).toBe('CLASSIC');
+    expect(upgradeRun(null)).toBeNull();
+  });
 });

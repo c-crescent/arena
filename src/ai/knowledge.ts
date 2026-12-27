@@ -1,14 +1,14 @@
-import { cardPool, draftRarity } from '../draft/cardPool';
+import { cardPool, DEFAULT_POOL, draftRarity, poolInfo } from '../draft/cardPool';
 import { cardWeight, RARITY_MIX } from '../draft/arena';
 import { cardDef } from '../engine/data';
-import type { CardClass } from '../engine/types';
+import type { CardClass, PoolId } from '../engine/types';
 
 export const COIN = 'VAN_GAME_002';
 
 export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
-  MAGE: ['VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010'],
+  MAGE: ['FP1_018', 'VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010'],
   HUNTER: ['VAN_EX1_533', 'VAN_EX1_554', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611'],
-  PALADIN: ['VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379'],
+  PALADIN: ['FP1_020', 'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379'],
 };
 
 export const HARD_REMOVAL = new Set([
@@ -80,18 +80,24 @@ export const ADJACENCY_BATTLECRIES = new Set(['VAN_EX1_584', 'VAN_EX1_093', 'VAN
 export const WEAPON_CLASSES = new Set<CardClass>(['WARRIOR', 'PALADIN', 'ROGUE', 'SHAMAN', 'HUNTER']);
 export const FLOOD_CLASSES = new Set<CardClass>(['PALADIN', 'SHAMAN', 'WARLOCK', 'HUNTER']);
 
-const pools = new Map<CardClass, { id: string; upTo: number }[]>();
+const pools = new Map<string, { id: string; upTo: number }[]>();
+
+// The secrets a class could have set, given the pool the game was drafted from.
+export function classSecrets(cls: CardClass, pool?: PoolId): string[] {
+  const sets = poolInfo(pool ?? DEFAULT_POOL).sets;
+  return (CLASS_SECRETS[cls] ?? []).filter((id) => sets.includes(cardDef(id).set ?? ''));
+}
 
 // A card a member of this class could plausibly hold, drawn with the odds the draft offers it.
-export function likelyCard(cls: CardClass, roll: number): string {
-  let pool = pools.get(cls);
+export function likelyCard(cls: CardClass, roll: number, from: PoolId = DEFAULT_POOL): string {
+  let pool = pools.get(`${cls}:${from}`);
   if (!pool) {
-    const cards = cardPool(cls);
+    const cards = cardPool(cls, from);
     const perRarity = new Map<string, number>();
     for (const c of cards) perRarity.set(draftRarity(c), (perRarity.get(draftRarity(c)) ?? 0) + cardWeight(c));
     let total = 0;
     pool = cards.map((c) => ({ id: c.id, upTo: (total += cardWeight(c) * RARITY_MIX[draftRarity(c)] / perRarity.get(draftRarity(c))!) }));
-    pools.set(cls, pool);
+    pools.set(`${cls}:${from}`, pool);
   }
   const at = roll * pool[pool.length - 1].upTo;
   return (pool.find((c) => at < c.upTo) ?? pool[pool.length - 1]).id;

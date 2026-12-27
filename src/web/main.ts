@@ -1,6 +1,7 @@
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
-import { chooseClass, newRun, nextMatch, pickCard, recordResult, type RunState } from '../draft/run';
+import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeRun, type RunState } from '../draft/run';
+import type { PoolId } from '../draft/cardPool';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
 import type { Action, CardClass, GameEvent, GameState } from '../engine/types';
@@ -34,7 +35,7 @@ function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
 }
 
-const v: View = { run: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
+const v: View = { run: null, choosingPool: false, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -47,7 +48,7 @@ function save(game = v.game, log = v.log): void {
 function load(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { run: RunState | null; game: GameState | null; log: LogLine[] } | null;
-    if (saved) Object.assign(v, { run: saved.run, game: saved.game, log: saved.log });
+    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: saved.game, log: saved.log });
     render(v);
   } catch {
     Object.assign(v, { run: null, game: null, log: [] });
@@ -706,6 +707,7 @@ function animateDraft(name: string, arg: string): (() => void) | null {
     const words = fan.length && !tempo.calm ? all('.start h1, .start .btn').map(wordsOf) : [];
     return () => void moveDraft((live) => { words.forEach((w) => void fadeOut(w)); return enterArena(fan, live); });
   }
+  if (name === 'pool') return () => void moveDraft(async () => { arriveDraft(); if (tempo.calm) fadeIn(() => one('.screen')); else riseIn(all('.hero-pick')); });
   if (name === 'class') {
     const heroes = all('.hero-pick').map((el) => ({ ...shownAt(el), cls: el.dataset.arg, portrait: el.querySelector('.portrait')!.outerHTML, face: spotOf(el.querySelector('.portrait'))! }));
     return () => void moveDraft((live) => chooseHero(heroes, heroes.findIndex((h) => h.cls === arg), live));
@@ -741,7 +743,7 @@ async function enterArena(fan: Shown[], live: () => boolean): Promise<void> {
   }
   arriveDraft();
   if (tempo.calm) fadeIn(() => one('.screen'));
-  else riseIn(all('.hero-pick'));
+  else riseIn(all('.hero-pick, .pool-pick'));
 }
 
 const draftHero = () => one('.summary .portrait');
@@ -1131,10 +1133,11 @@ function click(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (['new-run', 'fight', 'abandon', 'mulligan', 'concede', 'finish'].includes(name)) sound('button');
+  else if (['new-run', 'pool', 'fight', 'abandon', 'mulligan', 'concede', 'finish'].includes(name)) sound('button');
   const animate = animateDraft(name, arg);
-  if (['new-run', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
-  if (name === 'new-run') v.run = newRun(crypto.randomUUID());
+  if (['new-run', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
+  if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true });
+  else if (name === 'pool') Object.assign(v, { run: newRun(crypto.randomUUID(), arg as PoolId), choosingPool: false });
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));

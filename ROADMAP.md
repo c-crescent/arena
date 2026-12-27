@@ -26,8 +26,7 @@ Classic, then Classic and Naxxramas, and so on. One expansion joins per version:
 
 *Done when every card with an effect has its own test.*
 
-- Finish the per-card tests. All 382 Classic cards have been checked against their 2014 text, but 217 of the
-  368 with card text appear in no targeted test, only in random full games.
+- ~~Finish the per-card tests for Classic.~~ Done: all 368 Classic cards with card text have a targeted test.
 - Do the same for the cards the expansions added.
 - Bring trigger ordering closer to 2014, including battlecries and spell triggers.
 - Close the known rule gaps: Nozdormu's 15-second turns, Sacrificial Pact on Lord Jaraxxus, the

@@ -1,6 +1,6 @@
-import { emit, noteUntriggered, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
+import { emit, noteUntriggered, registerAfterDeathHook, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
-import { allMinions, findMinion, health, other, sameTarget, velenMult } from './state';
+import { allMinions, findMinion, health, other, refreshAll, sameTarget, velenMult } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
@@ -8,6 +8,7 @@ export const SECRET_IDS = new Set([
   'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_287', 'VAN_EX1_289',
   'VAN_EX1_294', 'VAN_EX1_295', 'VAN_EX1_379', 'VAN_EX1_533', 'VAN_EX1_554',
   'VAN_EX1_594', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'VAN_tt_010',
+  'FP1_018', 'FP1_020',
 ]);
 
 const doomed = (m: Minion) => m.pendingDestroy || health(m) <= 0;
@@ -184,7 +185,32 @@ registerSecretLookup((secretId, event) => {
       return true;
     };
   }
+  if (secretId === 'FP1_018' && event === 'minionDies') {
+    return (state, owner, ev) => {
+      if (owner === state.active || ev.player !== owner) return false;
+      P.addCardToHand(state, owner, ev.cardId as string);
+      P.addCardToHand(state, owner, ev.cardId as string);
+      return true;
+    };
+  }
+  if (secretId === 'FP1_020' && event === 'minionDies') {
+    return (state, owner, ev) => {
+      if (owner === state.active || ev.player !== owner) return false;
+      const m = P.randomFriendlyMinion(state, owner, (x) => !doomed(x));
+      if (!m) return false;
+      P.buff(m, 3, 2);
+      refreshAll(state);
+      return true;
+    };
+  }
   return null;
+});
+
+// A friendly minion died on the opponent's turn: Duplicate always answers, and Avenge does when another survives.
+registerAfterDeathHook((state, owner) => {
+  if (owner === state.active) return;
+  const survivor = state.players[owner].board.some((m) => !doomed(m));
+  noteUntriggered(state, owner, survivor ? ['FP1_018', 'FP1_020'] : ['FP1_018']);
 });
 
 export function secretPlayed(state: GameState, player: PlayerId, cardId: string): void {
