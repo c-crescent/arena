@@ -17,7 +17,7 @@ const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004
 // given here line by line.
 export const PATCHES: Record<string, { cost?: true; attack?: true; text?: string[] }> = {
   GVG_053: { cost: true },
-  GVG_056t: { cost: true, text: ['When you draw this,', 'it explodes. You', 'take 10 damage and', 'draw a card.'] },
+  GVG_056t: { cost: true },
   GVG_072: { text: ['Whenever a character', 'is healed, deal 1 damage', 'to a random enemy.'] },
   GVG_109: { cost: true, attack: true },
 };
