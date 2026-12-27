@@ -21,7 +21,7 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ### Changed
 - The pool screen lays the pools side by side on a sideways phone.
-- The opponent saves Faceless Manipulator for a minion that costs 4 or more, unless copying something cheaper keeps it
+- The opponent saves Faceless Manipulator for a minion worth at least 8 points of current Attack and Health, unless copying a smaller one keeps it
   alive, and it now values what a Deathrattle leaves behind.
 - Opponents draft cards that work together, such as Mechs with Mechs, and value a second copy of a weapon less.
 

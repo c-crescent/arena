@@ -29,9 +29,21 @@ function copies(theirs: string[], setup: (s: GameState) => void = () => {}): str
 }
 
 describe('the bot and Faceless Manipulator', () => {
-  it('waits for a minion that costs 4 or more', () => {
+  it('waits for at least 8 points of stats', () => {
     expect(copies(['VAN_EX1_008'])).toBeNull();
     expect(copies(['VAN_EX1_008', 'VAN_CS2_182'])).toBe('VAN_CS2_182');
+  }, 60_000);
+
+  it('passes over a minion too hurt to be worth copying', () => {
+    const hurt = (damage: number) => copies(['VAN_CS2_200'], (s) => { s.players[1].board[0].damage = damage; s.players[0].heroPowerUsed = true; });
+    expect(hurt(6)).toBeNull();
+    expect(hurt(2)).toBe('VAN_CS2_200');
+  }, 60_000);
+
+  it('counts Divine Shield and what a Deathrattle leaves behind', () => {
+    expect(copies(['VAN_EX1_020'])).toBeNull(); // Scarlet Crusader: a 3/1 with Divine Shield
+    expect(copies(['VAN_EX1_556'])).toBe('VAN_EX1_556'); // Harvest Golem: a 2/3 that leaves a 2/1
+    expect(copies(['FP1_007'])).toBe('FP1_007'); // Nerubian Egg: a 0/2 that leaves a 4/4
   }, 60_000);
 
   it('copies a cheap Taunt when that is what keeps it alive', () => {

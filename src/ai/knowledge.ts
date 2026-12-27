@@ -81,6 +81,13 @@ export const DEATHRATTLES: Record<string, number> = {
   GVG_035: 3, GVG_082: 1.5, GVG_096: 3, GVG_105: 5, GVG_110t: 2.5, GVG_114: 7, GVG_115: 1.5,
 };
 
+// The stats a Deathrattle leaves its owner: bodies, buffs or a weapon. Random minions count as an average one of their cost.
+export const DEATHRATTLE_STATS: Record<string, number> = {
+  VAN_EX1_110: 9, VAN_EX1_383: 8, VAN_EX1_534: 8, VAN_EX1_556: 3,
+  FP1_002: 4, FP1_007: 8, FP1_012: 3, FP1_023: 3,
+  GVG_096: 4, GVG_105: 8, GVG_114: 10,
+};
+
 // Minions that react to what is played after them.
 export const PLAY_TRIGGERS = new Set([
   'VAN_NEW1_019', 'VAN_EX1_044', 'VAN_NEW1_026', 'VAN_EX1_095', 'VAN_NEW1_012', 'VAN_EX1_614', 'VAN_CS2_237', 'VAN_EX1_084',

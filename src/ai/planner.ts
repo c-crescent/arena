@@ -1,10 +1,10 @@
 import { apply, legalActions } from '../engine/game';
-import { cloneState } from '../engine/state';
+import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
-import type { Action, GameState, PlayerId } from '../engine/types';
+import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal, run } from './lethal';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
@@ -33,14 +33,25 @@ function placed(s: GameState, p: PlayerId, action: Action): Action[] {
 const judge = (s: GameState, p: PlayerId, stance: Stance) => evaluate(s, p, stance) + tempo(s, p);
 
 const FACELESS = 'VAN_EX1_564';
-const WORTH_COPYING = 4;
+// An average 4-cost minion is a 4/4, so a copy has to bring at least that.
+const WORTH_COPYING = 8;
+const SHIELD_STATS = 2;
 
-// Faceless Manipulator played on nothing, or on a minion whose card is too cheap to be worth it.
+// What a copy would bring: current Attack and Health, since damage comes with it, and what its Deathrattle leaves.
+function copiedStats(m: Minion): number {
+  const own = cardDef(m.cardId);
+  const left = m.silenced ? 0 : DEATHRATTLE_STATS[m.cardId] ?? 0;
+  // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
+  const granted = 4 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
+  return m.attack + health(m) + (m.divineShield ? SHIELD_STATS : 0) + left + granted;
+}
+
+// Faceless Manipulator played on nothing, or on a minion too small to be worth it.
 function wasted(s: GameState, p: PlayerId, a: Action): boolean {
   if (a.type !== 'PLAY' || s.players[p].hand.find((h) => h.iid === a.iid)?.cardId !== FACELESS) return false;
   const iid = a.target?.kind === 'minion' ? a.target.iid : null;
   const target = s.players.flatMap((pl) => pl.board).find((m) => m.iid === iid);
-  return !target || cardDef(target.cardId).cost < WORTH_COPYING;
+  return !target || copiedStats(target) < WORTH_COPYING;
 }
 
 function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan[] {
