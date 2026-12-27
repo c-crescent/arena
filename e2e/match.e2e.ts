@@ -667,6 +667,10 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
     const b = (await tip.boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(0);
     expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    // A tip floats over the screen and never pushes the rest of it out of view, once the screen has slid in.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   };
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="pool"]').first().click();
@@ -680,6 +684,7 @@ test('first-run tips appear once each, where they are needed', async ({ page }) 
   await tip.locator('button').click();
   await page.evaluate(() => { for (let i = 0; i < 30; i++) document.querySelector<HTMLElement>('[data-act="pick"]')!.click(); });
   await expect(tip).toContainText('3rd loss');
+  await inView();
   await page.reload();
   await tip.locator('button').click();
   await page.locator('[data-act="fight"]').click();

@@ -94,7 +94,6 @@ button.pick:hover { transform: translateY(-6px); }
 @media (min-width: 861px) and (min-height: 501px) {
   .picking { --title: 41.4px; --gap: 24px; --pick: clamp(98px, min((100vw - 440px) / 3, (100dvh - 280px) * .72, max(235px, 26dvh)), 288px); align-self: start; } .draft .pick { --w: var(--pick); }
   .picking .summary, .picking .curve { --bar: clamp(48px, min(100dvh - 210px - var(--pick) * 1.38, 30vw - 100px, max(220px, 30dvh)), 340px); } .picking .curve { flex: 0 1 480px; min-width: 0; font-size: 14px; }
-  .picking:has(.tip) .summary, .picking:has(.tip) .curve { --bar: 48px; }
 }
 
 .progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --tall: calc(var(--title, 40px) + var(--gap, 24px) + var(--pick, 200px) * 324 / 235); --laurel: calc(var(--tall) - var(--rest)); min-height: var(--tall); } /* as tall as a title and picks */
@@ -223,6 +222,8 @@ button.pick:hover { transform: translateY(-6px); }
 .tip { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 560px; padding: 14px 20px; text-align: center; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; font-size: 15px; line-height: 1.35; }
 .tip p { color: var(--text); max-width: none; } .tip .btn { margin-top: 4px; }
 .table .tip { position: absolute; z-index: 7; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(560px, 100% - 24px); box-shadow: 0 8px 30px #000; }
+/* Outside a match the tip floats over the middle of the screen, so it never pushes the picks off a short screen. */
+.screen .tip { position: fixed; z-index: 18; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 100vw - 24px); max-height: calc(100dvh - 16px); overflow-y: auto; box-shadow: 0 8px 30px #000; }
 .on-touch { display: none; }
 #preview { --w: 235px; position: fixed; z-index: 30; pointer-events: none; filter: drop-shadow(0 8px 20px #000); }
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
