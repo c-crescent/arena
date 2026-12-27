@@ -7,6 +7,7 @@ import { cardUrl, fullArtUrl, HERO_ART, heroArt } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { poisons } from '../src/web/looks';
 import { soundFile, SOUNDS } from '../src/web/sound';
+import { voiceUrl } from '../src/web/voice';
 import { parseSettings } from '../src/web/settings';
 import { cardLabel, choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -179,6 +180,12 @@ describe('targeting arrow', () => {
 describe('sounds', () => {
   it('have a file each', () => {
     expect(SOUNDS.filter((name) => !soundFile(name))).toEqual([]);
+  });
+
+  it('link a minion\'s recordings on the wiki', () => {
+    expect(voiceUrl('VAN_EX1_116', 'play')).toBe('https://hearthstone.wiki.gg/images/VO_EX1_116_Play_01.wav');
+    expect(voiceUrl('GVG_110', 'death')).toBe('https://hearthstone.wiki.gg/images/GVG_110_DrBoom_Death.wav');
+    expect(voiceUrl('VAN_CS2_mirror', 'attack')).toBeUndefined();
   });
 
   it('know a poisonous minion by its text', () => {

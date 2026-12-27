@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
+import { setVoiceLevel, wakeVoices } from './voice';
+
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
 
 const LEVEL = {
@@ -26,9 +28,11 @@ const last = new Map<Sound, number>();
 export function setVolume(volume: number): void {
   gain = (volume / 100) ** 2 * 1.4;
   if (master) master.gain.value = gain;
+  setVoiceLevel(gain);
 }
 
 function wake(): void {
+  wakeVoices();
   if (!context) {
     if (!('AudioContext' in window)) return;
     const ctx = context = new AudioContext();

@@ -1379,6 +1379,22 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).volume)).toBe(100);
 });
 
+test('minions are heard from the wiki when played, attacking and dying', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [YETI], 1, 10, { attack: 6 });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  await page.locator('.board.mine button.minion').click();
+  await page.locator('.board.foe .targetable').click();
+  await expect.poll(spoken).toEqual(expect.arrayContaining(['CS2_182_ChillwindYeti_Attack1.wav', 'CS2_182_ChillwindYeti_Death4.wav']));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(spoken).toContain('CS2_182_ChillwindYeti_EnterPlay1.wav');
+});
+
 test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
