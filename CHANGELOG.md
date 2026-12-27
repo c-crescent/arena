@@ -6,23 +6,24 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Added
-- Minions are heard when you or your opponent play or summon them, when they attack and when they die.
-  Legendary minions arrive with their entrance music.
-- Many spells and hero powers, and much of the interface, use Hearthstone's own sounds.
 - A third card pool, Classic to Goblins vs Gnomes, with the 123 cards of December 2014 at their launch stats and
   wording, Mechs and Spare Parts. Your opponent drafts from it too.
-- A card that grows while in your hand shows what it has gained.
+- Minions are heard when you or your opponent play or summon them, when they attack and when they die.
+  Legendary minions arrive with their entrance music.
+- Many spells and hero powers, and much of the interface, use Hearthstone's own sounds. The End turn button is heard
+  clicking and turning over, and the opponent handing the turn back has its own sound.
 - Minions and weapons with a Deathrattle show a skull on the board.
 - Wind circles a minion with Windfury.
-- The End turn button is heard clicking and turning over, and the opponent handing the turn back has its own sound.
-
-### Fixed
-- Goblins vs Gnomes cards that showed as plain text now have pictures: the originals, or for four of them the current
-  ones with what has changed since painted over.
+- A card that grows while in your hand shows what it has gained.
 
 ### Changed
 - The pool screen lays the pools side by side on a sideways phone.
+- The opponent saves Faceless Manipulator for a minion worth at least 8 points of current Attack and Health, unless copying a smaller one keeps it
+  alive, and it now values what a Deathrattle leaves behind.
+- Opponents draft cards that work together, such as Mechs with Mechs, and value a second copy of a weapon less.
 
 ## [0.5.1] - 2026-12-27
 

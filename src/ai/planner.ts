@@ -1,11 +1,11 @@
 import { apply, legalActions } from '../engine/game';
-import { cloneState } from '../engine/state';
+import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
-import type { Action, GameState, PlayerId } from '../engine/types';
-import { basic, danger, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
+import type { Action, GameState, Minion, PlayerId } from '../engine/types';
+import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
-import { findLethal } from './lethal';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { findLethal, run } from './lethal';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
 
@@ -32,8 +32,30 @@ function placed(s: GameState, p: PlayerId, action: Action): Action[] {
 
 const judge = (s: GameState, p: PlayerId, stance: Stance) => evaluate(s, p, stance) + tempo(s, p);
 
-function expand(from: Plan, p: PlayerId, stance: Stance): Plan[] {
-  return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN').flatMap((a) => placed(from.state, p, a)).map((action) => {
+const FACELESS = 'VAN_EX1_564';
+// An average 4-cost minion is a 4/4, so a copy has to bring at least that.
+const WORTH_COPYING = 8;
+const SHIELD_STATS = 2;
+
+// What a copy would bring: current Attack and Health, since damage comes with it, and what its Deathrattle leaves.
+function copiedStats(m: Minion): number {
+  const own = cardDef(m.cardId);
+  const left = m.silenced ? 0 : DEATHRATTLE_STATS[m.cardId] ?? 0;
+  // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
+  const granted = 4 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
+  return m.attack + health(m) + (m.divineShield ? SHIELD_STATS : 0) + left + granted;
+}
+
+// Faceless Manipulator played on nothing, or on a minion too small to be worth it.
+function wasted(s: GameState, p: PlayerId, a: Action): boolean {
+  if (a.type !== 'PLAY' || s.players[p].hand.find((h) => h.iid === a.iid)?.cardId !== FACELESS) return false;
+  const iid = a.target?.kind === 'minion' ? a.target.iid : null;
+  const target = s.players.flatMap((pl) => pl.board).find((m) => m.iid === iid);
+  return !target || copiedStats(target) < WORTH_COPYING;
+}
+
+function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan[] {
+  return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN' && (anyCopy || !wasted(from.state, p, a))).flatMap((a) => placed(from.state, p, a)).map((action) => {
     const state = apply(from.state, action).state;
     state.log = [];
     return { actions: [...from.actions, action], state, value: judge(state, p, stance) };
@@ -48,17 +70,17 @@ function positionKey(s: GameState): string {
   ].join(':')).join('|');
 }
 
-function searchTurn(start: Plan, p: PlayerId, stance: Stance): Plan[] {
+function searchTurn(start: Plan, p: PlayerId, stance: Stance, anyCopy = false): Plan[] {
   const found: Plan[] = [];
   const seen = new Set<string>();
-  let beam = expand(start, p, stance);
+  let beam = expand(start, p, stance, anyCopy);
   for (let depth = 0; beam.length && depth < MAX_DEPTH; depth++) {
     beam = beam.sort((a, b) => b.value - a.value).filter(({ state }) => {
       const key = positionKey(state);
       return seen.size < seen.add(key).size;
     }).slice(0, BEAM);
     found.push(...beam);
-    beam = beam.flatMap((plan) => expand(plan, p, stance));
+    beam = beam.flatMap((plan) => expand(plan, p, stance, anyCopy));
   }
   return found;
 }
@@ -116,6 +138,12 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
     total += Math.max(-DECIDED, Math.min(DECIDED, evaluate(s, p, stance))) + turn;
   }
   return total / worlds.length;
+}
+
+// Whether the enemy's board and hero power alone can kill once these moves are made.
+function loses(world: GameState, p: PlayerId, actions: Action[]): boolean {
+  const s = run(world, actions);
+  return s.phase === 'PLAY' ? danger(s, p) <= -DOOMED : s.winner !== p;
 }
 
 // Against secrets, the same moves with the cheapest attacker and spell going first, to spring a trap on those.
@@ -232,6 +260,12 @@ export function createPolicy(_sw: Switches = {}): Policy {
       scored.add(id);
       const value = score(worlds, actions, p, stance);
       if (value > top) { top = value; chosen = actions; }
+    }
+    // A wasted copy is still better than losing.
+    if (state.players[p].hand.some((h) => h.cardId === FACELESS) && loses(worlds[0], p, chosen)) {
+      const saving = candidates(searchTurn(start, p, stance, true)).filter((actions) => !loses(worlds[0], p, actions))
+        .map((actions) => ({ actions, value: score(worlds, actions, p, stance) })).sort((a, b) => b.value - a.value)[0];
+      if (saving) ({ actions: chosen, value: top } = saving);
     }
     chosen = drawFirst(worlds, p, stance, chosen, top);
     const first = chosen.find((a) => { try { apply(state, a); return true; } catch { return false; } });

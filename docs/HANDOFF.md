@@ -135,7 +135,9 @@ Decisions:
   the Classic Mechs. The wiki's pictures show later versions of some cards: `web/art.ts` links the earlier
   upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
   (`PATCHES`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
-- The Goblins vs Gnomes entries in `data/ratings.json` are provisional guesses, not yet in the owner's spreadsheet.
+- The Goblins vs Gnomes entries in `data/ratings.json` are the owner's ratings. The sheet's notes on deck synergies
+  ("Better with Mechs" and so on) are the `with` field: `SYNERGIES` in `draft/judge.ts` says what each counts and
+  when it adds +1 or +2, up to 5. A second weapon rates one less unless the entry has its own `repeat`.
 - A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
 - Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
