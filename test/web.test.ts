@@ -7,7 +7,9 @@ import { cardUrl, fullArtUrl, HERO_ART, heroArt } from '../src/web/art';
 import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interaction';
 import { poisons } from '../src/web/looks';
 import { soundFile, SOUNDS } from '../src/web/sound';
-import { voiceUrl } from '../src/web/voice';
+import { effectUrl, voiceUrl } from '../src/web/voice';
+import { SPELLS } from '../src/web/effectFiles';
+import cards from '../data/cards.json';
 import { parseSettings } from '../src/web/settings';
 import { cardLabel, choiceTexts, narrate } from '../src/web/text';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -188,6 +190,12 @@ describe('sounds', () => {
     expect(voiceUrl('VAN_EX1_014', 'attack')).toBeUndefined();
     expect(voiceUrl('VAN_EX1_116', 'music')).toBe('https://hearthstone.wiki.gg/images/Pegasus_Stinger_Leeroy_Jenkins.wav');
     expect(voiceUrl('VAN_CS2_182', 'music')).toBeUndefined();
+  });
+
+  it('give spell effects to cards that exist', () => {
+    const names = new Set(cards.map((c) => c.name));
+    expect(Object.keys(SPELLS).filter((name) => !names.has(name))).toEqual([]);
+    expect(effectUrl('Holy Nova cast')).toBe('https://hearthstone.wiki.gg/images/Holy_Nova_cast.wav');
   });
 
   it('know a poisonous minion by its text', () => {

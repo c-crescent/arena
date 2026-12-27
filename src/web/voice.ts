@@ -1,7 +1,8 @@
-// What minions say or sound like when played, attacking and dying, and a legendary's entrance music: recordings
-// linked from hearthstone.wiki.gg.
+// Recordings linked from hearthstone.wiki.gg: what minions say or sound like when played, attacking and dying,
+// a legendary's entrance music, and spell and interface effects.
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
+import { INTERFACE, SPELLS } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
 const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
@@ -9,9 +10,12 @@ const UNDER = 0.6; // the music's level beside the quote
 const LATE = 1200; // one still loading after this long would no longer match what is on screen
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
+const wikiUrl = (file: string) => `https://hearthstone.wiki.gg/images/${encodeURIComponent(file.replace(/ /g, '_'))}`;
+export const effectUrl = (file: string) => wikiUrl(`${file}.wav`);
+
 export function voiceUrl(id: string, kind: Voice): string | undefined {
   const file = (VOICES as Record<string, string[]>)[id]?.[KINDS.indexOf(kind)];
-  return file ? `https://hearthstone.wiki.gg/images/${encodeURIComponent(file)}` : undefined;
+  return file ? wikiUrl(file) : undefined;
 }
 
 let players: HTMLAudioElement[] = [];
@@ -23,14 +27,20 @@ const mix = new WeakMap<HTMLAudioElement, number>();
 
 export function setVoiceLevel(value: number): void {
   level = Math.min(1, value);
-  for (const p of players) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
+  for (const p of [...players, ...effects]) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
 }
 
 // Phones only let an element play later if it was first started by a tap, so a few are made then and used again.
 export function wakeVoices(): void {
   if (unlocked || !('Audio' in window)) return;
-  if (!players.length) players = Array.from({ length: 6 }, () => new Audio());
-  for (const p of players) {
+  if (!players.length) {
+    players = Array.from({ length: 6 }, () => new Audio());
+    effects = Array.from({ length: 6 }, () => new Audio());
+    // The end of a match is long to download and heard once, so it is left until it comes.
+    const atTheEnd = ['victory', 'defeat', 'shatter'];
+    preload(Object.entries(INTERFACE).filter(([name]) => !atTheEnd.includes(name)).flatMap(([, files]) => files.map(effectUrl)));
+  }
+  for (const p of [...players, ...effects]) {
     if (!p.paused) continue;
     p.src = SILENCE;
     void p.play().then(() => { unlocked = true; }).catch(() => undefined);
@@ -39,13 +49,16 @@ export function wakeVoices(): void {
 
 // Fetched ahead into the browser's cache, so that it starts on time.
 const fetched = new Set<string>();
-export function preloadVoices(id: string): void {
-  for (const kind of KINDS) {
-    const url = voiceUrl(id, kind);
+function preload(urls: (string | undefined)[]): void {
+  for (const url of urls) {
     if (!url || fetched.has(url) || !level) continue;
     fetched.add(url);
     void fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' }).catch(() => fetched.delete(url));
   }
+}
+// Everything a card can be heard doing.
+export function preloadSounds(id: string, name: string): void {
+  preload([...KINDS.map((kind) => voiceUrl(id, kind)), ...Object.values(SPELLS[name] ?? {}).map(effectUrl)]);
 }
 
 export function voice(id: string, kind: Voice, delay = 0): void {
@@ -62,5 +75,35 @@ export function voice(id: string, kind: Voice, delay = 0): void {
     player.volume = level * mix.get(player)!;
     player.onplaying = () => { if (performance.now() - due > LATE) player.pause(); };
     void player.play().catch(() => undefined);
+  }, delay);
+}
+
+// An effect has to be on time to be any use, so one that has not started by then gives way to the game's own recording.
+const PATIENCE = 300;
+let effects: HTMLAudioElement[] = [];
+const waiting = new WeakMap<HTMLAudioElement, number>();
+
+export function effect(file: string, { volume = 1, delay = 0 } = {}, fallback: () => void = () => undefined): void {
+  if (!level || document.hidden) return;
+  if (!effects.length) { setTimeout(fallback, delay); return; }
+  setTimeout(() => {
+    const player = effects.find((p) => p.paused || p.ended) ?? effects.reduce((a, b) => (started.get(a)! < started.get(b)! ? a : b));
+    started.set(player, performance.now());
+    clearTimeout(waiting.get(player));
+    let gaveUp = false;
+    const giveUp = () => {
+      if (gaveUp) return;
+      gaveUp = true;
+      clearTimeout(timer);
+      player.pause();
+      fallback();
+    };
+    const timer = window.setTimeout(giveUp, PATIENCE);
+    waiting.set(player, timer);
+    player.onplaying = () => { if (!gaveUp) clearTimeout(timer); };
+    player.src = effectUrl(file);
+    mix.set(player, volume);
+    player.volume = level * volume;
+    void player.play().catch(() => { if (waiting.get(player) === timer) giveUp(); });
   }, delay);
 }

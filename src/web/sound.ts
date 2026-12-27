@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
-import { setVoiceLevel, wakeVoices } from './voice';
+import { INTERFACE, SPELLS } from './effectFiles';
+import { effect, setVoiceLevel, wakeVoices } from './voice';
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
 
@@ -52,6 +53,21 @@ export function sound(name: Sound, { volume = 1, delay = 0 } = {}): void {
   const asked = performance.now();
   if (!context || !master || !gain || document.hidden || asked + delay - (last.get(name) ?? -1e9) < 40) return;
   last.set(name, asked + delay);
+  const wiki = INTERFACE[name];
+  if (!wiki) return recording(name, volume, delay);
+  effect(wiki[Math.floor(Math.random() * wiki.length)], { volume: LEVEL[name] * volume, delay }, () => recording(name, volume, 0));
+}
+
+// A spell or hero power's own effect. Where the wiki has none, or it does not come in time, `fallback` is heard.
+export function spellSound(cardName: string, moment: 'cast' | 'hit', fallback?: Sound): void {
+  const file = SPELLS[cardName]?.[moment];
+  if (file) effect(file, { volume: 0.8 }, () => { if (fallback) sound(fallback); });
+  else if (fallback) sound(fallback);
+}
+
+function recording(name: Sound, volume: number, delay: number): void {
+  if (!context || !master || !gain || document.hidden) return; // the volume may have changed while the wiki was tried
+  const asked = performance.now();
   const [ctx, out] = [context, master];
   void buffers.get(name)!.then((buffer) => {
     const late = performance.now() - asked - delay;
