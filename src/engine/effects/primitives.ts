@@ -131,6 +131,14 @@ export function destroy(m: Minion): void {
 export function silence(state: GameState, m: Minion): void {
   m.silenced = true;
   clearEnchantments(m);
+  // Attack and Health set by a card (Hunter's Mark, Equality, Aldor Peacekeeper, Inner Fire, Crazed Alchemist)
+  // are enchantments too, so Silence restores the printed stats. Druid of the Claw's forms stay: they are
+  // transformations.
+  if (m.cardId !== 'VAN_EX1_165') {
+    const def = cardDef(m.cardId);
+    m.baseAttack = def.attack ?? 0;
+    m.baseHealth = def.health ?? 1;
+  }
   m.taunt = false; m.charge = false; m.divineShield = false; m.stealth = false;
   m.windfury = false; m.frozen = false; m.cannotAttack = false; m.spellDamage = 0;
   refreshAll(state);
