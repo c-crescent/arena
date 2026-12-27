@@ -6,15 +6,24 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
 ### Added
 - Install the game on a phone or tablet. Chrome offers to install it, and it opens from its own icon, fullscreen and
   sideways. The game works offline, though card pictures still need a connection and show plain faces without one.
   Updates download in the background and wait until no match is under way. Computers see no change.
+- An Android app that opens the live game fullscreen, installed from its own APK file rather than the Play Store.
+
+### Changed
+- A card whose mana cost has changed shows the new cost over its printed gem, in bold red when higher and green when
+  lower.
+- First-run tips float over the screen instead of pushing it out of view.
 
 ### Fixed
 - Concede and Abandon run ask for confirmation in the game itself, so they work in the Android app, which ignored the
   browser's pop-up.
 - A Warlock opponent Life Taps before anything else in its turn, or not at all, so it plays with the card it drew.
+- The pool and hero screens no longer show a scrollbar for a moment while their options rise into place.
 
 ## [0.5.0] - 2026-12-27
 
