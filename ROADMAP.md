@@ -1,15 +1,12 @@
 # Roadmap
 
-Where Classic Arena goes after **0.3**. Versions show order, not dates, and may change with
+Where Classic Arena goes after **0.5**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 0.4: fair difficulty and audio
 
-*Done when early matches feel winnable, later ones feel earned, and the game can be heard. The sounds are in.*
-
-- Adjust difficulty from beta feedback: is the opponent too hard, too easy, or uneven across a run?
-  Today only its draft improves with your wins minus losses; it plays at full strength from the first match.
-- Tune how the AI rates cards in the draft.
+*Done, released with 0.5 as 0.5.0.* Opponents draft by card ratings and a mana curve, their strength follows your wins
+minus losses, and the game has sound. Keep adjusting difficulty from beta feedback.
 
 ## 0.5 to 0.7: card pools
 
@@ -18,7 +15,7 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 You choose the card pool before a run, and the opponent drafts from the same one. Each pool builds on the last:
 Classic, then Classic and Naxxramas, and so on. One expansion joins per version:
 
-- **0.5: Curse of Naxxramas** (2014), together with the choice of pool itself.
+- ~~**0.5: Curse of Naxxramas** (2014), together with the choice of pool itself.~~ Done in 0.5.0.
 - **0.6: Goblins vs Gnomes** (2014), with Mechs and Spare Parts.
 - **0.7: Blackrock Mountain** (2015).
 

@@ -566,3 +566,19 @@ export async function turnOver(el: HTMLElement | null): Promise<void> {
   const at = spotOf(el);
   if (at) puff(at, 14, HELL, { speed: 170, r: 3 });
 }
+
+// A minion that died this turn climbs back out of the dark.
+export function riseBack(find: Find): void {
+  const at = spotOf(find());
+  if (!at || quiet()) { fadeIn(find); return; }
+  puff(at, 22, GLOOM, { speed: 120, r: 4, pull: -160 });
+  sustain(find, [{ translate: '0 45%', opacity: 0, filter: 'brightness(.2)' }, { translate: '0 -6%', opacity: 1, filter: 'brightness(.7)', offset: 0.75 }, { translate: '0 0', filter: 'none' }], 520);
+}
+
+// A huge minion summoned without a card falls from above and shakes the board.
+export function slam(find: Find): void {
+  const at = spotOf(find());
+  if (!at || quiet()) { fadeIn(find); return; }
+  sustain(find, [{ translate: '0 -120%', scale: '1.5', opacity: 0 }, { translate: '0 0', scale: '1.12 .86', opacity: 1, offset: 0.7 }, { scale: '.96 1.05', offset: 0.85 }, { translate: '0 0', scale: '1 1' }], 480, 'ease-in');
+  void run(330, () => undefined).then(() => { quake(14, 420); void ripple(at, at.w * 2.6, 420); motes(at, 20, GOLD); });
+}

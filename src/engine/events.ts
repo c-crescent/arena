@@ -31,6 +31,7 @@ export function destroyWeapon(state: GameState, p: PlayerId): void {
   const w = state.players[p].weapon;
   if (!w) return;
   state.players[p].weapon = null;
+  emit(state, { type: 'weaponDestroyed', player: p, cardId: w.cardId });
   weaponDeathrattleLookup(w.cardId)?.(state, p);
 }
 

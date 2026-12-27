@@ -66,6 +66,14 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
   const on = (e: GameEvent) => (e.target ? ` on ${named(e.target as Target)}` : '');
   const start = (s: string) => s[0].toUpperCase() + s.slice(1);
   const lines: LogLine[] = [];
+  const playedIids = new Set(events.filter((e) => e.type === 'cardPlayed').map((e) => e.iid));
+  const side = (p: unknown) => (p === human ? 'your' : "the opponent's");
+  // Cards that leave a deck or hand without being played or drawn, which Deathlord and Voidcaller do.
+  const taken = (p: PlayerId, cardId: string, pile: 'deck' | 'hand') => {
+    const later = after.players[p][pile];
+    return before.players[p][pile].some((c) => c.cardId === cardId && !later.some((x) => x.iid === c.iid));
+  };
+  const setSecrets = new Set(events.filter((e) => e.type === 'secretPlayed').map((e) => `${String(e.player)}:${String(e.cardId)}`));
   for (const e of arrange(events, action)) {
     const who = (e.player ?? null) as PlayerId | null;
     const you = who === human;
@@ -80,6 +88,9 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     else if (e.type === 'attackDeclared' || (e.type === 'attack' && !e.declared)) {
       const attacker = e.attacker === 'hero' ? hero(who) : minion(e.attacker);
       lines.push({ who, text: `${start(attacker)} ${e.type === 'attack' ? 'hits' : 'attacks'} ${named(e.target as Target)}${e.type === 'attack' ? ' instead' : ''}` });
+    } else if (e.type === 'minionSummoned' && !playedIids.has(e.iid) && action.type !== 'POWER') {
+      const where = taken(who as PlayerId, cardId!, 'deck') ? `out of ${side(who)} deck` : taken(who as PlayerId, cardId!, 'hand') ? `out of ${side(who)} hand` : `for ${you ? 'you' : 'the opponent'}`;
+      lines.push({ who, text: `${cardName(cardId!)} comes ${where}`, cardId });
     } else if (e.type === 'return') lines.push({ who, text: `${start(whose(e.iid))} returns to hand` });
     else if (e.type === 'steal') lines.push({ who: e.to as PlayerId, text: `${e.to === human ? 'You take' : 'Opponent takes'} ${whose(e.iid)}` });
     else if (e.type === 'transform') {
@@ -94,6 +105,15 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     }
     else if (e.type === 'burn') lines.push({ who, text: `${cardName(cardId!)} burned, hand full`, cardId });
     else if (e.type === 'fatigue') lines.push({ who, text: `${verb('take')} ${String(e.amount)} fatigue damage` });
+  }
+  for (const p of [0, 1] as PlayerId[]) {
+    const [was, now] = [before.players[p], after.players[p]];
+    const more = (now.spellsCostMore ?? 0) - (was.spellsCostMore ?? 0);
+    if (more > 0) lines.push({ who: p, text: `${p === human ? 'Your' : "The opponent's"} spells cost ${more} more next turn` });
+    for (const id of now.secrets) {
+      if (was.secrets.includes(id) || setSecrets.has(`${p}:${id}`)) continue;
+      lines.push(p === human ? { who: p, text: `${cardName(id)} goes into play from your deck`, cardId: id } : { who: p, text: "A secret goes into play from the opponent's deck" });
+    }
   }
   return lines.filter((l, i) => i === 0 || l.text !== lines[i - 1].text || !l.text.startsWith('Secret revealed'));
 }

@@ -1342,3 +1342,25 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   await expect.poll(async () => (await heard()).length).toBeGreaterThan(before);
   expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).volume)).toBe(100);
 });
+
+test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
+  await page.locator('[data-act="new-run"]').click();
+  await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
+  await page.locator('[data-act="pool"][data-arg="NAXX"]').click();
+  await page.evaluate(() => {
+    const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
+    click('class');
+    for (let i = 0; i < 30; i++) click('pick');
+    click('fight');
+    click('mulligan');
+  });
+  await expect(page.locator('.end-turn')).toBeVisible();
+  const saved = await page.evaluate((key) => JSON.parse(localStorage[key]) as { run: { pool: string; deck: string[] } }, SAVE_KEY);
+  expect(saved.run.pool).toBe('NAXX');
+  expect(saved.run.deck).toHaveLength(30);
+  await page.evaluate((key) => { localStorage.removeItem(key); }, SAVE_KEY);
+  await page.reload();
+  await page.locator('[data-act="new-run"]').click();
+  await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'NAXX');
+  await expect(page.locator('.pool-pick.last')).toContainText('Your last choice');
+});

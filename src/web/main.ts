@@ -4,14 +4,14 @@ import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeRun, typ
 import type { PoolId } from '../draft/cardPool';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
-import type { Action, CardClass, GameEvent, GameState } from '../engine/types';
+import type { Action, CardClass, CardInstance, GameEvent, GameState } from '../engine/types';
 import { preloadArt, watchArt } from './art';
 import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import {
   armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, mend, pop, rise, seize,
-  settleMark, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
+  riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
 import { setVolume, sound, watchSound, type Sound } from './sound';
@@ -521,7 +521,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       // A poisonous minion destroys what the blow alone would have left alive.
       const foeOf: Record<string, string> = duel ? { [duel.from]: duel.to, [duel.to]: duel.from } : {};
       const idOf = (key = '') => (key.startsWith('m:') ? findMinion(shown, Number(key.slice(2)))?.cardId ?? gone.get(key)?.cardId : undefined);
-      const poisoned = keys.some((key) => { const m = findMinion(shown, Number(key.slice(2))); const by = idOf(foeOf[key]); return m && m.maxHealth > m.damage && by && poisons(by); });
+      const venom = new Set(keys.filter((key) => { const m = findMinion(shown, Number(key.slice(2))); const by = idOf(foeOf[key]); return m && m.maxHealth > m.damage && by && poisons(by); }));
+      const poisoned = venom.size > 0;
       if (poisoned) sound('poison');
       for (let i = 0; i < Math.min(3, keys.length); i++) sound('death', { delay: (poisoned ? 160 : 0) + i * 70, volume: i ? 0.6 : 1 });
       const gap = Math.min(50, 200 / keys.length);
@@ -533,7 +534,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
         if (swallowed) return;
         const thrown = blow?.to === key ? { angle: blow.angle, f: Math.max(0.3, blow.force) } : blow?.from === key ? { angle: blow.angle + Math.PI, f: 0.3 } : {};
         const states = ['taunt', 'shield', 'stealth', 'frozen'].filter((s) => el.classList.contains(s)).join(' ');
-        void shatter(`<div class="minion ${states}">${el.querySelector('.oval')!.outerHTML}</div>`, { ...at, turn: 0 }, 1.18, { ...thrown, delay: i * gap, count: keys.length > 5 ? 7 : 11 });
+        void shatter(`<div class="minion ${states}">${el.querySelector('.oval')!.outerHTML}</div>`, { ...at, turn: 0 }, 1.18, { ...thrown, delay: i * gap, count: keys.length > 5 ? 7 : 11, ...(venom.has(key) && { colors: VENOM }) });
         arriving.add(key);
       });
       hideArriving();
@@ -559,20 +560,30 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'summon': {
       const from = played?.who === beat.who && played.cardId === beat.cardId ? played : null;
       if (from) played = null;
+      const way = from ? null : arrival(beat, shown, after, action);
       step();
+      if (way?.card && v.game === shown) {
+        for (const pile of [shown.players[beat.who].hand, shown.players[beat.who].deck]) { const i = pile.indexOf(way.card); if (i >= 0) pile.splice(i, 1); }
+        draw();
+      }
       const key = `m:${beat.iid}`;
       const weight = heft(beat.cardId);
       const m = findMinion(shown, beat.iid);
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
-      if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
+      if (way?.from && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
+      else if (way?.how === 'risen') { riseBack(() => keyEl(key)); sound('shadow', { volume: 0.6 }); }
+      else if (way?.how === 'huge') { slam(() => keyEl(key)); sound('heavy', { delay: 330 * tempo.pace }); }
+      else if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (power.startsWith('VAN_HERO_04')) void arrive(key, callDown(spotOf(keyEl(key))!)).then(() => arriveInLight(() => keyEl(key)));
       else if (power.startsWith('VAN_HERO_02')) rootUp(() => keyEl(key));
       else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
-      if (!from) sound('light', { volume: 0.7 });
+      if (!from && !way?.from && way?.how !== 'huge') sound('light', { volume: 0.7 });
+      grow(shown, after);
       const settled = from?.spot ? dropTime(weight) * tempo.pace + 120 : 100;
       if (m?.taunt) sound('taunt', { delay: settled });
       if (m?.divineShield) sound('bubble', { delay: settled });
-      if (from?.spot) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
+      if (from?.spot || way?.from) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
+      else if (way?.how === 'huge' || way?.how === 'risen') await pause(slow ? 560 : 420);
       else await pause(power || slow ? 280 : 100);
       return;
     }
@@ -651,6 +662,39 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (beat.who === ME) sound('turn');
       if (beat.who === ME) void banner('Your turn', bannerSpot());
       else lightUp(() => keyEl(`h:${FOE}`));
+      grow(shown, after);
+  }
+}
+
+// Where a minion summoned without being played comes from: a deck or a hand, the dead of this turn, or above when it is huge.
+const VENOM = ['#e7ffb0', '#7ddf3a', '#2f7a1c'];
+const KEL_THUZAD = 'FP1_013';
+function arrival(beat: Extract<Beat, { kind: 'summon' }>, shown: GameState, after: GameState, action: Action): { from?: Spot | null; how: string; card?: CardInstance } | null {
+  const [was, now] = [shown.players[beat.who], after.players[beat.who]];
+  const left = (pile: 'deck' | 'hand') => was[pile].find((c) => c.cardId === beat.cardId && !now[pile].some((x) => x.iid === c.iid));
+  const fromDeck = left('deck');
+  if (fromDeck) return { from: pileSpot('deck', beat.who), how: 'deck', card: fromDeck };
+  const fromHand = left('hand');
+  if (fromHand) return { from: beat.who === ME ? handSpot(fromHand.iid) : pileSpot('fan', FOE), how: 'hand', card: fromHand };
+  if (action.type === 'END_TURN' && (was.diedThisTurn ?? []).includes(beat.cardId) && now.board.some((m) => m.cardId === KEL_THUZAD)) return { how: 'risen' };
+  if (heft(beat.cardId) >= 0.8) return { how: 'huge' };
+  return null;
+}
+
+// Minions that grow by themselves, at the start of a turn or when another is summoned, swell as they do.
+const GROWS = new Set(['FP1_005', 'FP1_028']);
+function grow(shown: GameState, after: GameState): void {
+  if (v.game !== shown) return;
+  const grown = shown.players.flatMap((pl) => pl.board).filter((m) => GROWS.has(m.cardId) && (findMinion(after, m.iid)?.attack ?? 0) > m.attack);
+  if (!grown.length) return;
+  for (const pl of shown.players) pl.board = pl.board.map((m) => (grown.includes(m) ? structuredClone(findMinion(after, m.iid)!) : m));
+  draw();
+  for (const m of grown) {
+    const key = `m:${m.iid}`;
+    if (tempo.calm) { fadeIn(() => keyEl(key)); continue; }
+    swell(() => keyEl(key));
+    pop(() => keyEl(key)?.querySelector<HTMLElement>('.atk') ?? null);
+    pop(() => keyEl(key)?.querySelector<HTMLElement>('b.hp') ?? null);
   }
 }
 
@@ -1137,7 +1181,11 @@ function click(name: string, arg: string): void {
   const animate = animateDraft(name, arg);
   if (['new-run', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
   if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true });
-  else if (name === 'pool') Object.assign(v, { run: newRun(crypto.randomUUID(), arg as PoolId), choosingPool: false });
+  else if (name === 'pool') {
+    Object.assign(v, { run: newRun(crypto.randomUUID(), arg as PoolId), choosingPool: false });
+    v.settings.pool = arg as PoolId;
+    saveSettings();
+  }
   else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
