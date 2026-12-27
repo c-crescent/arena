@@ -18,12 +18,16 @@ const LETHAL = { me: { hp: 4 }, foe: { hand: [{ iid: 9900, cardId: FIREBALL, cos
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const errors: string[] = [];
 
+// Tests that time or race the animations run them at real speed. The rest run them four times faster.
+const REAL_SPEED = { tag: '@real-speed' };
+
 // A fixed run id makes every draft and match the same. Card art is blocked so tests never wait on the wiki.
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, { tags }) => {
   errors.length = 0;
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/hearthstone\.wiki\.gg/, (route) => route.abort());
   await page.addInitScript(() => { crypto.randomUUID = () => '00000000-0000-4000-8000-000000000002'; });
+  if (!tags.includes(REAL_SPEED.tag)) await page.addInitScript(() => { localStorage['classic-arena:test-pace'] = '0.25'; });
   await page.addInitScript(() => {
     localStorage['classic-arena:settings'] ??= JSON.stringify({ scale: 2, speed: 'fast', seen: ['class', 'draft', 'record', 'match'] });
   });
@@ -190,6 +194,7 @@ test('no screen is taller or wider than the window, so the page never scrolls', 
   await hurry(page);
   expect(await overflow(), 'title').toEqual([0, 0]);
   await page.locator('[data-act="new-run"]').click();
+  await settled(page); // the pools rise in from below
   expect(await overflow(), 'pool').toEqual([0, 0]);
   await page.locator('[data-act="pool"]').first().click();
   await settled(page); // the heroes rise in from below
@@ -471,7 +476,7 @@ test('a minion without full art falls back to its card picture', async ({ page }
   await expect(tile.locator('img')).not.toHaveClass(/full/);
 });
 
-test('the opponent\'s spell is shown, aimed and logged', async ({ page }) => {
+test('the opponent\'s spell is shown, aimed and logged', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   await page.locator('.end-turn').click();
@@ -534,7 +539,7 @@ const freeze = async (page: Page) => page.clock.pauseAt(await page.evaluate(() =
 const foeHp = '.hero-row.foe .hero .hp';
 const saved = (page: Page) => page.evaluate((key) => { const g = JSON.parse(localStorage.getItem(key)!).game; return { active: g.active, board: g.players[0].board.length, hand: g.players[0].hand.length, mana: g.players[0].mana, foe: g.players[1].hp }; }, SAVE_KEY);
 
-test('attacks made while others are still moving all happen, in order', async ({ page }) => {
+test('attacks made while others are still moving all happen, in order', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 3, 0, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
   const [foe, mine] = [await center(page, '.hero-row.foe .hero'), [0, 1, 2]];
@@ -659,7 +664,7 @@ test('text cannot be selected', async ({ page }) => {
   expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
 });
 
-test('first-run tips appear once each, where they are needed', async ({ page }) => {
+test('first-run tips appear once each, where they are needed', REAL_SPEED, async ({ page }) => {
   await page.evaluate(() => { localStorage['classic-arena:settings'] = '{}'; });
   await page.reload();
   const tip = page.locator('.tip');
@@ -752,7 +757,7 @@ test('the opponent waits while help is open', async ({ page }) => {
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
-test('opponent speed is remembered and changes the pace', async ({ page }) => {
+test('opponent speed is remembered and changes the pace', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   const time = async (speed: string) => {
     await setUp(page, [YETI], 0, 10, LETHAL);
@@ -872,7 +877,7 @@ test('an upright phone is asked to turn, and the match waits for it', async ({ p
 const visibility = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility);
 const drafted = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).run.deck.length, SAVE_KEY);
 
-test('the next picks wait until the card is in the deck list, and an early tap neither hurries it nor picks another', async ({ page }) => {
+test('the next picks wait until the card is in the deck list, and an early tap neither hurries it nor picks another', REAL_SPEED, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="pool"]').first().click();
   await page.locator('[data-act="class"]').first().click();
@@ -950,7 +955,7 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
   expect(await place()).toEqual(before); // the hero and the curve have not moved
 });
 
-test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', async ({ page }) => {
+test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', REAL_SPEED, async ({ page }) => {
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
@@ -1035,7 +1040,7 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await expect(page.locator('#fx > *')).toHaveCount(0, { timeout: 8000 });
 });
 
-test('a win plays out, and a tap does not skip it', async ({ page }) => {
+test('a win plays out, and a tap does not skip it', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 1, 0, { foe: { hp: 3, armor: 0, board: [], secrets: [] } });
   await page.locator('.board.mine button.minion').click();
@@ -1138,7 +1143,7 @@ test('a card drawn with a full hand burns, and a discarded card is torn', async 
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
-test('tapping the table does not hurry the opponent', async ({ page }) => {
+test('tapping the table does not hurry the opponent', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   const board = await center(page, '.board.mine');
@@ -1203,7 +1208,7 @@ test('a costly minion lands harder than a cheap one', async ({ page }) => {
   expect(await shaken('VAN_CS2_186')).toBe(1);
 });
 
-test('your own animation speed starts at normal, is remembered and changes only your actions', async ({ page }) => {
+test('your own animation speed starts at normal, is remembered and changes only your actions', REAL_SPEED, async ({ page }) => {
   await quickMatch(page);
   const chosen = page.getByLabel('Your animation speed');
   await page.locator('.menu-button').click();

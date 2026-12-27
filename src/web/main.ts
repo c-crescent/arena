@@ -21,7 +21,7 @@ import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, ha
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardBack, cardFace, COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, resultKind, type View } from './render';
-import { parseSettings, SPEEDS, type Settings, type Speed, type Tip } from './settings';
+import { paceOf, parseSettings, type Settings, type Speed, type Tip } from './settings';
 import { className, narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
@@ -769,7 +769,7 @@ function animateDraft(name: string, arg: string): (() => void) | null {
 
 async function moveDraft(parts: (live: () => boolean) => Promise<void>): Promise<void> {
   const mine = drafting = ++turn;
-  tempo.pace = SPEEDS[v.settings.mySpeed];
+  tempo.pace = paceOf(v.settings.mySpeed);
   await parts(() => drafting === mine);
   if (drafting !== mine) return;
   drafting = 0;
@@ -896,7 +896,7 @@ function openMatch(): void {
   const game = v.game!;
   const hand = game.players[ME].hand.filter((h) => h.cardId !== COIN).map((h) => h.iid);
   const live = () => v.game === game;
-  tempo.pace = SPEEDS[v.settings.mySpeed];
+  tempo.pace = paceOf(v.settings.mySpeed);
   const reveal = (keys: string[]) => { for (const key of keys) { arriving.delete(key); keyEl(key)?.style.removeProperty('visibility'); } };
   const hidden = ['opening', `h:${ME}`, `h:${FOE}`];
   for (const key of [...hidden, ...hand.map((iid) => `o:${iid}`)]) arriving.add(key);
@@ -1027,7 +1027,7 @@ function waitingCard(iid: number, drop: Drop | null): HTMLElement | null {
 // Plays an action out on a display copy of the match. Resolves to false if the match was left meanwhile.
 async function perform({ action, events: all, after, lines, drop, ghost }: Play): Promise<boolean> {
   const before = v.game!;
-  tempo.pace = SPEEDS[v.settings[action.player === FOE ? 'speed' : 'mySpeed']];
+  tempo.pace = paceOf(v.settings[action.player === FOE ? 'speed' : 'mySpeed']);
   const tip = currentTip(v);
   if (tip && action.player === ME) markSeen(tip);
   ghost?.remove();
@@ -1085,7 +1085,7 @@ async function playOut(): Promise<void> {
     }
     const seen = v.game;
     if (seen?.phase !== 'PLAY' || seen.active !== FOE) return;
-    await wait(AI_DELAY * SPEEDS[v.settings.speed]);
+    await wait(AI_DELAY * paceOf(v.settings.speed));
     await menuClosed();
     if (v.game !== seen) return;
     settleAction(defaultPolicy(seen, { rngState: seen.rngState ^ 0x5bd1e995 }));
@@ -1205,7 +1205,7 @@ function click(name: string, arg: string): void {
   save();
   draw();
   animate?.();
-  if (v.run?.phase === 'DONE') { tempo.pace = SPEEDS[v.settings.mySpeed]; void celebrate(one('.progress')!, v.run.wins); }
+  if (v.run?.phase === 'DONE') { tempo.pace = paceOf(v.settings.mySpeed); void celebrate(one('.progress')!, v.run.wins); }
   if (name === 'fight') openMatch();
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }
@@ -1366,7 +1366,7 @@ watchDrag(app, {
       advance({ ...sel, position }, true);
       const waiting = placed();
       if (waiting && spot) {
-        tempo.pace = SPEEDS[v.settings.mySpeed];
+        tempo.pace = paceOf(v.settings.mySpeed);
         const key = `m:${waiting.iid}`;
         letGo = { iid: sel.iid, spot: null };
         const tile = keyEl(key)!;
