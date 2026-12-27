@@ -1395,6 +1395,20 @@ test('minions are heard from the wiki when played, attacking and dying', async (
   await expect.poll(spoken).toContain('CS2_182_ChillwindYeti_EnterPlay1.wav');
 });
 
+test('summoned tokens are heard, once for a pair of the same', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, ['VAN_CS2_027'], 0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(2);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(['CS2_mirror_EnterPlay.wav']);
+});
+
 test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');

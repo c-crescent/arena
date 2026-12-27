@@ -185,7 +185,7 @@ describe('sounds', () => {
   it('link a minion\'s recordings on the wiki', () => {
     expect(voiceUrl('VAN_EX1_116', 'play')).toBe('https://hearthstone.wiki.gg/images/VO_EX1_116_Play_01.wav');
     expect(voiceUrl('GVG_110', 'death')).toBe('https://hearthstone.wiki.gg/images/GVG_110_DrBoom_Death.wav');
-    expect(voiceUrl('VAN_CS2_mirror', 'attack')).toBeUndefined();
+    expect(voiceUrl('VAN_EX1_014', 'attack')).toBeUndefined();
   });
 
   it('know a poisonous minion by its text', () => {

@@ -1,6 +1,6 @@
 # Sounds
 
-Minions' own sounds, when played from hand, attacking and dying, are Blizzard's. They are not stored here: the game links to
+Minions' own sounds, when played or summoned, attacking and dying, are Blizzard's. They are not stored here: the game links to
 them on hearthstone.wiki.gg, using the file names in `data/voices.json` (`node data/build-voices.mjs` rebuilds it). A few
 minions have none on the wiki and stay quiet. They follow the Sound setting, except that iPhones ignore its level and only
 honour 0.

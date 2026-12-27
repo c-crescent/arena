@@ -8,12 +8,28 @@ const KINDS = [/(enter)?play(?!cardstinger)/i, /attack/i, /death/i];
 // Music, background layers, hero lines and reprints.
 const OTHER_MATTER = /underlay|stinger|hero|boss|error|core /i;
 
+// Tokens whose recordings are filed under another card.
+const treant = ['EX1_158tTreant_EnterPlay1.wav', 'EX1_158tTreant_Attack2.wav', 'EX1_158tTreant_Death2.wav'];
+const BORROWED = {
+  EX1_573t: treant, FP1_019t: treant, VAN_EX1_tk9: treant, VAN_EX1_tk9b: treant,
+  EX1_116t: ['Ds1_whelptoken_Whelp_EnterPlay1.wav', 'Ds1_whelptoken_Whelp_Attack1.wav', 'Ds1_whelptoken_Whelp_Death2.wav'],
+  PRO_001at: ['EX1_506_Murloc_Scout_EnterPlay1.wav', 'EX1_506_Murloc_Scout_Attack2.wav', 'EX1_506_Murloc_Scout_Death2.wav'],
+  VAN_skele11: ['', 'NAX4_03_Skeleton_Attack.wav', 'NAX4_03_Skeleton_Death.wav'],
+};
+
 const minions = JSON.parse(readFileSync(new URL('./cards.json', import.meta.url), 'utf8')).filter((c) => c.type === 'MINION');
 
 async function query(params) {
   const res = await fetch(`${API}?${new URLSearchParams({ action: 'query', format: 'json', ...params })}`, { headers: { 'User-Agent': 'classic-arena-build' } });
   if (!res.ok) throw new Error(`wiki query failed: ${res.status}`);
   return res.json();
+}
+
+// Recordings named exactly after a card, for those its page does not list.
+async function searchFiles(base, name) {
+  const data = await query({ list: 'search', srnamespace: '6', srlimit: '50', srsearch: base.replace(/_/g, ' ') });
+  const exact = new RegExp(`^((VO|SFX|WoW) )?${base.replace(/_/g, ' ')}( ${name.replace(/\W/g, '')})? (EnterPlay|Play|Attack|Death)( \\d+)?\\.(wav|ogg|mp3)$`, 'i');
+  return data.query.search.map((hit) => hit.title.replace(/^File:/, '')).filter((f) => exact.test(f)).sort();
 }
 
 // The audio files on each page, by the name asked for.
@@ -49,7 +65,12 @@ for (const { id, name } of minions) {
   const files = listed.filter((f) => own.test(f));
   // Some are named after the card or a sibling instead: then whatever else its page lists for that moment.
   const others = listed.filter((f) => !OTHER_MATTER.test(f));
-  const picked = KINDS.map((kind) => files.find((f) => kind.test(f.replace(own, ''))) ?? others.find((f) => kind.test(f)) ?? '');
+  let picked = KINDS.map((kind) => files.find((f) => kind.test(f.replace(own, ''))) ?? others.find((f) => kind.test(f)) ?? '');
+  if (!picked.every(Boolean)) {
+    const found = await searchFiles(base, name);
+    picked = picked.map((f, i) => f || (found.find((g) => KINDS[i].test(g.replace(own, ''))) ?? ''));
+  }
+  picked = BORROWED[id] ?? picked;
   if (picked.some(Boolean)) voices[id] = picked.map((f) => f.replace(/ /g, '_'));
   if (!picked.every(Boolean)) missing.push(`${id} ${name} [${(pages.get(name) ?? []).join(', ')}]`);
 }

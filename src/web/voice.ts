@@ -15,6 +15,7 @@ export function voiceUrl(id: string, kind: Voice): string | undefined {
 let players: HTMLAudioElement[] = [];
 let unlocked = false;
 let level = 1;
+const recent = new Map<string, number>(); // so that several of one token are heard once
 const started = new WeakMap<HTMLAudioElement, number>();
 
 export function setVoiceLevel(value: number): void {
@@ -48,6 +49,8 @@ export function voice(id: string, kind: Voice, delay = 0): void {
   const url = voiceUrl(id, kind);
   if (!url || !level || !players.length || document.hidden) return;
   const due = performance.now() + delay;
+  if (due - (recent.get(url) ?? -1e9) < 1000) return;
+  recent.set(url, due);
   setTimeout(() => {
     const player = players.find((p) => p.paused || p.ended) ?? players.reduce((a, b) => (started.get(a)! < started.get(b)! ? a : b));
     started.set(player, due);
