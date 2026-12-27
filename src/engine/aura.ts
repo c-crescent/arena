@@ -62,6 +62,7 @@ export function costAuraDelta(state: GameState, player: PlayerId, cardId: string
     delta += 3 * count(me, 'VAN_CS2_227');
     delta -= 2 * count(me, 'VAN_EX1_315');
     if (me.minionsPlayedThisTurn === 0) delta -= count(me, 'VAN_EX1_076');
+    if ((def.mechanics ?? []).includes('BATTLECRY')) delta += 2 * (count(me, 'FP1_017') + count(foe, 'FP1_017'));
     if (cardId === 'VAN_NEW1_022' && me.weapon) delta -= me.weapon.attack;
     if (cardId === 'VAN_EX1_620') delta -= me.maxHp - me.hp;
     if (cardId === 'VAN_EX1_105') delta -= me.hand.length - 1;

@@ -11,5 +11,6 @@ export function draftRarity(def: CardDef): DraftRarity {
 }
 
 export function cardPool(cls: CardClass): CardDef[] {
-  return allCards().filter((c) => c.collectible && !ARENA_EXCLUDED.has(c.id) && (c.cardClass === cls || c.cardClass === 'NEUTRAL'));
+  // Naxxramas cards stay out until runs can choose their pool.
+  return allCards().filter((c) => c.collectible && c.set === 'VANILLA' && !ARENA_EXCLUDED.has(c.id) && (c.cardClass === cls || c.cardClass === 'NEUTRAL'));
 }

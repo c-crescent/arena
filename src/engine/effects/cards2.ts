@@ -1,4 +1,5 @@
 import { cardDef } from '../data';
+import { destroyWeapon } from '../events';
 import { pick, randInt } from '../rng';
 import { allMinions, health, refreshAll } from '../state';
 import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, adjacents } from './cards';
@@ -55,7 +56,7 @@ reg('VAN_EX1_355', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, m.attac
 reg('VAN_EX1_384', { spell: (c) => { for (let i = 0; i < 8 + c.sd; i++) { const ts = P.enemyCharacters(c.state, c.player); if (ts.length) P.dealDamage(c.state, pick(c.state, ts), 1, { player: c.player }); } } });
 reg('VAN_EX1_354', { spell: (c) => { c.target && P.heal(c.state, c.target, 8); P.drawCards(c.state, c.player, 3); } });
 reg('VAN_EX1_383', { deathrattle: (c) => P.equipWeapon(c.state, c.player, 'EX1_383t') });
-reg('VAN_EX1_366', { triggers: { minionSummoned: (c, ev) => { if (ev.player === c.player) { const m = P.targetMinion(c.state, { kind: 'minion', iid: ev.iid as number }); const w = c.state.players[c.player].weapon; if (m && w && w.cardId === 'VAN_EX1_366') { P.buff(m, 1, 1); refreshAll(c.state); w.durability -= 1; if (w.durability <= 0) c.state.players[c.player].weapon = null; } } } } });
+reg('VAN_EX1_366', { triggers: { minionSummoned: (c, ev) => { if (ev.player === c.player) { const m = P.targetMinion(c.state, { kind: 'minion', iid: ev.iid as number }); const w = c.state.players[c.player].weapon; if (m && w && w.cardId === 'VAN_EX1_366') { P.buff(m, 1, 1); refreshAll(c.state); w.durability -= 1; if (w.durability <= 0) destroyWeapon(c.state, c.player); } } } } });
 reg('VAN_CS2_097', { onAttack: (c) => P.healHero(c.state, c.player, 2) });
 
 // ---------------- Priest ----------------

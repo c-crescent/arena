@@ -1,8 +1,9 @@
-import { registerDeathrattleLookup, registerTriggerLookup } from '../events';
+import { registerDeathrattleLookup, registerTriggerLookup, registerWeaponDeathrattleLookup } from '../events';
 import type { CardScript, Ctx } from './cards';
 import { SCRIPTS } from './cards';
 import './cards2';
 import './cards3';
+import './naxx';
 
 export { SCRIPTS };
 export { HERO_POWER_TARGETS } from './cards3';
@@ -26,4 +27,10 @@ registerDeathrattleLookup((cardId) => {
   return (state, src) => {
     fn({ state, player: src.owner, source: src, sd: 0 });
   };
+});
+
+registerWeaponDeathrattleLookup((cardId) => {
+  const fn = SCRIPTS[cardId]?.deathrattle;
+  if (!fn) return null;
+  return (state, owner) => fn({ state, player: owner, sd: 0 });
 });

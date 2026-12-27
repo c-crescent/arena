@@ -72,6 +72,8 @@ export function startTurn(state: GameState, p: PlayerId): void {
   pl.cardsPlayedThisTurn = 0;
   pl.minionsPlayedThisTurn = 0;
   pl.spellsCastThisTurn = 0;
+  state.players[0].diedThisTurn = [];
+  state.players[1].diedThisTurn = [];
   for (const m of pl.board) {
     m.attacksThisTurn = 0;
     if (m.tempStealth) { m.stealth = false; m.tempStealth = false; }
@@ -90,6 +92,12 @@ export function startTurn(state: GameState, p: PlayerId): void {
 export function endTurn(state: GameState, p: PlayerId): void {
   const pl = state.players[p];
   emit(state, { type: 'turnEnd', player: p });
+  for (const m of allMinions(state)) {
+    if (!m.echo) continue;
+    m.echo = false;
+    if (m.pendingDestroy) continue;
+    P.summon(state, m.owner, m.cardId, state.players[m.owner].board.indexOf(m) + 1, m);
+  }
   for (const m of pl.board) if (m.dieAtTurnEnd) P.destroy(m);
   for (const m of [...pl.board]) {
     if (m.borrowedFrom < 0) continue;
@@ -112,6 +120,7 @@ export function endTurn(state: GameState, p: PlayerId): void {
   pl.nextSecretCostZero = false;
   pl.nextSpellCostMod = 0;
   pl.enemySpellsCostZero = false;
+  pl.spellsCostMore = 0;
   if (pl.heroFrozen && pl.heroAttacksThisTurn === 0) pl.heroFrozen = false;
   for (const m of pl.board) if (m.frozen && m.attacksThisTurn === 0) m.frozen = false;
   state.players[0].heroImmune = false;

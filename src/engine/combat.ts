@@ -1,7 +1,7 @@
 import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
-import { emit, processDeaths } from './events';
+import { destroyWeapon, emit, processDeaths } from './events';
 import { hasWindfury } from './keywords';
 import { beforeAttack } from './secrets';
 import { findMinion, other, sameTarget, weaponAttack } from './state';
@@ -90,10 +90,10 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
     const w = pl.weapon;
     if (w.cardId === 'VAN_EX1_411' && defMinion) {
       w.attack -= 1;
-      if (w.attack <= 0) pl.weapon = null;
+      if (w.attack <= 0) destroyWeapon(state, p);
     } else {
       w.durability -= 1;
-      if (w.durability <= 0) pl.weapon = null;
+      if (w.durability <= 0) destroyWeapon(state, p);
     }
   }
   processDeaths(state);
