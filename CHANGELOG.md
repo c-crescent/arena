@@ -18,6 +18,9 @@ Notable changes to Classic Arena, newest first. The format follows
 - The opponent thinks differently. It looks for lethal before anything else, mulligans by its curve and your class,
   saves removal and area damage, places minions where adjacency counts, plays around your secrets and likely cards,
   and no longer knows which cards are in your hand or deck.
+- The opponent draws first: it casts card draw and Life Taps before the rest of its turn, then plans again with
+  what it drew. Each turn it weighs tempo and cards, spending its Coin and developing to take a lost board back,
+  and skipping card draw while under attack.
 
 ### Fixed
 - Desktop browsers no longer show a one-pixel scrollbar on every screen. A hidden screen-reader line sat just below
