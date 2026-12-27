@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+
+// The app is a fullscreen window onto the live site. Updates arrive with each deploy; the site's service worker keeps the
+// game on the phone for offline play. The release build is left unsigned here and signed outside the repository (see README).
+android {
+  namespace 'io.github.ccrescent.arena'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'io.github.ccrescent.arena'
+    minSdk 24
+    targetSdk 35
+    versionCode 1
+    versionName '1.0'
+  }
+  buildTypes {
+    release { minifyEnabled false }
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
