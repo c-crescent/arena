@@ -39,7 +39,11 @@ export async function closeFan(cards: Shown[]): Promise<void> {
 export function riseIn(els: HTMLElement[]): void {
   if (quiet()) return;
   const pace = Math.min(1, tempo.pace);
-  els.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(60px) scale(.86)' }, { opacity: 1, transform: 'translateY(-6px) scale(1.02)', offset: 0.75 }, { opacity: 1, transform: 'none' }], { duration: 340 * pace, delay: i * 85 * pace, easing: 'ease-out', fill: 'backwards' }));
+  const rising = els.map((el, i) => el.animate([{ opacity: 0, transform: 'translateY(60px) scale(.86)' }, { opacity: 1, transform: 'translateY(-6px) scale(1.02)', offset: 0.75 }, { opacity: 1, transform: 'none' }], { duration: 340 * pace, delay: i * 85 * pace, easing: 'ease-out', fill: 'backwards' }).finished);
+  // Options start lower than where they land, so the screen clips them meanwhile, or a short phone screen would grow a scrollbar.
+  const screen = els[0]?.closest('.screen');
+  screen?.classList.add('rising');
+  void Promise.allSettled(rising).then(() => screen?.classList.remove('rising'));
 }
 
 // Heroes and cards that were not chosen lose their colour and sink away.
