@@ -8,7 +8,7 @@ import { dragAims, dropPosition, nextStep, withTarget } from '../src/web/interac
 import { poisons } from '../src/web/looks';
 import { soundFile, SOUNDS } from '../src/web/sound';
 import { effectUrl, voiceUrl } from '../src/web/voice';
-import { OUTDATED } from '../src/web/art';
+import { PATCHES } from '../src/web/art';
 import { SPELLS } from '../src/web/effectFiles';
 import cards from '../data/cards.json';
 import { parseSettings } from '../src/web/settings';
@@ -237,6 +237,6 @@ describe('card pictures', () => {
   it('are the earlier upload for a card since reworked, where the wiki has one', () => {
     expect(cardUrl('GVG_004')).toBe('https://hearthstone.wiki.gg/images/archive/20230913150939%21GVG_004.png');
     expect(cardUrl('GVG_054')).toBe('https://hearthstone.wiki.gg/images/thumb/GVG_054.png/235px-GVG_054.png');
-    expect([...OUTDATED]).toEqual(['GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
+    expect(Object.keys(PATCHES)).toEqual(['GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
   });
 });

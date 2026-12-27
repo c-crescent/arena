@@ -16,7 +16,8 @@ Notable changes to Classic Arena, newest first. The format follows
 - Minions and weapons with a Deathrattle show a skull on the board.
 
 ### Fixed
-- Nineteen Goblins vs Gnomes cards that showed as plain text now have their original pictures.
+- Goblins vs Gnomes cards that showed as plain text now have pictures: the originals, or for four of them the current
+  ones with what has changed since painted over.
 
 ### Changed
 - The pool screen lays the pools side by side on a sideways phone.

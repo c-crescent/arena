@@ -13,8 +13,14 @@ const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hex
 // Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
 // the earlier upload, filed by when it was replaced.
 const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]));
-// For these it has no earlier one, so their own text face is drawn.
-export const OUTDATED = new Set(['053', '056t', '072', '109'].map((n) => `GVG_${n}`));
+// For these it has no earlier one, so what has changed since is painted over the picture: the cost, the Attack, or the text,
+// given here line by line.
+export const PATCHES: Record<string, { cost?: true; attack?: true; text?: string[] }> = {
+  GVG_053: { cost: true },
+  GVG_056t: { cost: true, text: ['When you draw this,', 'it explodes. You', 'take 10 damage and', 'draw a card.'] },
+  GVG_072: { text: ['Whenever a character', 'is healed, deal 1 damage', 'to a random enemy.'] },
+  GVG_109: { cost: true, attack: true },
+};
 
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
 

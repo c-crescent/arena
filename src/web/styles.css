@@ -40,6 +40,9 @@ ul:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .face .plain { position: absolute; inset: 3% 5%; padding: 16% 7% 14%; border: 2px solid var(--line); border-radius: 8%; background: var(--panel2); display: flex; flex-direction: column; justify-content: center; gap: .5em; text-align: center; line-height: 1.25; }
 .face.rarity-rare .plain { border-color: var(--rare); } .face.rarity-epic .plain { border-color: var(--epic); } .face.rarity-legendary .plain { border-color: var(--legendary); }
 .face.art-ok .plain { visibility: hidden; }
+.face .patch { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; } .face.art-ok .patch { visibility: visible; }
+.patch text { text-anchor: middle; } .patch .num { font: bold 32px Georgia, serif; fill: #fff; stroke: #000; stroke-width: 4px; paint-order: stroke; }
+.patch .words { font: bold 11.5px 'Arial Narrow', 'Roboto Condensed', sans-serif; fill: #1d140b; }
 .face .plain b[class] { position: absolute; width: 1.8em; height: 1.8em; line-height: 1.8em; border-radius: 50%; font-size: 1.25em; color: #fff; }
 .face .plain .cost { top: -2%; left: -4%; background: #2467b8; }
 .face .plain .atk { bottom: -2%; left: -4%; background: var(--atk); }
