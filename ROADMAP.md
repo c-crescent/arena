@@ -1,15 +1,15 @@
 # Roadmap
 
-Where Classic Arena goes after **0.5**. Versions show order, not dates, and may change with
+Where Classic Arena goes after **0.6**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## 0.6 and 0.7: card pools
+## 0.7: card pools
 
-*Each is done when its expansion can be drafted and played, by you and by the opponent.*
+*Done when the expansion can be drafted and played, by you and by the opponent.*
 
 You choose the card pool before a run, and the opponent drafts from the same one. Each pool builds on the last:
-Classic, then Classic and Naxxramas (since 0.5.0), and so on. Goblins vs Gnomes is in and will ship as 0.6. One
-expansion joins per version:
+Classic, then Classic and Naxxramas (since 0.5.0), then Classic to Goblins vs Gnomes (since 0.6.0). One expansion
+joins per version:
 
 - **0.7: Blackrock Mountain** (2015).
 
