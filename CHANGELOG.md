@@ -15,6 +15,7 @@ Notable changes to Classic Arena, newest first. The format follows
 - A card that grows while in your hand shows what it has gained.
 - Minions and weapons with a Deathrattle show a skull on the board.
 - Wind circles a minion with Windfury.
+- The End turn button is heard clicking and turning over, and the opponent handing the turn back has its own sound.
 
 ### Fixed
 - Goblins vs Gnomes cards that showed as plain text now have pictures: the originals, or for four of them the current

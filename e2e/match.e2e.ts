@@ -1436,6 +1436,19 @@ test('a spell has its own sounds from the wiki, as it is cast and as it lands', 
     .toEqual(expect.arrayContaining(['FX_FireballEvent01_BirthStart_01.wav', 'FX_FireballEvent04_SpellImpact_01.wav']));
 });
 
+test('End turn clicks and flips over, and the opponent handing back has its own sound', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [], 0);
+  await page.locator('.end-turn').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken), { timeout: 30_000 })
+    .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
+});
+
 test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
