@@ -4,7 +4,7 @@ import { cardDef } from '../engine/data';
 import type { Action, GameState, PlayerId } from '../engine/types';
 import { basic, danger, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal } from './lethal';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
@@ -138,27 +138,56 @@ function triggersFirst(state: GameState, p: PlayerId, actions: Action[]): Action
   return early.length ? [...early, ...actions.filter((a) => !early.includes(a))] : actions;
 }
 
-// Whether an action shows the bot something it could not plan for: a card drawn, or a random totem.
-function reveals(s: GameState, p: PlayerId, a: Action): boolean {
-  if (a.type === 'POWER' && s.players[p].heroPowerId === 'VAN_HERO_02bp') return true;
+function draws(s: GameState, p: PlayerId, a: Action): boolean {
   try { return apply(s, a).state.players[p].deck.length < s.players[p].deck.length; } catch { return false; }
 }
 
-// A plan that draws or rolls does so first, so the rest of the turn is planned again with what it showed.
-// A small loss in the score is accepted, since the score cannot count what the new card makes possible.
+// Whether an action shows the bot something it could not plan for: a card drawn, or a random totem.
+const reveals = (s: GameState, p: PlayerId, a: Action) =>
+  (a.type === 'POWER' && s.players[p].heroPowerId === 'VAN_HERO_02bp') || draws(s, p, a);
+
+// Whether the bot has already spent mana or attacked this turn. Free cards such as the Coin do not count.
+function actedThisTurn(s: GameState, p: PlayerId): boolean {
+  const me = s.players[p];
+  return me.mana < me.maxMana - me.overloadLocked || me.heroAttacksThisTurn > 0 || me.board.some((m) => m.attacksThisTurn > 0);
+}
+
+const MANA_CARDS = new Set([COIN, 'VAN_EX1_169']);
+
+// A plan that draws or rolls does so first, so the rest of the turn is planned again with what it showed. A plan
+// that would end with mana for a hero power that draws, Life Tap, tries tapping first too. A small loss in the score
+// is accepted, since the score cannot count what the new card makes possible.
 const REVEAL_SLACK = 2;
 function drawFirst(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Action[], top: number): Action[] {
-  let s = worlds[0];
+  const start = worlds[0];
+  const legalNow = (a: Action) => { try { apply(start, a); return true; } catch { return false; } };
+  const isMana = (a: Action) => a.type === 'PLAY' && MANA_CARDS.has(start.players[p].hand.find((h) => h.iid === a.iid)?.cardId ?? '');
+  const variants: Action[][] = [];
+  let s = start;
+  let found = false;
   for (let i = 0; i < chosen.length && s.phase === 'PLAY'; i++) {
     const a = chosen[i];
-    if (i > 0 && reveals(s, p, a)) {
-      const early = [a, ...chosen.slice(0, i), ...chosen.slice(i + 1)];
-      try { apply(worlds[0], a); } catch { return chosen; }
-      return score(worlds, early, p, stance) >= top - REVEAL_SLACK ? early : chosen;
+    if (reveals(s, p, a)) {
+      found = true;
+      if (i === 0) return chosen;
+      const rest = [...chosen.slice(0, i), ...chosen.slice(i + 1)];
+      const mana = rest.filter(isMana);
+      variants.push([a, ...rest]);
+      if (mana.length) variants.push([...mana, a, ...rest.filter((x) => !isMana(x))]);
+      break;
     }
     try { s = apply(s, a).state; s.log = []; } catch { return chosen; }
   }
-  return chosen;
+  const power: Action = { type: 'POWER', player: p };
+  if (!found && !actedThisTurn(start, p) && legalNow(power) && draws(start, p, power)) variants.push([power, ...chosen]);
+  let best = chosen;
+  let bestValue = top - REVEAL_SLACK;
+  for (const v of variants) {
+    if (!v.some(legalNow)) continue;
+    const value = score(worlds, v, p, stance);
+    if (value >= bestValue) { best = v; bestValue = value; }
+  }
+  return best;
 }
 
 function candidates(found: Plan[]): Action[][] {
@@ -190,6 +219,10 @@ export function createPolicy(_sw: Switches = {}): Policy {
       plans = [...plans.map((actions) => probing(worlds[0], p, actions)), ...plans];
     }
     plans = [...plans.map((actions) => triggersFirst(worlds[0], p, actions)), ...plans];
+    // A hero power that draws goes first or not at all, so its card is known before anything else is spent.
+    if (actedThisTurn(state, p) && draws(worlds[0], p, { type: 'POWER', player: p })) {
+      plans = plans.map((actions) => actions.filter((a) => a.type !== 'POWER'));
+    }
     let chosen: Action[] = [];
     let top = -WIN;
     const scored = new Set<string>();
