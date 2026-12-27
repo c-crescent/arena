@@ -630,16 +630,38 @@ test('plays that are still waiting survive a reload', async ({ page }) => {
   await expect(page.locator('.hand-card')).toHaveCount(0);
 });
 
+// The game asks itself: an Android app's WebView answers the browser's confirm() with no, without showing it.
+test('conceding and abandoning ask in the game, never with a browser dialog', async ({ page }) => {
+  page.on('dialog', (d) => { errors.push(`browser dialog: ${d.message()}`); void d.dismiss(); });
+  await quickMatch(page);
+  await setUp(page, [YETI], 0);
+  await page.locator('.menu-button').click();
+  await page.locator('[data-act="concede"]').click();
+  await expect(page.locator('.ask')).toContainText('Concede this match?');
+  await page.locator('.ask [data-arg="close"]').click();
+  await expect(page.locator('.ask')).toHaveCount(0);
+  await expect(page.locator('.match')).toHaveCount(1);
+  await page.locator('.menu-button').click();
+  await page.locator('[data-act="concede"]').click();
+  await page.locator('[data-act="concede"][data-arg="yes"]').click();
+  await expect(page.locator('.match')).toHaveCount(0);
+  await page.locator('[data-act="abandon"]').click();
+  await expect(page.locator('.ask')).toContainText('Abandon this run?');
+  await expect(page.locator('.ask [data-arg="yes"]')).toBeInViewport({ ratio: 1 });
+  await page.locator('[data-act="abandon"][data-arg="yes"]').click();
+  await expect(page.locator('[data-act="new-run"]')).toBeVisible();
+});
+
 test('conceding drops the plays that are still waiting', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI, YETI], 1, 10);
-  page.on('dialog', (d) => void d.accept());
   const board = await center(page, '.field');
   await drag(page, await center(page, '.hand-card'), board);
   await drag(page, await cardSpot(page, 9001), board);
   await page.locator('.menu-button').click();
   await expect(page.locator('[data-act="concede"]')).toBeInViewport({ ratio: 1 });
   await page.locator('[data-act="concede"]').click();
+  await page.locator('[data-act="concede"][data-arg="yes"]').click();
   await expect(page.locator('.match')).toHaveCount(0);
   await expect(page.locator('#fx > *')).toHaveCount(0);
   await page.locator('[data-act="fight"]').click();

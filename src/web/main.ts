@@ -1147,7 +1147,7 @@ function markSeen(tip: Tip): void {
 
 // The gear closes whatever is open.
 function openMenu(kind: string): void {
-  v.menu = kind === 'help' ? 'help' : kind === 'settings' && !v.menu ? 'settings' : '';
+  v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
   draw();
   if (v.menu) move(one('.menu-panel'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 140);
   else resume?.();
@@ -1188,7 +1188,7 @@ function click(name: string, arg: string): void {
     v.settings.pool = arg as PoolId;
     saveSettings();
   }
-  else if (name === 'abandon') { if (!confirm('Abandon this run? Your deck and record will be lost.')) return; v.run = null; }
+  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
   else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], logOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
@@ -1199,7 +1199,7 @@ function click(name: string, arg: string): void {
     clearTable();
     act({ type: 'MULLIGAN', player: ME, replace: v.mulligan });
     return;
-  } else if (name === 'concede') { if (!confirm('Concede this match? It counts as a loss.')) return; v.menu = ''; finish(FOE); resume?.(); }
+  } else if (name === 'concede') { if (arg !== 'yes') { openMenu('concede'); return; } v.menu = ''; finish(FOE); resume?.(); }
   else if (name === 'finish') finish(v.game!.winner);
   else { matchClick(name, arg); return; }
   save();

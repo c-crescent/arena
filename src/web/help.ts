@@ -47,6 +47,18 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
     <button class="btn" data-act="menu" data-arg="help">How to play</button>`);
 }
 
+// Asks before a step that cannot be taken back. The game draws its own question because an Android app's WebView
+// silently answers the browser's confirm() with no.
+const ASKS = {
+  concede: ['Concede this match?', 'It counts as a loss.', 'Concede'],
+  abandon: ['Abandon this run?', 'Your deck and record will be lost.', 'Abandon run'],
+} as const;
+export function askHtml(kind: keyof typeof ASKS): string {
+  const [question, detail, yes] = ASKS[kind];
+  return panel('ask', question, `<h2>${question}</h2><p>${detail}</p>
+    <div class="ask-buttons"><button class="btn" data-act="menu" data-arg="close">Cancel</button><button class="btn danger" data-act="${kind}" data-arg="yes">${yes}</button></div>`);
+}
+
 export function helpHtml(settings: Settings): string {
   return panel('help', 'How to play', `
     <header><h1>How to play</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
