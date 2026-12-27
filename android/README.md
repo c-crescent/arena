@@ -10,7 +10,8 @@ refuses to install it over the old one.
 ## Building and signing
 
 `.github/workflows/android.yml` builds an unsigned release APK on every push that touches this folder and uploads it as
-the `classic-arena-unsigned` artifact. Sign it with the app's key before installing:
+the `classic-arena-unsigned` artifact and to the draft release `android-unsigned`, which only people with access to the
+repository can see. Sign it with the app's key before installing:
 
 ```sh
 java -jar apksigner.jar sign --ks classic-arena.jks --out classic-arena.apk app-release-unsigned.apk

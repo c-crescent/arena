@@ -6,7 +6,7 @@ on:
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,6 +21,14 @@ jobs:
           gradle-version: '8.10.2'
       - run: gradle --no-daemon assembleRelease
         working-directory: android
+      # Also kept on a draft release, which only people with access to the repository can see, for signing.
+      - run: |
+          gh release delete android-unsigned --yes 2>/dev/null || true
+          gh release create android-unsigned --draft --target "$GITHUB_SHA" --title "Android app (unsigned build)" \
+            --notes "Unsigned build of android/ at $GITHUB_SHA. Sign it before installing; see android/README.md." \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: classic-arena-unsigned
