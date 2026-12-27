@@ -4,9 +4,23 @@ Notable changes to Classic Arena, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.4.0] - Unreleased
+## [0.5.0] - 2026-12-27
+
+Versions 0.4 and 0.5 are released together as 0.5.0.
 
 ### Added
+- Curse of Naxxramas: choose Classic or Classic + Naxxramas before each run. The 30 Naxxramas cards appear at their
+  natural share of the pool, with their July 2014 stats, and every one has its own test. Your opponents draft from the
+  same pool, and random cards in a match come from it. The pool screen puts your last choice first.
+- The new cards look and sound like what they do. Unstable Ghoul and a breaking Death's Bite sweep the board, Maexxna's
+  victims break apart in poison green, and Poison Seeds and Reincarnate have their own magic.
+- Minions put into play from a deck or hand fly out of it, Kel'Thuzad's minions climb back out of the dark, Thaddius
+  falls onto the board, and Shade of Naxxramas and Undertaker swell as they grow.
+- The log says which minion Deathlord or Voidcaller brings out, when Loatheb makes spells cost more, which minions are
+  summoned without being played, and when Mad Scientist puts a secret into play. An enemy secret stays unnamed.
+- The help explains card pools.
+- The opponent knows the Naxxramas cards: it weighs what a Deathrattle leaves behind, saves Poison Seeds for a crowded
+  board, and counts the board damage of Death's Bite.
 - Every Classic card with card text now has its own test, including spell damage, Silence and full-board cases.
 - Sound effects for cards, coins, mana, attacks, spells, weapons, secrets, turns, results and more. A minion lands harder
   the more it costs, and a poisonous kill sounds like a dropped flask. The volume is in the settings.

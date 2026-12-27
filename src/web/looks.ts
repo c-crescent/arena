@@ -19,6 +19,9 @@ const OWN: Partial<Record<Look, string>> = {
   shadow: 'EX1_097 EX1_304 NEW1_021',
 };
 for (const [look, ids] of Object.entries(OWN)) for (const id of ids.split(' ')) LOOKS.set(`VAN_${id}`, look as Look);
+// Curse of Naxxramas ids carry no prefix. Its two spells have no school in the data either: seeds grow, and the dead return in shadow.
+const NAXX: Partial<Record<Look, string>> = { nature: 'FP1_019', shadow: 'FP1_025 FP1_021 FP1_024' };
+for (const [look, ids] of Object.entries(NAXX)) for (const id of ids.split(' ')) LOOKS.set(id, look as Look);
 
 const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 const LIFE_TAP = 'VAN_HERO_07bp';

@@ -70,6 +70,8 @@ button.pick:hover { transform: translateY(-6px); }
 .pool-pick:hover:not(:disabled) { border-color: var(--gold); }
 .pool-pick:disabled { opacity: 0.5; cursor: default; }
 .pool-pick strong { font-size: 20px; } .pool-pick span { color: var(--muted); }
+.pool-pick.last { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.pool-pick em { font-size: 13px; font-style: normal; color: var(--gold); }
 
 .deck { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; height: min(1080px, 100dvh - 56px); width: 100%; }
 .deck h2 { display: flex; align-items: baseline; font-size: 16px; line-height: 1.3; } .deck h2 .count { margin-left: auto; color: var(--muted); font-weight: normal; }

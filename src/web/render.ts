@@ -1,5 +1,5 @@
 import { MAX_LOSSES, MAX_WINS, type RunState } from '../draft/run';
-import { POOLS } from '../draft/cardPool';
+import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { canUsePower, cardDef, effectiveCost, heroAttackValue, legalActions } from '../engine/game';
 import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
@@ -99,13 +99,15 @@ export function portrait(cls: CardClass, heroPowerId?: string): string {
 function startScreen(): string {
   const fan = ['VAN_EX1_561', 'VAN_EX1_298', 'VAN_EX1_572'].map((id) => `<div>${cardFace(id)}</div>`).join('');
   return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><h1>Classic Arena</h1>
-    <p>Draft 30 cards from the June 2014 card pool, then fight until you reach 12 wins or 3 losses.</p>
+    <p>Choose a card pool, draft 30 cards from it, then fight until you reach 12 wins or 3 losses.</p>
     ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'help')}</main>`;
 }
 
-function poolScreen(tip: string): string {
+// The pool chosen last comes first and is marked, so the usual choice is one click in the same place.
+function poolScreen(tip: string, last: PoolId = DEFAULT_POOL): string {
+  const pools = [...POOLS].sort((a, b) => Number(b.id === last) - Number(a.id === last));
   return `<main class="screen"><h1>Choose your card pool</h1>${tip}<div class="offer pools">
-    ${POOLS.map((p) => `<button class="pool-pick" data-act="pool" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${esc(p.about)}</span></button>`).join('')}
+    ${pools.map((p) => `<button class="pool-pick ${p.id === last ? 'last' : ''}" data-act="pool" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${esc(p.about)}</span>${p.id === last ? '<em>Your last choice</em>' : ''}</button>`).join('')}
     </div></main>`;
 }
 
@@ -361,7 +363,7 @@ const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 
 function screen(v: View): string {
   if (v.game) return matchScreen(v);
-  if (!v.run) return v.choosingPool ? poolScreen(tip(v)) : startScreen();
+  if (!v.run) return v.choosingPool ? poolScreen(tip(v), v.settings.pool) : startScreen();
   if (v.run.phase === 'CLASS') return classScreen(v.run, tip(v));
   if (v.run.phase === 'DRAFT') return draftScreen(v.run, tip(v));
   return runScreen(v.run, tip(v));

@@ -111,6 +111,8 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         if (dealsDamage(cardId)) { acting = { who, cardId, from: `m:${iid}` }; fighting = []; }
         break;
       }
+      // So is a weapon's, after it breaks.
+      case 'weaponDestroyed': if (dealsDamage(cardId)) { acting = { who, cardId, from: `w:${who}` }; fighting = []; } break;
       case 'return': beats.push({ kind: 'leave', iid }); break;
       case 'steal': case 'transform': beats.push({ kind: e.type, iid }); break;
       case 'minionSummoned':
