@@ -4,6 +4,12 @@ import type { PoolId } from '../engine/types';
 export const SPEEDS = { normal: 1.6, fast: 1, 'very fast': 0.5 } as const;
 export type Speed = keyof typeof SPEEDS;
 
+// Browser tests set this hidden number to run animations faster. Players never see or change it.
+const TEST_PACE = ((n) => (n > 0 && n < 1 ? n : 1))(Number(globalThis.localStorage?.getItem('classic-arena:test-pace')));
+
+// How long animations take at a speed: 1 is the default, lower is quicker.
+export const paceOf = (speed: Speed): number => SPEEDS[speed] * TEST_PACE;
+
 export const VOLUMES: readonly number[] = [0, 25, 50, 75, 100];
 
 export const TIPS = ['class', 'draft', 'record', 'match'] as const;

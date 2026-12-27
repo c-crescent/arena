@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
   fullyParallel: true,
-  workers: process.env.CI ? 4 : 8,
+  workers: 8,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { browserName: 'chromium', baseURL: 'http://127.0.0.1:5392' },
