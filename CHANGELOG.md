@@ -12,6 +12,8 @@ Notable changes to Classic Arena, newest first. The format follows
   Updates download in the background and wait until no match is under way. Computers see no change.
 
 ### Fixed
+- Concede and Abandon run ask for confirmation in the game itself, so they work in the Android app, which ignored the
+  browser's pop-up.
 - A Warlock opponent Life Taps before anything else in its turn, or not at all, so it plays with the card it drew.
 
 ## [0.5.0] - 2026-12-27

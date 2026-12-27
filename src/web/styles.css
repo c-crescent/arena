@@ -216,6 +216,8 @@ button.pick:hover { transform: translateY(-6px); }
 .popup label { display: grid; gap: 3px; } .popup label span { font-size: 13px; line-height: 1.2; color: var(--muted); } .popup select, .popup > * > .btn { min-height: 42px; padding: 6px 12px; font: inherit; }
 .popup select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); cursor: pointer; } .popup select:hover { border-color: var(--gold); }
 .danger { border-color: #a5452f; color: #ffab97; }
+.ask .menu-panel { width: min(100%, 360px); padding: 18px 20px; box-shadow: 0 10px 34px #000c; } .ask h2 { font-size: 20px; } .ask p { margin: 6px 0 16px; color: var(--muted); }
+.ask-buttons { display: flex; justify-content: flex-end; gap: 10px; } .ask-buttons .btn { min-height: 42px; padding: 6px 16px; }
 .menu-panel header { position: sticky; top: 0; z-index: 1; padding: 16px 0 10px; background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 12px; } .menu-panel h1 { font-size: 24px; }
 .menu-panel section { margin: 16px 0; } .menu-panel ul { list-style: disc; padding-left: 20px; } .menu-panel li { margin-top: 4px; } .menu-panel .note { color: var(--muted); }
 

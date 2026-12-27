@@ -7,7 +7,7 @@ import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
-import { helpHtml, menuHtml, tipHtml } from './help';
+import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
@@ -26,7 +26,7 @@ export interface View {
   busy: boolean;
   next: GameState | null; // the match once everything that is still playing out is over
   waiting: number[]; // cards already played whose turn to move has not come
-  menu: '' | 'settings' | 'help';
+  menu: '' | 'settings' | 'help' | 'concede' | 'abandon';
   settings: Settings;
 }
 
@@ -381,6 +381,6 @@ function tip(v: View): string {
 }
 
 export function render(v: View): string {
-  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED') : ''}
+  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED') : ''}
     <button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`;
 }
