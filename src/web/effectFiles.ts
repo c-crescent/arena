@@ -28,6 +28,7 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
   defeat: ['Defeat jingle'],
   shatter: ['Hero portrait explode 1'],
   button: ['Tiny button press 1'],
+  end: ['FX EndTurn Down'], // also confirms the mulligan, as in Hearthstone
 };
 
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.

@@ -1190,7 +1190,8 @@ function click(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (['new-run', 'pool', 'fight', 'abandon', 'mulligan', 'concede', 'finish'].includes(name)) sound('button');
+  else if (['new-run', 'pool', 'fight', 'abandon', 'concede', 'finish'].includes(name)) sound('button');
+  else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);
   if (['new-run', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
   if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true });
