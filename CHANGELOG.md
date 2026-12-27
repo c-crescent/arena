@@ -6,6 +6,14 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- A third card pool, Classic to Goblins vs Gnomes, with the 123 cards of December 2014 at their launch stats and
+  wording, Mechs and Spare Parts. Your opponent drafts from it too.
+- A card that grows while in your hand shows what it has gained.
+
+### Changed
+- The pool screen lays the pools side by side on a sideways phone.
+
 ## [0.5.1] - 2026-12-27
 
 ### Added

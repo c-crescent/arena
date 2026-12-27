@@ -2,9 +2,9 @@ import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
 import { destroyWeapon, emit, processDeaths } from './events';
-import { hasMechanic, hasWindfury } from './keywords';
+import { attacksAllowed, hasMechanic } from './keywords';
 import { beforeAttack } from './secrets';
-import { findMinion, other, sameTarget, weaponAttack } from './state';
+import { allMinions, findMinion, neighbours, other, sameTarget, weaponAttack } from './state';
 import { nextRandom, pick } from './rng';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
@@ -12,7 +12,7 @@ import * as P from './effects/primitives';
 export function canMinionAttack(state: GameState, m: Minion): boolean {
   if (m.owner !== state.active || state.phase !== 'PLAY') return false;
   if (m.attack <= 0 || m.frozen || m.cannotAttack || m.pendingDestroy) return false;
-  if (m.attacksThisTurn >= (hasWindfury(m) ? 2 : 1)) return false;
+  if (m.attacksThisTurn >= attacksAllowed(m, cardDef(m.cardId))) return false;
   if (m.summonedTurn === state.turn && !m.charge && m.borrowedFrom < 0 && !hasChargeAura(state, m)) return false;
   return true;
 }
@@ -75,7 +75,10 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
   if (longbow) pl.heroImmune = true;
 
   const defValue = defMinion?.attack ?? 0;
+  // Foe Reaper 4000 hits the defender's neighbours too.
+  const beside = attacker && defMinion && !attacker.silenced && attacker.cardId === 'GVG_113' ? neighbours(state, defMinion) : [];
   if (attacker && defMinion) {
+    for (const m of beside) P.damageMinion(state, m, atkValue, { player: p, iid: attacker.iid });
     P.damageMinion(state, defMinion, atkValue, { player: p, iid: attacker.iid });
     P.damageMinion(state, attacker, defValue, { player: defMinion.owner, iid: defMinion.iid });
   } else if (attacker) {
@@ -103,9 +106,11 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
 
 // A card with the MISFIRE mechanic (a minion, or the attacking hero's weapon) has a 50% chance to attack another
 // enemy character instead, chosen at random among the rest, ignoring Taunt. Stealthed and dying minions are left out.
+// Mogor the Ogre gives every minion that chance. It does not stack.
 export function misfire(state: GameState, p: PlayerId, attacker: Minion | null, target: Target): Target {
   const id = attacker ? (attacker.silenced ? null : attacker.cardId) : state.players[p].weapon?.cardId;
-  if (!id || !hasMechanic(cardDef(id), 'MISFIRE')) return target;
+  const mogor = attacker !== null && allMinions(state).some((m) => m.cardId === 'GVG_112' && !m.silenced);
+  if (!mogor && (!id || !hasMechanic(cardDef(id), 'MISFIRE'))) return target;
   const foe = other(p);
   const others: Target[] = state.players[foe].board
     .filter((m) => !m.stealth && !m.pendingDestroy)

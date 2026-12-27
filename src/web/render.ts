@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt } from './art';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt, OUTDATED } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -41,7 +41,8 @@ const waiting = (v: View) => v.busy && v.game?.active === FOE;
 const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 
-export function cardFace(id: string, cost?: number): string {
+// `grown` is what a card gained while in hand.
+export function cardFace(id: string, cost?: number, grown?: { handAttack?: number; handHealth?: number }): string {
   const def = hasDef(id) ? cardDef(id) : null;
   const url = cardUrl(id);
   const printed = def?.cost ?? 2;
@@ -49,9 +50,10 @@ export function cardFace(id: string, cost?: number): string {
   const last = def?.type === 'WEAPON' ? def.durability : def?.health;
   const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
   const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
-  return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
+  const old = OUTDATED.has(id);
+  return `<span class="face art ${old ? '' : artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${artImg(url)}${changed}</span>`;
+    ${old ? '' : artImg(url)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
 }
 
 export function cardBack(style = ''): string {
@@ -295,7 +297,7 @@ function handRow(v: View, legal: Action[], step: Step | null): string {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
     return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''} ${v.waiting.includes(h.iid) ? 'queued' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
-      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h))}</button>`;
+      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h), h)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -307,7 +309,7 @@ function reader(v: View, step: Step | null): string {
   const def = cardDef(h.cardId);
   const cost = effectiveCost(v.game!, ME, h);
   const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
-  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost)}
+  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost, h)}
     <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 

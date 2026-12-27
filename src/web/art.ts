@@ -9,6 +9,9 @@ const failed = new Set<string>();
 // Our id for The Coin is Avatar of the Coin on the wiki; the Shadowform powers and the frog have made-up ids.
 const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2' };
 
+// Cards reworked since December 2014. The wiki's picture shows the new numbers or rules, so their own text face is drawn.
+export const OUTDATED = new Set('004 006 007 009 011 015 018 024 035 036 043 046 050 053 054 056 056t 059 072 073 109 114 123'.split(' ').map((n) => `GVG_${n}`));
+
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';
 
 export function cardUrl(id: string): string {

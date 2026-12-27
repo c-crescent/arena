@@ -30,10 +30,12 @@ export const AURAS: Record<string, AuraFn> = {
   VAN_EX1_508: (s, src, add) => {
     for (const p of s.players) for (const m of p.board) if (m !== src && isRace(m, 'MURLOC')) add(m, 1, 0);
   },
+  GVG_021: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'DEMON') && add(m, 2, 2)),
+  GVG_122: (s, src) => adjacent(s, src).forEach((m) => { m.auraElusive = true; }),
 };
 
 export function refreshAuras(state: GameState): void {
-  for (const p of state.players) for (const m of p.board) { m.auraAttack = 0; m.auraHealth = 0; }
+  for (const p of state.players) for (const m of p.board) { m.auraAttack = 0; m.auraHealth = 0; if (m.auraElusive) m.auraElusive = false; }
   const add: AddFn = (m, atk, hp) => { m.auraAttack += atk; m.auraHealth += hp; };
   for (const p of state.players) {
     for (const m of p.board) {
@@ -67,8 +69,11 @@ export function costAuraDelta(state: GameState, player: PlayerId, cardId: string
     if (cardId === 'VAN_EX1_620') delta -= me.maxHp - me.hp;
     if (cardId === 'VAN_EX1_105') delta -= me.hand.length - 1;
     if (cardId === 'VAN_EX1_586') delta -= me.board.length + foe.board.length;
+    if (cardId === 'GVG_121') delta -= foe.hand.length;
+    if (def.race === 'MECHANICAL') delta -= count(me, 'GVG_006');
   } else if (def.type === 'SPELL') {
     delta -= count(me, 'VAN_EX1_608');
+    if (cardId === 'GVG_052' && me.board.some((m) => m.damage > 0)) delta -= 4;
   }
   return delta;
 }

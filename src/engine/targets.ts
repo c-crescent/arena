@@ -142,6 +142,31 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
 
   FP1_025: S('anyMinion'),
 
+  GVG_010: S('anyMinion'),
+  GVG_011: S('anyMinion'),
+  GVG_012: S('anyCharacter'),
+  GVG_014: S('anyMinion'),
+  GVG_015: S('anyCharacter'),
+  GVG_019: S('anyMinion'),
+  GVG_030: { domain: 'anyMinion', choices: { 0: null, 1: null } },
+  GVG_031: S('enemyMinion'),
+  GVG_038: S('anyCharacter'),
+  GVG_041: { domain: 'anyMinion', choices: { 0: null, 1: S('anyMinion') } },
+  GVG_045: S('anyMinion'),
+  GVG_052: S('anyMinion'),
+  GVG_055: S('friendlyMinion', race('MECHANICAL')),
+  GVG_073: S('anyMinion'),
+  GVG_083: S('friendlyMinion', race('MECHANICAL')),
+  GVG_108: S('friendlyMinion'),
+  GVG_120: S('anyMinion', race('BEAST')),
+  PART_001: S('anyMinion'),
+  PART_002: S('friendlyMinion'),
+  PART_003: S('anyMinion'),
+  PART_004: S('friendlyMinion'),
+  PART_005: S('anyMinion'),
+  PART_006: S('anyMinion'),
+  PART_007: S('anyMinion'),
+
   EX1_014t: S('anyMinion'),
   VAN_DREAM_04: S('anyMinion'),
   VAN_DREAM_05: S('anyMinion'),
@@ -167,10 +192,18 @@ export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) =
   VAN_EX1_334: hasRoom,
   VAN_EX1_617: (s, p) => s.players[other(p)].board.length >= 1,
   VAN_DS1_184: (s, p) => s.players[p].deck.length >= 1,
+  GVG_001: (s, p) => s.players[other(p)].board.length >= 1,
+  GVG_005: (s, p) => s.players[p].board.length >= 1,
+  GVG_022: (s, p) => s.players[p].weapon !== null,
+  GVG_026: (s, p) => s.players[p].board.length >= 1,
+  GVG_029: hasRoom,
+  GVG_047: (s, p) => s.players[other(p)].board.length >= 1,
+  GVG_050: (s) => s.players[0].board.length + s.players[1].board.length >= 1,
+  GVG_061: hasRoom,
 };
 
 export function isElusive(m: Minion): boolean {
-  return !m.silenced && (cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE');
+  return m.auraElusive === true || (!m.silenced && (cardDef(m.cardId).mechanics ?? []).includes('ELUSIVE'));
 }
 
 export function specForChoice(cardId: string, choice?: number): TargetSpec | null {

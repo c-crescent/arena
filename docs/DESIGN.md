@@ -24,7 +24,7 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   keywords (Rush, Lifesteal, Reborn, etc.). Card stats frozen at `VAN_` values.
 
 This is the Classic pool, and it stays playable as it is. Later expansions join as pools the player can choose:
-Curse of Naxxramas since 0.5, then Goblins vs Gnomes and Blackrock Mountain (see [`ROADMAP.md`](../ROADMAP.md)).
+Curse of Naxxramas since 0.5 and Goblins vs Gnomes since 0.6, then Blackrock Mountain (see [`ROADMAP.md`](../ROADMAP.md)).
 
 ## Principles
 - **One engine:** deterministic, seedable and free of DOM and browser code. The browser and the headless

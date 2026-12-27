@@ -3,7 +3,7 @@ import { destroyWeapon, emit, log, runHeroDamageHooks } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
-  allMinions, createMinion, findMinion, health, other, refreshAll,
+  allMinions, createMinion, findMinion, health, heroImmune, other, refreshAll,
 } from '../state';
 import type { CardDef, GameState, Minion, PlayerId, Target } from '../types';
 
@@ -28,9 +28,9 @@ export function damageMinion(state: GameState, m: Minion, amount: number, src?: 
 export function damageHero(state: GameState, p: PlayerId, amount: number, src?: Source, raw = false): number {
   if (!raw) amount *= state.spellMult;
   const pl = state.players[p];
-  if (amount <= 0 || pl.heroImmune) return 0;
+  if (amount <= 0 || heroImmune(pl)) return 0;
   amount = runHeroDamageHooks(state, p, amount);
-  if (amount <= 0 || pl.heroImmune) return 0;
+  if (amount <= 0 || heroImmune(pl)) return 0;
   const absorbed = Math.min(pl.armor, amount);
   pl.armor -= absorbed;
   const rest = amount - absorbed;
@@ -165,7 +165,7 @@ export function discardRandom(state: GameState, p: PlayerId, n: number): void {
 
 export function gainArmor(state: GameState, p: PlayerId, n: number): void {
   state.players[p].armor += n;
-  log(state, 'armor', { player: p, amount: n });
+  emit(state, { type: 'armor', player: p, amount: n });
 }
 
 export function equipWeapon(state: GameState, p: PlayerId, cardId: string): void {
@@ -246,7 +246,7 @@ export function randomFriendlyMinion(state: GameState, p: PlayerId, filter?: (m:
 export function enemyCharacters(state: GameState, p: PlayerId): Target[] {
   const foe = other(p);
   const ts: Target[] = state.players[foe].board.filter((m) => !m.immune && !m.pendingDestroy).map((m) => ({ kind: 'minion', iid: m.iid }));
-  if (!state.players[foe].heroImmune) ts.push({ kind: 'hero', player: foe });
+  if (!heroImmune(state.players[foe])) ts.push({ kind: 'hero', player: foe });
   return ts;
 }
 
@@ -254,6 +254,11 @@ export function allCharacters(state: GameState): Target[] {
   const ts: Target[] = allMinions(state).map((m) => ({ kind: 'minion', iid: m.iid }));
   ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
   return ts;
+}
+
+export function shuffleIntoDeck(state: GameState, p: PlayerId, cardId: string): void {
+  const pl = state.players[p];
+  pl.deck.splice(randInt(state, pl.deck.length + 1), 0, { iid: state.nextIid++, cardId, costMod: 0 });
 }
 
 // A random collectible card from the match's pool, so a Classic match never makes a card from a later set.

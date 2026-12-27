@@ -17,6 +17,7 @@ export interface PoolInfo {
 export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: POOL_SETS.CLASSIC, ready: true },
   { id: 'NAXX', name: 'Classic + Naxxramas', about: 'Adds the 30 cards of July 2014.', sets: POOL_SETS.NAXX, ready: true },
+  { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds the 123 cards of December 2014, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, ready: true },
 ];
 
 export const DEFAULT_POOL: PoolId = 'CLASSIC';

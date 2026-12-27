@@ -106,8 +106,10 @@ export function playCard(
 }
 
 export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
-  const domain = HERO_POWER_TARGETS[state.players[p].heroPowerId];
-  if (!domain) return null;
+  const { heroPowerId, board } = state.players[p];
+  // Steamwheedle Sniper lets Steady Shot pick a minion or the enemy hero.
+  const sniper = heroPowerId === 'VAN_HERO_05bp' && board.some((m) => m.cardId === 'GVG_087' && !m.silenced);
+  if (!HERO_POWER_TARGETS[heroPowerId] && !sniper) return null;
   const ts: Target[] = [];
   for (const pl of state.players) {
     for (const m of pl.board) {
@@ -116,7 +118,8 @@ export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
       ts.push({ kind: 'minion', iid: m.iid });
     }
   }
-  ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
+  if (sniper) ts.push({ kind: 'hero', player: (1 - p) as PlayerId });
+  else ts.push({ kind: 'hero', player: 0 }, { kind: 'hero', player: 1 });
   return ts;
 }
 

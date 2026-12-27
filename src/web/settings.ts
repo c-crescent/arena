@@ -18,7 +18,7 @@ export type Tip = (typeof TIPS)[number];
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
 // `pool` is the card pool chosen last, which the pool screen offers first next time.
 export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; pool?: PoolId; }
-const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'NAXX'];
+const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'NAXX', 'GVG'];
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
 const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
 
