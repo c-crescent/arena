@@ -44,7 +44,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
-| `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
+| `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card, otherwise a random one. Below zero it is the chance of taking the least valuable one. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and `randomPolicy`, used by tests and `npm run sim`. |
 | `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
@@ -56,8 +56,9 @@ Decisions:
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
-- Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games
-  each, ±1.5 points), skill 1 decks beat skill 0 decks 71%. Measure again after changing how picks are valued.
+- Opponent draft skill runs in a straight line over wins minus losses, from -0.5 at 0-2 to 0.85 at 11-0 (`WORST_SKILL` and
+  `BEST_SKILL` in `run.ts`), about -0.29 at 0-0. Up to 0.9.0 it ran from 0 to 1. Measure again after changing how picks are
+  valued.
 
 ## Decks map
 

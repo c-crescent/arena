@@ -17,6 +17,7 @@ Notable changes to Classic HS, newest first. The format follows
 - A defeated hero's portrait is heard cracking before it explodes.
 
 ### Changed
+- Arena opponents' decks are weaker on average and vary more: slightly worse at 11-0 and a lot worse at 0-2.
 - Pointing at and choosing cards, minions landing, weapons striking and breaking, freezing, Overload,
   burned cards and more now use Hearthstone's own sounds.
 - Damage to your hero sounds like damage to a minion, however large it is.

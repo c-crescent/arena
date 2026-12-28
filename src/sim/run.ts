@@ -45,8 +45,8 @@ function main(): void {
   const policy = { random: randomPolicy, default: defaultPolicy }[policyName];
   const n = Number(count);
   const draftSkill = Number(skill);
-  if (!policy || !Number.isInteger(n) || n < 1 || !(draftSkill >= 0 && draftSkill <= 1)) {
-    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill 0..1] [seedPrefix] [random|default]');
+  if (!policy || !Number.isInteger(n) || n < 1 || !(draftSkill >= -1 && draftSkill <= 1)) {
+    throw new Error('usage: npm run sim -- [runs >= 1] [draftSkill -1..1] [seedPrefix] [random|default]');
   }
   const runs = Array.from({ length: n }, (_, i) => simulateRun(`${prefix}-${i}`, { draftSkill, policies: [policy, policy] }));
   const dist = winDistribution(runs);
