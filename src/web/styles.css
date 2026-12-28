@@ -220,7 +220,7 @@ button.pick:hover { transform: translateY(-6px); }
 .modal.result { overflow: hidden; }
 .result { gap: 14px; } .result h1 { font-size: clamp(40px, 9vh, 64px); } .result.lost h1 { color: #ff9c86; } .result.lost .portrait { filter: grayscale(.8) brightness(.7); } .result { --p: clamp(90px, 20vh, 170px); } .result .btn { margin-top: 8px; }
 .choice { width: 220px; min-height: 130px; padding: 18px; background: var(--panel2); border: 2px solid var(--gold); border-radius: 12px; font-size: 18px; } .choice:hover { background: #42331f; }
-.reveal { --w: clamp(130px, 17vw, 210px); --near: calc(50vw - var(--field) / 2 - 112px - var(--w)); position: absolute; left: max(16px, var(--near)); top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: none; }
+.reveal { --w: clamp(130px, 17vw, 210px); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: none; }
 .reveal em { display: block; position: relative; z-index: 1; margin: 0 auto calc(var(--w) * -.08); width: max-content; max-width: 100%; padding: 3px 10px; border-radius: 8px; background: #000c; color: var(--gold); font-style: normal; font-size: 15px; text-align: center; }
 .match .table { touch-action: none; }
 .hand-card.dragged .face { opacity: .3; }
@@ -229,7 +229,12 @@ button.pick:hover { transform: translateY(-6px); }
 .aim { position: absolute; inset: 0; } .aim .ribbon { fill: url(#aim-fade); stroke: #3d0f06; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #000a); }
 .aim g { fill: none; stroke: #ff3d22; stroke-width: 4; stroke-linecap: round; } .aim .rim { stroke: #3d0f06; stroke-width: 8; }
 .ghost { position: absolute; transform: translate(-50%, -50%); opacity: .8; filter: drop-shadow(0 6px 10px #000); }
-.log-open .reveal { left: max(var(--log) + 4px, var(--near)); }
+.log-open .reveal { left: calc(var(--log) + 4px); }
+@media (min-width: 861px) and (min-height: 501px) {
+  /* The card the opponent plays hangs under Log, which stands at the middle of what the hand leaves free. */
+  .reveal { --w: min(210px, 33vh, 50vw - var(--field) / 2 - 22px); --under: calc(50vw - var(--field) / 2 - 14px - var(--w)); left: var(--under); top: calc(50% - var(--hand) * .765 + 33px); transform: none; }
+  .log-open .reveal { left: max(var(--log) + 4px, var(--under)); }
+}
 .page { position: relative; }
 .menu-button { position: fixed; z-index: 27; bottom: 8px; right: calc(8px + var(--edge)); width: 40px; height: 40px; padding: 7px; border-radius: 50%; color: var(--gold); } .menu-button svg { display: block; width: 100%; height: 100%; }
 .backdrop { position: fixed; inset: 0; z-index: 25; background: #0b080599; } .help { background: #0b0805e0; }
@@ -279,11 +284,16 @@ button.pick:hover { transform: translateY(-6px); }
 .specks { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring { border-radius: 50%; border: 3px solid #ffe9b8; } .orb { border-radius: 50%; background: radial-gradient(circle, #fff, #ffe08a 38%, #ff9a3c88 60%, #0000 72%); }
 .ember { position: absolute; inset: 0 3%; background: #ffb02e; } .ember.char { background: #2a0d05; }
+.jouster { filter: drop-shadow(0 8px 16px #000c); } .jouster.winner { filter: drop-shadow(0 0 5px #fff3c0) drop-shadow(0 0 16px #ffc94a) brightness(1.12); }
 .caption { text-align: center; color: #ffdf9a; font-size: 16px; } .caption span { display: inline-block; padding: 3px 10px; border-radius: 8px; background: #000c; }
 
 /* On a wide screen everything stays within reach of the board, with empty space on both sides. */
 @media (min-width: 1325px) and (min-height: 501px) {
   :root { --edge: calc((100vw - 1324px) / 2); }
+}
+@media (min-width: 861px) and (min-height: 501px) {
+  /* In a match the decks end where End turn does: the board, and beside it a gap, the button and the table's own margin. */
+  :root:has(.match) { --edge: max(0px, (100vw - var(--m) * 7 - 96px - 2 * (14px + 150px + 12px)) / 2); }
 }
 @media (max-width: 860px) {
   :root { --m: min(12.4vw, 13vh); --hand: min(27vw, 17vh); --hero: clamp(56px, 12vh, 104px); } .table { padding-inline: 6px; } .board { gap: 2px; }

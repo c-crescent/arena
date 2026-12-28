@@ -64,6 +64,7 @@ export function enemyPass(): void {
   effect(ENEMY_PASS, { volume: LEVEL.turn });
 }
 
+// For the Joust that works, whoever plays it.
 export function joustWon(): void {
   effect(JOUST_WON, { volume: 0.8 });
 }

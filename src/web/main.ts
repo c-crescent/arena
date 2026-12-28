@@ -18,7 +18,7 @@ import { enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sou
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
-import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
+import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, newBuilding, newShelf, OPPONENT, shelfOf, WHY, type Duel } from './building';
@@ -516,13 +516,10 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'joust': {
       step();
       sound('reveal');
+      const side = (cardId: string | null, who: 0 | 1) => cardId && { face: cardFace(cardId), back: cardBack(), deck: () => pileSpot('deck', who) };
       const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
-      const result = beat.won === (beat.who === ME) ? 'You win the Joust' : 'You lose the Joust';
-      if (mine) await showCard(mine, `Your Joust card. ${result}`, 900);
-      if (beat.won === (beat.who === ME)) joustWon();
-      if (theirs) await showCard(theirs, `Enemy Joust card. ${result}`, 900);
+      await joust(side(theirs, FOE) || null, side(mine, ME) || null, !beat.won ? null : beat.who === ME ? 'me' : 'foe', joustWon);
       await menuClosed();
-      if (v.game === shown) draw();
       return;
     }
     case 'lost': {

@@ -98,7 +98,7 @@ export function actor(html: string, w: number, ratio: number): { el: HTMLElement
   };
 }
 
-const twoSided = (face: string, back: string) => `<div class="turner">${face}<div class="reverse">${back}</div></div>`;
+export const twoSided = (face: string, back: string) => `<div class="turner">${face}<div class="reverse">${back}</div></div>`;
 
 // Carries a card along an arc. With a `back` it starts face down and turns over; `face` alone never turns.
 export async function fly(face: string, back: string | null, from: Spot, to: Place, ms: number, { lift = 0, land = false } = {}): Promise<void> {
