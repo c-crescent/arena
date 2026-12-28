@@ -1182,9 +1182,8 @@ function finish(winner: 0 | 1 | null): void {
   const { duel } = v;
   if (duel) {
     const edit = (d: Deck) => withResult(d, duel.lists[ME], ME, winner);
-    v.building.unsaved = !updateDeck(duel.deckId, edit);
-    if (v.building.unsaved) v.building.decks = v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d));
     refreshDecks();
+    keepDecks(v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d)), updateDeck(duel.deckId, edit));
   }
   Object.assign(v, { run: duel ? v.run : recordResult(v.run!, winner), game: null, duel: null, foeOpen: false, sel: null, peek: null, log: [], reveal: null, busy: false });
   clearTable();
@@ -1246,12 +1245,16 @@ function refreshDecks(): void {
   if (!v.building.unsaved) v.building.decks = loadDecks();
 }
 
-function keepDeck(deck: Deck): void {
+// `saved` says whether the latest change was. After a failure every deck is saved again, so nothing changed meanwhile is lost.
+function keepDecks(decks: Deck[], saved: boolean): void {
   const b = v.building;
-  b.deck = deck;
-  b.decks = [deck, ...b.decks.filter((d) => d.id !== deck.id)];
-  // After a failure every deck is saved again, so nothing changed meanwhile is lost.
-  b.unsaved = !(b.unsaved ? [...b.decks].reverse() : [deck]).map((d) => saveDeck(d)).every(Boolean);
+  b.decks = decks;
+  b.unsaved = !saved || (b.unsaved && ![...decks].reverse().map((d) => saveDeck(d)).every(Boolean));
+}
+
+function keepDeck(deck: Deck): void {
+  v.building.deck = deck;
+  keepDecks([deck, ...v.building.decks.filter((d) => d.id !== deck.id)], saveDeck(deck));
 }
 
 let noticeTimer = 0;
@@ -1329,8 +1332,7 @@ function clickBuilding(name: string, arg: string): boolean {
   } else if (name === 'delete') {
     if (arg !== 'yes') { b.doomed = arg; openMenu('delete'); return true; }
     v.menu = '';
-    b.decks = b.decks.filter((d) => d.id !== b.doomed);
-    b.unsaved = !deleteDeck(b.doomed!);
+    keepDecks(b.decks.filter((d) => d.id !== b.doomed), deleteDeck(b.doomed!));
   } else if (name === 'add') {
     const reason = refusal(b.deck!, arg);
     sound(reason ? 'unselect' : 'select');

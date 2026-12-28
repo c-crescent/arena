@@ -177,7 +177,7 @@ test('a deck is built, named, saved as it changes, copied and deleted', async ({
 });
 
 test('a refused save says so until one works, and nothing is lost', ONE_SIZE, async ({ page }) => {
-  await withDecks(page, HALF);
+  await withDecks(page, HALF, TOTEMS);
   await go(page, 'decks');
   await act(page, 'edit', 'half').click();
   await page.evaluate(() => {
@@ -189,12 +189,13 @@ test('a refused save says so until one works, and nothing is lost', ONE_SIZE, as
   await expect(page.locator('.unsaved')).toBeVisible();
   await act(page, 'done').click();
   await expect(page.locator('.unsaved')).toBeVisible();
-  await expect(page.locator('.shelf-decks li')).toContainText('3/30 cards');
-  await act(page, 'edit', 'half').click();
+  await expect(page.locator('.shelf-decks li').first()).toContainText('3/30 cards');
+  // Any later change that is saved takes the earlier one with it.
   await page.evaluate(() => (window as unknown as { mend: () => void }).mend());
-  await act(page, 'add').first().click();
+  await act(page, 'delete', 'totems').click();
+  await act(page, 'delete', 'yes').click();
   await expect(page.locator('.unsaved')).toHaveCount(0);
-  expect((await saved(page))[0].cards).toHaveLength(4);
+  expect((await saved(page)).map((d: { cards: string[] }) => d.cards.length)).toEqual([3]);
 });
 
 test('Constructed sends you to build a deck first', async ({ page }) => {
