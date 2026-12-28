@@ -470,6 +470,7 @@ describe('The Grand Tournament', () => {
 
   it('plays its Shaman cards', () => {
     expect(play(ready('SHAMAN'), 'AT_053').players[0]).toMatchObject({ overloadPending: 2 });
+    expect(play(ready('SHAMAN'), 'AT_052').players[0]).toMatchObject({ overloadPending: 1, board: [{ attack: 3, maxHealth: 4 }] });
     const s = ready('SHAMAN');
     putMinion(s, 1, 'VAN_EX1_563');
     expect([8, 7]).toContain(health(play(s, 'AT_051').players[1].board[0])); // Malygos, at 12

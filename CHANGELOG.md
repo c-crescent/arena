@@ -6,6 +6,8 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### Added
 - A main menu, with Arena and Settings on it, and Constructed, Deck Building and Collection marked as coming soon.
   A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
@@ -18,7 +20,7 @@ Notable changes to Classic HS, newest first. The format follows
 ### Changed
 - The game is now called Classic HS.
 - Arena has three formats: Classic, Classic to Goblins vs Gnomes (with Naxxramas), and Classic to The Grand
-  Tournament (with everything between). A run saved in one of the old formats carries on in the next one up.
+  Tournament (with everything between). A run or match saved in one of the old formats carries on in the next one up.
 
 ### Fixed
 - Shieldmaiden, Shadowboxer, Mini-Mage and Burrowing Mine show their original pictures.

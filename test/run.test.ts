@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { chooseClass, HUMAN, newRun, nextMatch, opponentSkill, pickCard, recordResult, upgradeRun, type RunState } from '../src/draft/run';
+import { chooseClass, HUMAN, newRun, nextMatch, opponentSkill, pickCard, recordResult, upgradeMatch, upgradeRun, type RunState } from '../src/draft/run';
 import { simulateRun, winDistribution } from '../src/sim/run';
 import { PLAYABLE_CLASSES } from '../src/engine/data';
 import { cardDef } from '../src/engine/data';
+import { newGame } from '../src/engine/game';
+import type { PoolId } from '../src/draft/cardPool';
 
 function drafted(seed = 'run'): RunState {
   let run = newRun(seed);
@@ -107,5 +109,15 @@ describe('card pools', () => {
     const { pool: _, ...old } = newRun('old');
     expect(upgradeRun(old as RunState)!.pool).toBe('CLASSIC');
     expect(upgradeRun(null)).toBeNull();
+  });
+
+  it('moves a run and a match saved in a retired format to the next one up', () => {
+    for (const [old, now] of [['NAXX', 'GVG'], ['BRM', 'TGT'], ['GVG', 'GVG']] as [PoolId, PoolId][]) {
+      const run = { ...newRun('old'), pool: old };
+      expect(upgradeRun(run)!.pool).toBe(now);
+      const match = newGame({ seed: 'old', classes: ['MAGE', 'MAGE'], decks: [Array(30).fill('VAN_CS2_182'), Array(30).fill('VAN_CS2_182')], pool: old });
+      expect(upgradeMatch(match)).toEqual({ ...match, pool: now });
+    }
+    expect(upgradeMatch(null)).toBeNull();
   });
 });
