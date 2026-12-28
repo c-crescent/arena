@@ -1,6 +1,7 @@
 name: Test
 # Runs every test on each pull request. main only accepts pull requests whose `test` check passed against the
-# latest main (branch protection), so the deploy in pages.yml only builds and publishes.
+# latest main (branch protection), so the deploy in pages.yml only builds and publishes. The browser tests are split
+# across machines; `test` passes only when every part has.
 on:
   pull_request:
   workflow_dispatch:
@@ -10,7 +11,7 @@ concurrency:
   group: test-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,5 +22,25 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui
+      - run: npm run test:ui -- --shard=${{ matrix.shard }}/3
+  test:
+    needs: [unit, browser]
+    # A skipped job would count as passed, so this one always runs and fails unless both succeeded.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.unit.result }}" = success && test "${{ needs.browser.result }}" = success

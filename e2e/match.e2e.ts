@@ -20,6 +20,9 @@ const errors: string[] = [];
 
 // Tests that time or race the animations run them at real speed. The rest run them four times faster.
 const REAL_SPEED = { tag: '@real-speed' };
+// What these check does not depend on the screen's size or on touch, so they run on the desktop only.
+const ONE_SIZE = { tag: '@one-size' };
+const REAL_SPEED_ONE_SIZE = { tag: [REAL_SPEED.tag, ONE_SIZE.tag] };
 
 // A fixed run id makes every draft and match the same. Card art is blocked so tests never wait on the wiki.
 test.beforeEach(async ({ page }, { tags }) => {
@@ -491,7 +494,7 @@ test('the opponent\'s spell is shown, aimed and logged', REAL_SPEED, async ({ pa
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
-test('a triggered secret is shown and explains the stopped attack', async ({ page }) => {
+test('a triggered secret is shown and explains the stopped attack', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 1, 0, { foe: { board: [], secrets: ['VAN_EX1_611'] } });
   await page.locator('.board.mine button.minion').click();
@@ -597,7 +600,7 @@ test('a minion played during an animation keeps its place on the board', async (
   await expect(page.locator(foeHp)).toHaveText('26');
 });
 
-test('a target that is already as good as dead cannot be chosen', async ({ page }) => {
+test('a target that is already as good as dead cannot be chosen', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [FIREBALL, FIREBALL], 1, 10);
   const enemy = await center(page, '.board.foe button.minion');
@@ -623,7 +626,7 @@ test('a battlecry minion can be dropped and aimed during an attack', async ({ pa
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
-test('plays that are still waiting survive a reload', async ({ page }) => {
+test('plays that are still waiting survive a reload', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI, FIREBALL], 0, 10, { foe: { secrets: [], hp: 30, armor: 0 } });
   const foe = await center(page, '.hero-row.foe .hero');
@@ -657,7 +660,7 @@ test('conceding and abandoning ask in the game, never with a browser dialog', as
   await expect(page.locator('[data-act="new-run"]')).toBeVisible();
 });
 
-test('conceding drops the plays that are still waiting', async ({ page }) => {
+test('conceding drops the plays that are still waiting', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI, YETI], 1, 10);
   const board = await center(page, '.field');
@@ -775,7 +778,7 @@ test('settings open from the bottom right everywhere, fit the screen and close',
   await check();
 });
 
-test('the opponent waits while help is open', async ({ page }) => {
+test('the opponent waits while help is open', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   await page.locator('.end-turn').click();
@@ -788,7 +791,7 @@ test('the opponent waits while help is open', async ({ page }) => {
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
-test('opponent speed is remembered and changes the pace', REAL_SPEED, async ({ page }) => {
+test('opponent speed is remembered and changes the pace', REAL_SPEED_ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   const time = async (speed: string) => {
     await setUp(page, [YETI], 0, 10, LETHAL);
@@ -861,7 +864,7 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await check('choice');
 });
 
-test('losing for the third time shows the new record and then the congratulations', async ({ page }) => {
+test('losing for the third time shows the new record and then the congratulations', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
   await page.evaluate((key) => {
@@ -986,7 +989,7 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
   expect(await place()).toEqual(before); // the hero and the curve have not moved
 });
 
-test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', REAL_SPEED, async ({ page }) => {
+test('reloading while a picked card is on its way keeps the pick, and the last one leads to the run', REAL_SPEED_ONE_SIZE, async ({ page }) => {
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('new-run');
@@ -1091,7 +1094,7 @@ test('a win plays out, and a tap does not skip it', REAL_SPEED, async ({ page })
   await expect(page.locator('[data-act="fight"]')).toBeVisible();
 });
 
-test('Deadly Poison coats the weapon and raises its attack', async ({ page }) => {
+test('Deadly Poison coats the weapon and raises its attack', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, ['VAN_CS2_074'], 0, 5, { me: { weapon: { cardId: 'VAN_CS2_082', attack: 1, durability: 2 } } });
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
@@ -1100,7 +1103,7 @@ test('Deadly Poison coats the weapon and raises its attack', async ({ page }) =>
   await expect(page.locator('#fx > *')).toHaveCount(0);
 });
 
-test('with reduced motion a match still starts, turns and ends', async ({ page }) => {
+test('with reduced motion a match still starts, turns and ends', ONE_SIZE, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await newMatch(page);
   await expect(page.locator('.opening')).toHaveCount(0, { timeout: 8000 });
@@ -1191,7 +1194,7 @@ test('tapping the table does not hurry the opponent', REAL_SPEED, async ({ page 
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
-test('reduced motion plays the same match without anything flying', async ({ page }) => {
+test('reduced motion plays the same match without anything flying', ONE_SIZE, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await quickMatch(page);
   await setUp(page, [YETI, INTELLECT], 1);
@@ -1223,7 +1226,7 @@ async function countShakes(page: Page): Promise<void> {
 }
 const shakes = (page: Page) => page.evaluate(() => (window as unknown as { shakes: number }).shakes);
 
-test('a costly minion lands harder than a cheap one', async ({ page }) => {
+test('a costly minion lands harder than a cheap one', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   const shaken = async (cardId: string) => {
     await setUp(page, [cardId], 1);
@@ -1239,7 +1242,7 @@ test('a costly minion lands harder than a cheap one', async ({ page }) => {
   expect(await shaken('VAN_CS2_186')).toBe(1);
 });
 
-test('your own animation speed starts at normal, is remembered and changes only your actions', REAL_SPEED, async ({ page }) => {
+test('your own animation speed starts at normal, is remembered and changes only your actions', REAL_SPEED_ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   const chosen = page.getByLabel('Your animation speed');
   await page.locator('.menu-button').click();
@@ -1269,7 +1272,7 @@ test('your own animation speed starts at normal, is remembered and changes only 
   await expect(chosen).toHaveValue('very fast');
 });
 
-test('an attack shakes the board only when it hits hard, and the dead break apart', async ({ page }) => {
+test('an attack shakes the board only when it hits hard, and the dead break apart', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   for (const [attack, left, shaken] of [[2, 3, 0], [7, 0, 1]]) {
     await setUp(page, [], 1, 10, { attack });
@@ -1348,7 +1351,7 @@ async function listen(page: Page): Promise<() => Promise<string[]>> {
   return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
 }
 
-test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', async ({ page }) => {
+test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', ONE_SIZE, async ({ page }) => {
   const heard = await listen(page);
   await quickMatch(page);
   await setUp(page, [YETI], 1, 10, { attack: 2 });
@@ -1379,7 +1382,7 @@ test('a poisonous kill sounds like a dropped flask, and no sound plays at 0', as
   expect(await page.evaluate(() => JSON.parse(localStorage['classic-arena:settings']).volume)).toBe(100);
 });
 
-test('minions are heard from the wiki when played, attacking and dying', async ({ page }) => {
+test('minions are heard from the wiki when played, attacking and dying', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
@@ -1395,7 +1398,7 @@ test('minions are heard from the wiki when played, attacking and dying', async (
   await expect.poll(spoken).toContain('CS2_182_ChillwindYeti_EnterPlay1.wav');
 });
 
-test('summoned tokens are heard, once for a pair of the same', async ({ page }) => {
+test('summoned tokens are heard, once for a pair of the same', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
@@ -1410,7 +1413,7 @@ test('summoned tokens are heard, once for a pair of the same', async ({ page }) 
   expect(spoken.filter((file) => file.startsWith('CS2_'))).toEqual(['CS2_mirror_EnterPlay.wav']);
 });
 
-test('a legendary arrives with its music as well as its quote', async ({ page }) => {
+test('a legendary arrives with its music as well as its quote', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
@@ -1423,7 +1426,7 @@ test('a legendary arrives with its music as well as its quote', async ({ page })
     .toEqual(expect.arrayContaining(['VO_EX1_116_Play_01.wav', 'Pegasus_Stinger_Leeroy_Jenkins.wav']));
 });
 
-test('a spell has its own sounds from the wiki, as it is cast and as it lands', async ({ page }) => {
+test('a spell has its own sounds from the wiki, as it is cast and as it lands', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
@@ -1436,7 +1439,7 @@ test('a spell has its own sounds from the wiki, as it is cast and as it lands', 
     .toEqual(expect.arrayContaining(['FX_FireballEvent01_BirthStart_01.wav', 'FX_FireballEvent04_SpellImpact_01.wav']));
 });
 
-test('End turn clicks and flips over, and the opponent handing back has its own sound', async ({ page }) => {
+test('End turn clicks and flips over, and the opponent handing back has its own sound', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
@@ -1449,7 +1452,7 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
     .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
 });
 
-test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', async ({ page }) => {
+test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
   await page.locator('[data-act="pool"][data-arg="NAXX"]').click();

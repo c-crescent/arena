@@ -3,7 +3,7 @@
 Read [`DESIGN.md`](DESIGN.md) first: it says what the game must be. This file covers how the code is laid
 out, the decisions behind it, and the gotchas. [`ROADMAP.md`](../ROADMAP.md) has what comes next.
 
-Work happens in pull requests to `main`. Each pull request runs all tests on GitHub (`.github/workflows/test.yml`),
+Work happens in pull requests to `main`. Each pull request runs all tests on GitHub (`.github/workflows/test.yml`, the browser tests split across three machines),
 and branch protection lets it merge only once that `test` check has passed against the latest `main`: a pull request
 that falls behind must merge `main` in and pass again. Nobody can push to `main` directly, admins included. Every merge
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
@@ -179,7 +179,7 @@ Decisions:
 ```
 npx tsc --noEmit        # strict, noUnusedLocals/Parameters
 npm test                # vitest: rules, cards, AI, draft, and whole random games
-npm run test:ui         # Playwright, 3 screen sizes; first run: npx playwright install chromium
+npm run test:ui         # Playwright, 3 screen sizes (@one-size tests: desktop only); first run: npx playwright install chromium
 ```
 
 For deeper stress, write a scratchpad script importing `playRandomGame`-style logic from
