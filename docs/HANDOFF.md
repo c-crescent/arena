@@ -269,19 +269,20 @@ Compare a change only against the bot on `main`, never against earlier versions.
 Measured on 28 December 2026: 360 games, 10 per matchup, with the bot as of `f369989` playing both sides and lists open.
 Each deck went first in half of its games. The columns under deck names are wins out of 10 for the deck on the left.
 
-| | Overall | Paladin | Zoolock | Hunter | Shaman | Priest | Mage | Warrior | Rogue | Druid |
+| | Overall | Paladin | Priest | Zoolock | Shaman | Druid | Hunter | Warrior | Mage | Rogue |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Secrets Paladin | 65% | · | 9 | 8 | 5 | 4 | 8 | 8 | 4 | 6 |
-| Zoolock | 54% | 1 | · | 8 | 8 | 6 | 5 | 5 | 4 | 6 |
-| Midrange Hunter | 53% | 2 | 2 | · | 2 | 6 | 8 | 8 | 6 | 8 |
-| Totem Shaman | 51% | 5 | 2 | 8 | · | 4 | 8 | 2 | 5 | 7 |
-| Dragon Priest | 51% | 6 | 4 | 4 | 6 | · | 3 | 5 | 8 | 5 |
-| Tempo Mage | 48% | 2 | 5 | 2 | 2 | 7 | · | 6 | 7 | 7 |
-| Dragon Warrior | 48% | 2 | 5 | 2 | 8 | 5 | 4 | · | 7 | 5 |
-| Midrange Rogue | 44% | 6 | 6 | 4 | 5 | 2 | 3 | 3 | · | 6 |
-| Fast Druid | 38% | 4 | 4 | 2 | 3 | 5 | 3 | 5 | 4 | · |
+| Secrets Paladin | 63% | · | 4 | 9 | 5 | 4 | 8 | 8 | 8 | 4 |
+| Dragon Priest | 54% | 6 | · | 4 | 6 | 7 | 4 | 5 | 3 | 8 |
+| Zoolock | 53% | 1 | 6 | · | 8 | 5 | 8 | 5 | 5 | 4 |
+| Totem Shaman | 50% | 5 | 4 | 2 | · | 6 | 8 | 2 | 8 | 5 |
+| Dragon Druid | 48% | 6 | 3 | 5 | 4 | · | 6 | 5 | 4 | 5 |
+| Midrange Hunter | 48% | 2 | 6 | 2 | 2 | 4 | · | 8 | 8 | 6 |
+| Dragon Warrior | 48% | 2 | 5 | 5 | 8 | 5 | 2 | · | 4 | 7 |
+| Tempo Mage | 46% | 2 | 7 | 5 | 2 | 6 | 2 | 6 | · | 7 |
+| Midrange Rogue | 43% | 6 | 2 | 6 | 5 | 5 | 4 | 3 | 3 | · |
 
 - Overall is 80 games per deck, up to ±11 points. A single matchup is only a rough hint.
 - The player going first won 185 games and the other 175, so no clear edge.
 - Midrange Rogue was the best of nine Rogue lists tried, partly on these games, so its rate may flatter it.
+- Dragon Druid also played 20 more games per matchup and won 112 of all 240 (47%).
 - The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
