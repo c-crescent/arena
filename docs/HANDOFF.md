@@ -266,23 +266,21 @@ Compare a change only against the bot on `main`, never against earlier versions.
 
 ### How the AI decks fare
 
-Measured on 28 December 2026: 360 games, 10 per matchup, with the bot as of `f369989` playing both sides and lists open.
-Each deck went first in half of its games. The columns under deck names are wins out of 10 for the deck on the left.
+Measured on 28 December 2026: 3,600 games, 100 per matchup, with the bot as of `bca390a` playing both sides and lists open.
+Each deck went first in half of its games. The columns under deck names are wins out of 100 for the deck on the left.
 
-| | Overall | Paladin | Priest | Zoolock | Shaman | Druid | Hunter | Warrior | Mage | Rogue |
+| | Overall | Priest | Paladin | Zoolock | Mage | Druid | Shaman | Hunter | Warrior | Rogue |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Secrets Paladin | 63% | · | 4 | 9 | 5 | 4 | 8 | 8 | 8 | 4 |
-| Dragon Priest | 54% | 6 | · | 4 | 6 | 7 | 4 | 5 | 3 | 8 |
-| Zoolock | 53% | 1 | 6 | · | 8 | 5 | 8 | 5 | 5 | 4 |
-| Totem Shaman | 50% | 5 | 4 | 2 | · | 6 | 8 | 2 | 8 | 5 |
-| Dragon Druid | 48% | 6 | 3 | 5 | 4 | · | 6 | 5 | 4 | 5 |
-| Midrange Hunter | 48% | 2 | 6 | 2 | 2 | 4 | · | 8 | 8 | 6 |
-| Dragon Warrior | 48% | 2 | 5 | 5 | 8 | 5 | 2 | · | 4 | 7 |
-| Tempo Mage | 46% | 2 | 7 | 5 | 2 | 6 | 2 | 6 | · | 7 |
-| Midrange Rogue | 43% | 6 | 2 | 6 | 5 | 5 | 4 | 3 | 3 | · |
+| Dragon Priest | 58% | · | 60 | 55 | 53 | 62 | 57 | 61 | 41 | 75 |
+| Secrets Paladin | 58% | 40 | · | 64 | 59 | 40 | 62 | 74 | 69 | 53 |
+| Zoolock | 53% | 45 | 36 | · | 53 | 47 | 58 | 59 | 62 | 63 |
+| Tempo Mage | 51% | 47 | 41 | 47 | · | 62 | 45 | 44 | 68 | 56 |
+| Dragon Druid | 48% | 38 | 60 | 53 | 38 | · | 54 | 52 | 48 | 41 |
+| Totem Shaman | 47% | 43 | 38 | 42 | 55 | 46 | · | 53 | 47 | 55 |
+| Midrange Hunter | 46% | 39 | 26 | 41 | 56 | 48 | 47 | · | 56 | 58 |
+| Dragon Warrior | 46% | 59 | 31 | 38 | 32 | 52 | 53 | 44 | · | 59 |
+| Midrange Rogue | 43% | 25 | 47 | 37 | 44 | 59 | 45 | 42 | 41 | · |
 
-- Overall is 80 games per deck, up to ±11 points. A single matchup is only a rough hint.
-- The player going first won 185 games and the other 175, so no clear edge.
-- Midrange Rogue was the best of nine Rogue lists tried, partly on these games, so its rate may flatter it.
-- Dragon Druid also played 20 more games per matchup and won 112 of all 240 (47%).
+- Overall is 800 games per deck, up to ±3.5 points. A single matchup is up to ±10.
+- The player going first won 53% (1,909 games to 1,691), ±1.6 points.
 - The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
