@@ -43,9 +43,8 @@ export const PLAYABLE_CLASSES = [
 // The sets each pool draws from. Each pool builds on the last. Random cards in a match come from its pool too.
 export const POOL_SETS: Record<PoolId, readonly string[]> = {
   CLASSIC: ['VANILLA'],
-  NAXX: ['VANILLA', 'NAXX'],
   GVG: ['VANILLA', 'NAXX', 'GVG'],
-  BRM: ['VANILLA', 'NAXX', 'GVG', 'BRM'],
+  TGT: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT'],
 };
 
 // Promo set: the only cards excluded from Arena before 2016 (hearthstone.wiki.gg/wiki/Arena).

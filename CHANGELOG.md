@@ -10,11 +10,16 @@ Notable changes to Classic HS, newest first. The format follows
 - A main menu, with Arena and Settings on it, and Constructed, Deck Building and Collection marked as coming soon.
   A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
   resumes by itself.
+- The Grand Tournament: its 132 cards as they launched in August 2015, with Inspire, Joust, the upgraded Hero Powers,
+  their pictures, and sounds for the minions, spells and Joust.
 
 ### Changed
 - The game is now called Classic HS.
+- Arena has three formats: Classic, Classic to Goblins vs Gnomes (with Naxxramas), and Classic to The Grand
+  Tournament (with everything between). A run saved in one of the old formats carries on in the next one up.
 
 ### Fixed
+- Shieldmaiden, Shadowboxer, Mini-Mage and Burrowing Mine show their original pictures.
 - Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.
 - A game that reaches its 90th turn ends in a tie.
 - Power of the Horde summons the six Horde warriors, not stand-ins.
@@ -29,8 +34,6 @@ Notable changes to Classic HS, newest first. The format follows
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
 - Minions that answer the same event do so in the order they entered play, across both boards.
 - A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.
-
-### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was
   swapped without a sign.
 

@@ -4,7 +4,7 @@ import { cardDef } from '../engine/data';
 export type Selection =
   | { src: 'card'; iid: number; choice?: number; position?: number }
   | { src: 'attack'; attacker: number }
-  | { src: 'power' };
+  | { src: 'power'; choice?: number };
 
 export type Step =
   | { need: 'choice'; choices: number[] }
@@ -19,7 +19,7 @@ export function targetKey(t: Target): string {
 
 export function matching(legal: Action[], sel: Selection): Action[] {
   return legal.filter((a) => {
-    if (sel.src === 'power') return a.type === 'POWER';
+    if (sel.src === 'power') return a.type === 'POWER' && (sel.choice === undefined || a.choice === sel.choice);
     if (sel.src === 'attack') return a.type === 'ATTACK' && a.attacker === sel.attacker;
     return a.type === 'PLAY' && a.iid === sel.iid && (sel.choice === undefined || a.choice === sel.choice);
   });
@@ -29,9 +29,11 @@ export function nextStep(state: GameState, player: PlayerId, legal: Action[], se
   const acts = matching(legal, sel);
   if (acts.length === 0) return { need: 'none' };
   let position: number | undefined;
-  if (sel.src === 'card') {
-    const choices = [...new Set(acts.flatMap((a) => (a.type === 'PLAY' && a.choice !== undefined ? [a.choice] : [])))];
+  if (sel.src !== 'attack') {
+    const choices = [...new Set(acts.flatMap((a) => ('choice' in a && a.choice !== undefined ? [a.choice] : [])))];
     if (choices.length > 0 && sel.choice === undefined) return { need: 'choice', choices };
+  }
+  if (sel.src === 'card') {
     const card = state.players[player].hand.find((h) => h.iid === sel.iid)!;
     if (cardDef(card.cardId).type === 'MINION') {
       if (sel.position === undefined && state.players[player].board.length > 0) return { need: 'slot' };

@@ -81,6 +81,10 @@ export interface Minion {
   tempStealth: boolean;
   immuneTurn: boolean;
   borrowedFrom: number;
+  // Power Word: Glory, one entry per caster.
+  glory?: PlayerId[];
+  // Dragonhawk Rider: Windfury until the turn ends.
+  tempWindfury?: boolean;
   // Echoing Ooze: copy this minion at the end of the turn.
   echo?: boolean;
   // Wee Spellstopper beside it.
@@ -128,6 +132,13 @@ export interface PlayerState {
   diedThisTurn?: string[];
   // Friendly minions that died this game, for Resurrect.
   graveyard?: string[];
+  // Hero Power uses this turn and this game, its discount until it is next used, and Saboteur's charge for this turn.
+  powerUses?: number;
+  powerUsesGame?: number;
+  powerDiscount?: number;
+  powerTax?: number;
+  // Lock and Load casts in effect this turn.
+  lockAndLoad?: number;
   // Dragon Consort: taken off the next Dragon played.
   dragonDiscount?: number;
 }
@@ -140,7 +151,7 @@ export type Action =
   | { type: 'MULLIGAN'; player: PlayerId; replace: number[] }
   | { type: 'PLAY'; player: PlayerId; iid: number; target?: Target; choice?: number; position?: number }
   | { type: 'ATTACK'; player: PlayerId; attacker: number; target: Target }
-  | { type: 'POWER'; player: PlayerId; target?: Target }
+  | { type: 'POWER'; player: PlayerId; target?: Target; choice?: number }
   | { type: 'END_TURN'; player: PlayerId };
 
 export interface GameEvent {
@@ -149,7 +160,7 @@ export interface GameEvent {
 }
 
 // Which card pool a run drafts from. Random cards in a game come from it too.
-export type PoolId = 'CLASSIC' | 'NAXX' | 'GVG' | 'BRM';
+export type PoolId = 'CLASSIC' | 'GVG' | 'TGT';
 
 export interface GameState {
   rngState: number;

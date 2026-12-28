@@ -6,6 +6,7 @@ import { holdsDragon } from '../targets';
 import type { GameEvent, Minion } from '../types';
 import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx, atOnce } from './cards';
 import { split } from './gvg';
+import { setPower } from '../power';
 import * as P from './primitives';
 
 // Blackrock Mountain, April 2015.
@@ -34,12 +35,13 @@ reg('BRM_026', { battlecry: (c) => {
 reg('BRM_027', { deathrattle: (c) => {
   const pl = c.state.players[c.player];
   if (pl.hp <= 0) return; // already dead: the game is over
-  Object.assign(pl, { hp: 8, maxHp: 8, armor: 0, heroPowerId: 'BRM_027p', heroPowerUsed: false, heroFrozen: false });
+  Object.assign(pl, { hp: 8, maxHp: 8, armor: 0, heroFrozen: false });
+  setPower(pl, 'BRM_027p');
   log(c.state, 'heroReplaced', { player: c.player, cardId: 'BRM_027' });
 } });
 reg('BRM_027p', { heroPower: (c) => {
   const targets = P.enemyCharacters(c.state, c.player);
-  if (targets.length) dmg(c, pick(c.state, targets), 8);
+  if (targets.length) dmg(c, pick(c.state, targets), 8 + c.sd);
 } });
 reg('BRM_028', { triggers: { turnEnd: (c, ev) => {
   if (ev.player !== c.player) return;

@@ -3,7 +3,7 @@ import { cardDef } from './data';
 import { getScript } from './effects/index';
 import { destroyWeapon, emit, processDeaths } from './events';
 import { attacksAllowed, hasMechanic } from './keywords';
-import { beforeAttack } from './secrets';
+import { afterHeroAttacked, beforeAttack } from './secrets';
 import { allMinions, findMinion, neighbours, other, sameTarget, weaponAttack } from './state';
 import { nextRandom, pick } from './rng';
 import type { GameState, Minion, PlayerId, Target } from './types';
@@ -29,13 +29,14 @@ export function canHeroAttack(state: GameState, p: PlayerId): boolean {
   return pl.heroAttacksThisTurn < (wf ? 2 : 1);
 }
 
-export function attackTargets(state: GameState, p: PlayerId): Target[] {
+export function attackTargets(state: GameState, p: PlayerId, attacker?: Minion | null): Target[] {
   const foe = other(p);
   const board = state.players[foe].board.filter((m) => !m.pendingDestroy);
   const taunts = board.filter((m) => m.taunt && !m.stealth);
   const pool = taunts.length ? taunts : board.filter((m) => !m.stealth);
   const ts: Target[] = pool.map((m) => ({ kind: 'minion', iid: m.iid }));
-  if (taunts.length === 0) ts.push({ kind: 'hero', player: foe });
+  // Icehowl cannot attack heroes.
+  if (taunts.length === 0 && !(attacker?.cardId === 'AT_125' && !attacker.silenced)) ts.push({ kind: 'hero', player: foe });
   return ts;
 }
 
@@ -44,7 +45,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
   const attacker = attackerIid === 'hero' ? null : findMinion(state, attackerIid) ?? null;
   if (attackerIid !== 'hero' && (!attacker || !canMinionAttack(state, attacker))) throw new Error('minion cannot attack');
   if (attackerIid === 'hero' && !canHeroAttack(state, p)) throw new Error('hero cannot attack');
-  if (!attackTargets(state, p).some((t) => sameTarget(t, target))) throw new Error('illegal attack target');
+  if (!attackTargets(state, p, attacker).some((t) => sameTarget(t, target))) throw new Error('illegal attack target');
 
   if (attacker) {
     attacker.attacksThisTurn += 1;
@@ -60,6 +61,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
   if (attackerGone()) { processDeaths(state); return; }
   emit(state, { type: 'attack', player: p, attacker: attackerIid, target });
   const weaponId = state.players[p].weapon?.cardId;
+  for (const caster of attacker?.glory ?? []) P.healHero(state, caster, 4);
   if (attacker) for (const drawer of attacker.wisdom) P.drawCards(state, drawer, 1);
   else if (weaponId) getScript(weaponId)?.onAttack?.({ state, player: p, sd: 0 });
 
@@ -76,7 +78,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
 
   const defValue = defMinion?.attack ?? 0;
   // Foe Reaper 4000 hits the defender's neighbours too.
-  const beside = attacker && defMinion && !attacker.silenced && attacker.cardId === 'GVG_113' ? neighbours(state, defMinion) : [];
+  const beside = attacker && defMinion && !attacker.silenced && ['GVG_113', 'AT_067'].includes(attacker.cardId) ? neighbours(state, defMinion) : [];
   P.together(state, () => {
     if (attacker && defMinion) {
       for (const m of beside) P.damageMinion(state, m, atkValue, { player: p, iid: attacker.iid });
@@ -103,6 +105,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
       if (w.durability <= 0) destroyWeapon(state, p);
     }
   }
+  if (target.kind === 'hero') afterHeroAttacked(state, target.player);
   processDeaths(state);
 }
 

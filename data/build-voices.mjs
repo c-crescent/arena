@@ -18,6 +18,7 @@ const BORROWED = {
   VAN_skele11: ['', 'NAX4_03_Skeleton_Attack.wav', 'NAX4_03_Skeleton_Death.wav'],
   // Blackrock Mountain's legendaries borrow lines from their boss fights, and its Imp the Goblins vs Gnomes Imp.
   BRM_006t: ['SFX_GVG_045t_Imp_EnterPlay.wav', 'SFX_GVG_045t_Imp_Attack.wav', 'SFX_GVG_045t_Imp_Death.wav'],
+  AT_036t: ['VO_FP1_007t_EnterPlay_01.wav', 'VO_FP1_007t_Attack_02.wav', 'VO_FP1_007t_Death_03.wav'],
   BRM_027: ['VO_BRMA06_1_START_01.wav', 'VO_BRMA06_1_TURN1_02_ALT.wav', 'BRM_027_MajordomoExecutus_Death_1.wav'],
   BRM_028: ['VO_BRMA03_1_CARD_04.wav', 'VO_BRMA03_1_HERO_POWER_06.wav', 'VO_BRM_028_Death_08.wav'],
   BRM_029: ['VO_BRMA09_1_START_01.wav', 'VO_BRMA09_1_RESPONSE_04.wav', 'VO_BRM_029_Death_10.wav'],

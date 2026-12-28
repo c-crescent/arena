@@ -202,6 +202,8 @@ describe('sounds', () => {
   it('give spell effects to cards that exist', () => {
     const names = new Set(cards.map((c) => c.name));
     expect(Object.keys(SPELLS).filter((name) => !names.has(name))).toEqual([]);
+    // Every spell of The Grand Tournament has one.
+    expect(cards.filter((c) => c.set === 'TGT' && c.collectible && c.type === 'SPELL' && !SPELLS[c.name]).map((c) => c.name)).toEqual([]);
     expect(effectUrl('Holy Nova cast')).toBe('https://hearthstone.wiki.gg/images/Holy_Nova_cast.wav');
   });
 
@@ -243,6 +245,9 @@ describe('card pictures', () => {
   it('are the earlier upload for a card since reworked, where the wiki has one', () => {
     expect(cardUrl('GVG_004')).toBe('https://hearthstone.wiki.gg/images/archive/20230913150939%21GVG_004.png');
     expect(cardUrl('GVG_054')).toBe('https://hearthstone.wiki.gg/images/thumb/GVG_054.png/235px-GVG_054.png');
-    expect(Object.keys(PATCHES)).toEqual(['GVG_053', 'GVG_056t', 'GVG_072', 'GVG_109']);
+    expect(Object.keys(PATCHES)).toEqual(['AT_008', 'AT_019', 'AT_036t', 'AT_046', 'AT_047', 'AT_075']);
+    expect(cardUrl('AT_061')).toBe('https://hearthstone.wiki.gg/images/thumb/Lock_and_Load(92966).png/235px-Lock_and_Load(92966).png');
+    expect(cardUrl('AT_001')).toBe('https://hearthstone.wiki.gg/images/archive/20230913143937%21AT_001.png');
+    expect(cardUrl('AT_132_HUNTER')).toBe('https://hearthstone.wiki.gg/images/thumb/HERO_05bp2.png/235px-HERO_05bp2.png');
   });
 });

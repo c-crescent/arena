@@ -77,6 +77,7 @@ export function startTurn(state: GameState, p: PlayerId): void {
   pl.mana = Math.max(0, pl.maxMana - pl.overloadLocked);
   pl.tempMana = 0;
   pl.heroPowerUsed = false;
+  pl.powerUses = 0;
   pl.heroAttacksThisTurn = 0;
   pl.cardsPlayedThisTurn = 0;
   pl.minionsPlayedThisTurn = 0;
@@ -129,6 +130,12 @@ export function endTurn(state: GameState, p: PlayerId): void {
   for (const m of allMinions(state)) m.tempAttack = 0;
   pl.heroAttack = 0;
   pl.shoutActive = false;
+  delete pl.lockAndLoad;
+  delete pl.powerTax;
+  for (const m of pl.board) {
+    if (m.tempWindfury) { m.windfury = false; delete m.tempWindfury; }
+    if (m.cardId === 'AT_109' && !m.silenced) m.cannotAttack = true; // Argent Watchman
+  }
   pl.preparationActive = false;
   pl.nextSecretCostZero = false;
   pl.nextSpellCostMod = 0;

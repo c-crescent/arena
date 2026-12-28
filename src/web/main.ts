@@ -14,7 +14,7 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { enemyPass, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
@@ -501,6 +501,18 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       spellSound(cardDef(beat.cardId).name, 'cast');
       if (tempo.calm || !mark) await showCard(beat.cardId, label, 1400);
       else await unveil(cardFace(beat.cardId), cardBack(), mark, centreSpot(), label, () => spotOf(keyEl(`h:${beat.who}`)));
+      await menuClosed();
+      if (v.game === shown) draw();
+      return;
+    }
+    case 'joust': {
+      step();
+      sound('reveal');
+      const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
+      const result = beat.won === (beat.who === ME) ? 'You win the Joust' : 'You lose the Joust';
+      if (mine) await showCard(mine, `Your Joust card. ${result}`, 900);
+      if (beat.won === (beat.who === ME)) joustWon();
+      if (theirs) await showCard(theirs, `Enemy Joust card. ${result}`, 900);
       await menuClosed();
       if (v.game === shown) draw();
       return;
@@ -1150,7 +1162,7 @@ function matchClick(name: string, arg: string): void {
     if (v.sel?.src === 'power') { v.sel = null; update(); } else if (nextStep(now(), ME, legalActions(now(), ME), { src: 'power' }).need === 'none') hint("You can't use your hero power right now");
     else advance({ src: 'power' }, true);
   } else if (name === 'cancel') { v.sel = null; update(); }
-  else if (name === 'choice' && v.sel?.src === 'card') advance({ ...v.sel, choice: Number(arg) }, true);
+  else if (name === 'choice' && v.sel && v.sel.src !== 'attack') advance({ ...v.sel, choice: Number(arg) }, true);
   else if (name === 'target' && v.sel) {
     const action = withTarget(legalActions(now(), ME), v.sel, arg);
     if (action) act(action);

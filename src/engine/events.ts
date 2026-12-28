@@ -50,8 +50,10 @@ export function registerAfterDeathHook(fn: (state: GameState, owner: PlayerId) =
   afterDeathHook = fn;
 }
 
-export function registerHeroDamageHook(fn: HeroDamageHook): void {
-  heroDamageHooks.push(fn);
+// `first` hooks run ahead of the rest, so damage moved elsewhere never reaches them.
+export function registerHeroDamageHook(fn: HeroDamageHook, first = false): void {
+  if (first) heroDamageHooks.unshift(fn);
+  else heroDamageHooks.push(fn);
 }
 
 export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number): number {
@@ -60,6 +62,11 @@ export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number
 }
 
 let held: GameEvent[] | null = null;
+
+// A card hears of its own discard after it has left the hand.
+export function discarded(state: GameState, p: PlayerId, card: CardInstance): void {
+  handLookup(card.cardId, 'discard')?.(state, { type: 'discard', player: p, iid: card.iid }, p, card);
+}
 
 export function emit(state: GameState, ev: GameEvent): void {
   state.log.push(ev);

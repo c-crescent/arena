@@ -1,3 +1,4 @@
+import { upgradePool } from '../draft/cardPool';
 import type { PoolId } from '../engine/types';
 
 // How long animations take, for the player's own and the opponent's alike.
@@ -18,14 +19,15 @@ export type Tip = (typeof TIPS)[number];
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
 // `pool` is the card pool chosen last, which the pool screen offers first next time.
 export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; pool?: PoolId; }
-const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'NAXX', 'GVG', 'BRM'];
+const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'GVG', 'TGT'];
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
 const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
 
 export function parseSettings(raw: string | null): Settings {
   let saved: Partial<Record<keyof Settings, unknown>> | null = null;
   try { saved = JSON.parse(raw ?? 'null'); } catch { /* damaged settings: use the defaults */ }
-  const { scale, speed, mySpeed, volume, seen, pool } = saved ?? {};
+  const { scale, speed, mySpeed, volume, seen } = saved ?? {};
+  const pool = typeof saved?.pool === 'string' ? upgradePool(saved.pool) : undefined;
   const read = (value: unknown, old: Record<string, Speed>, otherwise: Speed): Speed => {
     if (typeof value !== 'string') return otherwise;
     if (scale !== 2) return Object.hasOwn(old, value) ? old[value] : otherwise;

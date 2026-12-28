@@ -58,7 +58,7 @@ reg('FP1_013', { triggers: { turnEnd: (c) => {
 // ---------------- Class ----------------
 // A Webspinner in a Classic match (only tests make one) still spins Naxxramas-era Beasts.
 reg('FP1_011', { deathrattle: (c) => {
-  const beasts = poolCards(c.state.pool && c.state.pool !== 'CLASSIC' ? c.state.pool : 'NAXX').filter((d) => d.type === 'MINION' && d.race === 'BEAST');
+  const beasts = poolCards(c.state.pool && c.state.pool !== 'CLASSIC' ? c.state.pool : 'GVG').filter((d) => d.type === 'MINION' && d.race === 'BEAST');
   P.addCardToHand(c.state, c.player, pick(c.state, beasts).id);
 } });
 reg('FP1_019', { spell: (c) => {

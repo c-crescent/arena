@@ -3,6 +3,7 @@ import { CONTROL, evaluate, minionValue, exposure, handValue, secretWorth, stanc
 import { imagine } from '../src/ai/imagine';
 import { chooseMulligan } from '../src/ai/mulligan';
 import { createPolicy, reply } from '../src/ai/planner';
+import { parseSwitches } from '../src/ai/switches';
 import { apply, HERO_ATTACKER } from '../src/engine/game';
 import type { Action, CardClass, GameState } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, startGame } from './helpers';
@@ -19,12 +20,12 @@ function table(me: CardClass = 'MAGE', enemy: CardClass = 'WARRIOR', mana = 0, s
 }
 
 // The bot's whole turn, up to but not including ending it.
-function turn(s: GameState, seed = 1): { actions: Action[]; after: GameState } {
+function turn(s: GameState, seed = 1, policy = bot): { actions: Action[]; after: GameState } {
   const rng = { rngState: seed };
   const actions: Action[] = [];
   let after = s;
   while (after.phase === 'PLAY' && actions.length < 30) {
-    const action = bot(after, rng);
+    const action = policy(after, rng);
     if (action.type === 'END_TURN') break;
     actions.push(action);
     after = apply(after, action).state;
@@ -681,5 +682,36 @@ describe('Naxxramas minions', () => {
     putMinion(s, 0, 'VAN_CS2_172');
     putMinion(s, 1, EGG);
     expect(turn(s).actions.every(faceAttack)).toBe(true);
+  });
+});
+
+describe('The Grand Tournament', () => {
+  const tgt = (cls: CardClass, mana: number, hand: string[], mine: string[] = [], theirs: string[] = []) => {
+    const s = table(cls, 'WARRIOR', mana);
+    s.pool = 'TGT';
+    for (const id of hand) giveCard(s, 0, id);
+    for (const id of mine) putMinion(s, 0, id);
+    for (const id of theirs) putMinion(s, 1, id);
+    return s;
+  };
+  const tuned = createPolicy(parseSwitches('inspire+power+lists'));
+  const kinds = (s: GameState) => turn(s, 1, tuned).actions.map((a) => a.type).filter((t) => t !== 'ATTACK');
+
+  it('taps after an Inspire minion, not only before', () => {
+    expect(kinds(tgt('WARLOCK', 7, ['AT_119'], [], [YETI]))).toEqual(['PLAY', 'POWER']);
+  });
+
+  it('taps twice with Garrison Commander', () => {
+    expect(kinds(tgt('WARLOCK', 4, [], ['AT_080'], [CROC]))).toEqual(['POWER', 'POWER']);
+  });
+
+  it('plays Justicar Trueheart for the better Hero Power on an even board', () => {
+    const s = tgt('PALADIN', 6, ['AT_132', OGRE], [CROC], [CROC]);
+    expect(played(s, turn(s, 1, tuned).actions)).toEqual(['AT_132']);
+  });
+
+  it('keeps Mulch from a small minion', () => {
+    const s = tgt('DRUID', 3, ['AT_044', CROC], [], [CROC]);
+    expect(played(s, turn(s, 1, tuned).actions)).toEqual([CROC]);
   });
 });

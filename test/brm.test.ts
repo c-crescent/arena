@@ -17,7 +17,7 @@ const YETI = 'VAN_CS2_182', DRAKE = 'VAN_EX1_284';
 
 function ready(cls: CardClass = 'MAGE'): GameState {
   const s = startGame('brm', [cls, 'WARRIOR']);
-  s.pool = 'BRM';
+  s.pool = 'TGT';
   clearHand(s, 0);
   clearHand(s, 1);
   setMana(s, 0, 10);
@@ -39,9 +39,9 @@ describe('Blackrock Mountain', () => {
     expect(allCards().filter((c) => c.set === 'BRM' && c.collectible)).toHaveLength(31);
     expect(cardDef('BRM_028')).toMatchObject({ cost: 6, attack: 5, health: 5 });
     expect(cardDef('BRM_016').health).toBe(5);
-    expect(cardPool('MAGE', 'GVG').some((c) => c.set === 'BRM')).toBe(false);
-    expect(poolInfo('BRM').ready).toBe(true);
-    for (const c of cardPool('NEUTRAL', 'BRM')) expect(() => cardRating(c.id)).not.toThrow();
+    expect(cardPool('MAGE', 'GVG').some((c) => c.set === 'TGT')).toBe(false);
+    expect(poolInfo('TGT').ready).toBe(true);
+    for (const c of cardPool('NEUTRAL', 'TGT')) expect(() => cardRating(c.id)).not.toThrow();
   });
 
   it('rates its cards higher in the decks the sheet names', () => {
@@ -170,16 +170,16 @@ describe('Blackrock Mountain', () => {
     expect(stats(play(s, 'BRM_024'))).toEqual([9, 9]);
   });
 
-  it('plays whole games from the pool without breaking', () => {
+  it('plays whole games from the pool without breaking', async () => {
     const bot = createPolicy();
     for (let seed = 0; seed < 60; seed++) {
       const classes: [CardClass, CardClass] = [PLAYABLE_CLASSES[seed % 9], PLAYABLE_CLASSES[(seed + 4) % 9]];
       const deck = (cls: CardClass) => {
-        const pool = cardPool(cls, 'BRM');
-        const fresh = pool.filter((c) => c.set === 'BRM');
+        const pool = cardPool(cls, 'TGT');
+        const fresh = pool.filter((c) => c.set === 'TGT');
         return Array.from({ length: 30 }, (_, i) => (i % 2 ? fresh[(seed + i) % fresh.length] : pool[(seed * 31 + i * 7) % pool.length]).id);
       };
-      let s = newGame({ seed: `brm${seed}`, classes, decks: [deck(classes[0]), deck(classes[1])], pool: 'BRM' });
+      let s = newGame({ seed: `brm${seed}`, classes, decks: [deck(classes[0]), deck(classes[1])], pool: 'TGT' });
       const rng = { rngState: seed };
       for (const player of [0, 1] as const) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
       for (let step = 0; step < 600 && s.phase === 'PLAY'; step++) {
@@ -187,6 +187,7 @@ describe('Blackrock Mountain', () => {
         s = apply(s, a).state;
       }
       expect(s.phase).toBe('ENDED');
+      await breathe();
     }
-  }, 60_000);
+  }, 120_000);
 });

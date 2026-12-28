@@ -3,7 +3,8 @@ import { destroyWeapon, processDeaths } from '../events';
 import { pick, randInt } from '../rng';
 import { allMinions, findMinion, health, refreshAll, weaponAttack } from '../state';
 import type { Target } from '../types';
-import { adjacents, buffOther, dmg, enemyMinions, foe, friendlyMinions, healRandom, reg, tm, atOnce } from './cards';
+import { adjacents, buffOther, dmg, enemyMinions, foe, friendlyMinions, healRandom, reg, tm, atOnce, type Ctx } from './cards';
+import { setPower } from '../power';
 import * as P from './primitives';
 
 const BANE_OF_DOOM_DEMONS = ['VAN_CS2_059', 'VAN_CS2_064', 'VAN_CS2_065', 'VAN_EX1_301', 'VAN_EX1_306', 'VAN_EX1_319'];
@@ -11,7 +12,13 @@ const BANE_OF_DOOM_DEMONS = ['VAN_CS2_059', 'VAN_CS2_064', 'VAN_CS2_065', 'VAN_E
 // ---------------- Priest (remaining) ----------------
 reg('VAN_EX1_345', { spell: (c) => { const fd = c.state.players[foe(c)].deck.filter((h) => cardDef(h.cardId).type === 'MINION'); P.summon(c.state, c.player, fd.length ? pick(c.state, fd).cardId : 'VAN_EX1_345t'); } });
 reg('VAN_EX1_350', {});
-reg('VAN_EX1_625', { spell: (c) => { const pl = c.state.players[c.player]; pl.heroPowerId = pl.heroPowerId.startsWith('SHADOWFORM') ? 'SHADOWFORM_2' : 'SHADOWFORM_1'; pl.heroPowerUsed = false; } });
+// Poisoned Blade takes the power as +1 Attack instead of being replaced.
+export function daggers(c: Ctx, dagger: string): void {
+  const weapon = c.state.players[c.player].weapon;
+  if (weapon?.cardId === 'AT_034') weapon.attack += 1;
+  else P.equipWeapon(c.state, c.player, dagger);
+}
+reg('VAN_EX1_625', { spell: (c) => { const pl = c.state.players[c.player]; setPower(pl, pl.heroPowerId.startsWith('SHADOWFORM') ? 'SHADOWFORM_2' : 'SHADOWFORM_1'); } });
 
 // ---------------- Rogue ----------------
 reg('VAN_CS2_072', { spell: (c) => { const m = tm(c); if (m && m.damage === 0) dmg(c, c.target!, 2 + c.sd); } });
@@ -78,7 +85,7 @@ reg('VAN_EX1_316', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 4, 4); 
 reg('VAN_EX1_317', { spell: (c) => { const pl = c.state.players[c.player]; for (let i = 0; i < 2; i++) { const idx = pl.deck.findIndex((h) => cardDef(h.cardId).race === 'DEMON'); if (idx >= 0) { const [card] = pl.deck.splice(idx, 1); if (pl.hand.length < 10) pl.hand.push(card); } else P.addCardToHand(c.state, c.player, 'EX1_317t'); } } });
 reg('VAN_EX1_319', { battlecry: (c) => P.damageHero(c.state, c.player, 3, { player: c.player }) });
 reg('VAN_EX1_320', { spell: (c) => { if (!c.target) return; const t = c.target; dmg(c, t, 3 + c.sd); processDeaths(c.state); const dead = t.kind === 'minion' ? !findMinion(c.state, t.iid) : c.state.players[t.player].hp <= 0; if (dead) P.summon(c.state, c.player, pick(c.state, BANE_OF_DOOM_DEMONS)); } });
-reg('VAN_EX1_323', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.hp = 15; pl.maxHp = 15; pl.armor = 0; pl.heroPowerUsed = false; pl.heroPowerId = 'VAN_EX1_tk33'; pl.heroFrozen = false; pl.board.splice(pl.board.indexOf(c.source!), 1); P.equipWeapon(c.state, c.player, 'EX1_323w'); refreshAll(c.state); } });
+reg('VAN_EX1_323', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.hp = 15; pl.maxHp = 15; pl.armor = 0; setPower(pl, 'VAN_EX1_tk33'); pl.heroFrozen = false; pl.board.splice(pl.board.indexOf(c.source!), 1); P.equipWeapon(c.state, c.player, 'EX1_323w'); refreshAll(c.state); } });
 reg('VAN_EX1_596', { spell: (c) => { const m = tm(c); if (!m) return; if (m.owner === c.player && cardDef(m.cardId).race === 'DEMON') { P.buff(m, 2, 2); refreshAll(c.state); } else dmg(c, c.target!, 2 + c.sd); } });
 // Destroying your own Jaraxxus loses the game, so nothing is left to heal.
 reg('VAN_NEW1_003', { spell: (c) => {
@@ -148,18 +155,19 @@ reg('VAN_PRO_001c', { spell: (c) => P.summon(c.state, c.player, pick(c.state, HO
 // ---------------- Hero powers ----------------
 reg('VAN_HERO_01bp', { heroPower: (c) => P.gainArmor(c.state, c.player, 2) });
 reg('VAN_HERO_02bp', { heroPower: (c) => { const pl = c.state.players[c.player]; const totems = ['VAN_CS2_050', 'VAN_CS2_051', 'VAN_CS2_052', 'VAN_NEW1_009'].filter((t) => !pl.board.some((m) => m.cardId === t)); if (totems.length) P.summon(c.state, c.player, pick(c.state, totems)); } });
-reg('VAN_HERO_03bp', { heroPower: (c) => P.equipWeapon(c.state, c.player, 'VAN_CS2_082') });
+reg('VAN_HERO_03bp', { heroPower: (c) => daggers(c, 'VAN_CS2_082') });
 reg('VAN_HERO_04bp', { heroPower: (c) => P.summon(c.state, c.player, 'VAN_CS2_101t') });
-reg('VAN_HERO_05bp', { heroPower: (c) => (c.target ? P.dealDamage(c.state, c.target, 2, { player: c.player }) : P.damageHero(c.state, foe(c), 2, { player: c.player })) });
+reg('VAN_HERO_05bp', { heroPower: (c) => (c.target ? P.dealDamage(c.state, c.target, 2 + c.sd, { player: c.player }) : P.damageHero(c.state, foe(c), 2 + c.sd, { player: c.player })) });
 reg('VAN_HERO_06bp', { heroPower: (c) => { c.state.players[c.player].heroAttack += 1; P.gainArmor(c.state, c.player, 1); } });
 reg('VAN_HERO_07bp', { heroPower: (c) => { P.damageHero(c.state, c.player, 2, { player: c.player }, true); P.drawCards(c.state, c.player, 1); } });
-reg('VAN_HERO_08bp', { heroPower: (c) => c.target && dmg(c, c.target, 1) });
+reg('VAN_HERO_08bp', { heroPower: (c) => c.target && dmg(c, c.target, 1 + c.sd) });
 reg('VAN_HERO_09bp', { heroPower: (c) => c.target && P.heal(c.state, c.target, 2) });
 reg('VAN_EX1_tk33', { heroPower: (c) => P.summon(c.state, c.player, 'VAN_EX1_tk34') });
-reg('SHADOWFORM_1', { heroPower: (c) => c.target && dmg(c, c.target, 2) });
-reg('SHADOWFORM_2', { heroPower: (c) => c.target && dmg(c, c.target, 3) });
+reg('SHADOWFORM_1', { heroPower: (c) => c.target && dmg(c, c.target, 2 + c.sd) });
+reg('SHADOWFORM_2', { heroPower: (c) => c.target && dmg(c, c.target, 3 + c.sd) });
 
 export const HERO_POWER_TARGETS: Record<string, 'anyCharacter' | undefined> = {
+  AT_050t: 'anyCharacter', AT_132_MAGE: 'anyCharacter', AT_132_PRIEST: 'anyCharacter',
   VAN_HERO_08bp: 'anyCharacter',
   VAN_HERO_09bp: 'anyCharacter',
   SHADOWFORM_1: 'anyCharacter',

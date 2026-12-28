@@ -29,6 +29,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
 | `effects/gvg.ts` | Goblins vs Gnomes scripts (ids `GVG_*`, Spare Parts `PART_*`). Mechs are `race: 'MECHANICAL'`. Wee Spellstopper sets `Minion.auraElusive`; Mal'Ganis is read by `heroImmune` in `state.ts`; V-07-TR-0N has `MEGA_WINDFURY` (`attacksAllowed` in `keywords.ts`). |
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
+| `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
 | Shared rules for later pools | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -123,6 +124,21 @@ Decisions:
 - **Freeze thaw:** at end of owner's turn if the character did not attack.
 - **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
 
+## 0.8, The Grand Tournament
+
+The cards, the three formats and the screen support are in. Still to do:
+
+- **Opponent.** It plays every legal move, and knows the damage of the new powers and the new secrets. It does not yet
+  hold its Hero Power for an Inspire minion, draft for Joust or Dragons, or value the upgraded powers.
+
+Spell sounds: the wiki's card pages list none, so `effectFiles.ts` was picked from a listing of every audio file there
+(`list=allimages`). About ten of the new cards have a recording of their own; the rest borrow a related card's.
+
+How it works: the Hero Power's cost and uses are in `engine/power.ts`; `inspire`, `discard` and `equip` are triggers;
+Joust and the card scripts are in `engine/effects/tgt.ts`. `data/build-tgt.mjs` takes shape from the latest data and
+name, cost, stats, wording and Overload from build 9786. The upgraded hero powers are no longer in the latest data and
+keep their launch shape; their pictures are filed as `HERO_0*bp2`.
+
 ## Data gotchas (`data/cards.json`)
 
 - Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
@@ -135,7 +151,8 @@ Decisions:
   build 7234 (King of Beasts is a 5-mana 2/6 with a Battlecry, Mistress of Pain has no Lifesteal keyword). It also marks
   the Classic Mechs. The wiki's pictures show later versions of some cards: `web/art.ts` links the earlier
   upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
-  (`PATCHES`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
+  (`PATCHES`). Before painting, look for the card's name too, not only its id: some originals are filed as
+  `Name(number).png`, `Name.png` or under a reprint (`ART_ID`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
 - Blackrock Mountain cards come from `data/build-brm.mjs` the same way, with launch values from build 8311. Four
   pictures use the wiki's earlier upload.
 - Sounds: `data/build-voices.mjs` writes each minion's lines to `data/voices.json` (`BORROWED` overrides what a card's
@@ -206,14 +223,14 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT]`. No names = every switch. Uses all cores. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
   A policy against itself scores exactly 50%.
 - Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
   the switch. With several switches in one run, expect an occasional false "better".
-- 500 pairs take about 30 s and resolve differences of roughly 2 points.
+- A game takes about 4 s of one core, so 500 pairs take about 17 minutes on four; they resolve differences of roughly 2 points.
 
 The bot takes about 22 ms per decision on average in Node, 155 ms at the 99th percentile and 803 ms at worst.
 

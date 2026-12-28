@@ -1492,10 +1492,10 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
     .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
 });
 
-test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
+test('a Classic to Goblins vs Gnomes run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
-  await page.locator('[data-act="pool"][data-arg="NAXX"]').click();
+  await page.locator('[data-act="pool"][data-arg="GVG"]').click();
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('class');
@@ -1505,11 +1505,11 @@ test('a Classic + Naxxramas run drafts and plays, and the pool screen offers it 
   });
   await expect(page.locator('.end-turn')).toBeVisible();
   const saved = await page.evaluate((key) => JSON.parse(localStorage[key]) as { run: { pool: string; deck: string[] } }, SAVE_KEY);
-  expect(saved.run.pool).toBe('NAXX');
+  expect(saved.run.pool).toBe('GVG');
   expect(saved.run.deck).toHaveLength(30);
   await page.evaluate((key) => { localStorage.removeItem(key); }, SAVE_KEY);
   await page.reload();
   await page.locator('[data-act="new-run"]').click();
-  await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'NAXX');
+  await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'GVG');
   await expect(page.locator('.pool-pick.last')).toContainText('Your last choice');
 });

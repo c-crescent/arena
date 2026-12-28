@@ -31,6 +31,8 @@ export const AURAS: Record<string, AuraFn> = {
     for (const p of s.players) for (const m of p.board) if (m !== src && isRace(m, 'MURLOC')) add(m, 1, 0);
   },
   GVG_021: (s, src, add) => friendly(s, src).forEach((m) => m !== src && isRace(m, 'DEMON') && add(m, 2, 2)),
+  // Warhorse Trainer's recruits.
+  AT_075: (s, src, add) => friendly(s, src).forEach((m) => /CS2_101t$/.test(m.cardId) && add(m, 1, 0)),
   GVG_122: (s, src) => adjacent(s, src).forEach((m) => { m.auraElusive = true; }),
 };
 
@@ -76,6 +78,8 @@ export function costAuraDelta(state: GameState, player: PlayerId, cardId: string
     if (cardId === 'VAN_EX1_586') delta -= me.board.length + foe.board.length;
     if (cardId === 'GVG_121') delta -= foe.hand.length;
     if (def.race === 'MECHANICAL') delta -= count(me, 'GVG_006');
+    if (cardId === 'AT_120') delta -= me.powerUsesGame ?? 0; // Frost Giant
+    if (cardId === 'AT_070') delta -= me.board.filter((m) => isRace(m, 'PIRATE')).length; // Skycap'n Kragg
   } else if (def.type === 'SPELL') {
     delta -= count(me, 'VAN_EX1_608');
     if (cardId === 'GVG_052' && me.board.some((m) => m.damage > 0)) delta -= 4;
