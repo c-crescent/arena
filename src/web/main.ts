@@ -120,7 +120,7 @@ function watchTable(): void {
       if (now.locked) lock(gem, now.max - now.locked, now.max);
     } else if (now.mana > was.mana) refill(gem, was.mana, now.mana, count);
     else if (now.mana < was.mana) spend(gem, was.mana, now.mana, count);
-    if (now.owed > was.owed) owe(find('.overload'));
+    if (now.owed > was.owed) owe(count);
     if (now.used !== was.used && now.power === was.power) {
       const el = () => keyEl(`p:${p}`);
       turnAround(power, el, 'Y');

@@ -187,7 +187,6 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
   const powerUsable = mine && !waiting(v) && canUsePower(v.next ?? g, p) && legal.some((a) => a.type === 'POWER');
   const powerUrl = cardUrl(pl.heroPowerId);
   const secrets = pl.secrets.map((id, i) => `<i class="secret" data-key="s:${p}-${i}" ${mine ? `data-card="${id}" title="${cardName(id)}"` : 'title="Secret"'}>?</i>`).join('');
-  const overload = pl.overloadPending ? `<span class="overload">${pl.overloadPending} overloaded next turn</span>` : '';
   const crystals = Array.from({ length: 10 }, (_, i) => `<i class="${i < pl.mana ? 'on' : i >= pl.maxMana ? 'none' : i >= pl.maxMana - pl.overloadLocked ? 'lock' : ''}"></i>`).join('');
   return `<div class="hero-row ${mine ? 'mine' : 'foe'}">
     <div class="side left">${mine ? '' : pile('fan', p, pl.hand.length)}${weapon}</div>
@@ -198,7 +197,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
       data-key="p:${p}" data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
       aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}${powerCost(pl) !== 2 ? `<b class="price ${powerCost(pl) < 2 ? 'cut' : 'taxed'}">${powerCost(pl)}</b>` : ''}</button>
-      <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana"><span>${pl.mana}/${pl.maxMana}</span>${crystals}</span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
+      <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana"><span>${pl.mana}/${pl.maxMana}</span>${crystals}</span></span>${pile('deck', p, pl.deck.length)}</div></div>`;
 }
 
 // A minion whose battlecry still needs a target stands on the board while the player chooses.

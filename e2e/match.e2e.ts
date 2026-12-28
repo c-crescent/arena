@@ -818,7 +818,7 @@ test('settings open from the bottom right everywhere, fit the screen and close',
     expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1); // all of it shows at once
     const gear = (await page.locator('.menu-button').boundingBox())!;
     const { width, height } = page.viewportSize()!;
-    expect([width - gear.x - gear.width, height - gear.y - gear.height]).toEqual([8, 8]);
+    expect([width - gear.x - gear.width, height - gear.y - gear.height]).toEqual([8 + Math.max(0, (width - 1324) / 2), 8]);
     expect(b.y + b.height <= gear.y || b.x + b.width <= gear.x).toBe(true); // above the gear, or beside it on phones
     const inner = await menu.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2);
     for (const el of await menu.locator('select, :scope > .btn').all()) expect((await el.boundingBox())!.width).toBeCloseTo(inner, 0);
@@ -1142,6 +1142,8 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await page.locator('.end-turn').click();
   await expect(page.locator('.banner')).toHaveText('Your turn', { timeout: 15_000 });
   await expect(page.locator('.hero-row.mine .mana .lock')).toHaveCount(2);
+  for (const lock of await page.locator('.hero-row.mine .mana .lock').all()) await expect(lock).toBeVisible();
+  expect(await layoutProblems(page)).toEqual([]);
   await expect(page.locator('.hero-row.mine .mana .on')).toHaveCount(4);
   await expect(page.locator('.hero-row.mine .power')).not.toHaveClass(/used/);
   await expect(page.locator('.end-turn')).toHaveText('End turn');
@@ -1217,12 +1219,22 @@ test('the board is as wide as seven minions and the mana stays readable beside t
   expect(await layoutProblems(page)).toEqual([]);
 });
 
-test('decks sit at the far right and drawn cards land in the hand', async ({ page }) => {
+test('decks sit at the right, near the board on a wide screen, and drawn cards land in the hand', async ({ page, isMobile }) => {
   await quickMatch(page);
   await setUp(page, [INTELLECT, YETI], 0);
   for (const row of ['mine', 'foe']) {
     const deck = (await page.locator(`.hero-row.${row} .deck-pile`).boundingBox())!;
-    expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(20);
+    expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(isMobile ? 20 : 40);
+  }
+  if (!isMobile) {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 1920, height: 910 });
+    for (const selector of ['.hero-row.mine .deck-pile', '.hero-row.foe .deck-pile', '.menu-button']) {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(1920 - box.x - box.width).toBeGreaterThan(250);
+    }
+    expect(await layoutProblems(page)).toEqual([]);
+    await page.setViewportSize(size);
   }
   const count = Number(await page.locator('.hero-row.mine .deck-pile b').textContent());
   await drag(page, await center(page, '.hand-card'), await center(page, '.field'));

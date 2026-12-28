@@ -7,6 +7,9 @@ Notable changes to Classic HS, newest first. The format follows
 ## [Unreleased]
 
 ### Changed
+- On a wide screen the decks, the mana, the card the opponent plays, and the home and settings buttons stand closer to the
+  board, with empty space on both sides.
+- Mana crystals are larger, and a padlock sits on each one Overload has locked. Phones show the locked ones too.
 - In the Collection and Deck Building, the arrows that turn pages stand to the left and right of the cards.
 - Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
 

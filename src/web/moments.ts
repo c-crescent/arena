@@ -153,7 +153,8 @@ export function lock(gem: Gem, from: number, to: number): void {
     if (at) puff(at, 9, BLOOD, { speed: 90, r: 2.6 });
   }
 }
-export const owe = (find: Find) => sustain(find, [{ scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1 }], 260);
+// Playing an Overload card flashes the mana count red. The locks come next turn.
+export const owe = (count: Find) => sustain(count, [{ scale: 1.6, color: '#ff6a4d' }, { scale: 1, color: '#ff6a4d', offset: 0.5 }, { scale: 1 }], 700);
 
 // ---- hero powers
 
