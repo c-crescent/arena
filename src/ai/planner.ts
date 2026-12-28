@@ -6,6 +6,7 @@ import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } fr
 import { imagine } from './imagine';
 import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal, run } from './lethal';
+import { misplay, planned } from './plans';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
 
@@ -18,7 +19,8 @@ const REPLY_STEPS = 10;
 // A kill or a death seen in only some imagined worlds counts as this much, so a gamble is weighed and not chased.
 const DECIDED = 150;
 
-interface Plan { actions: Action[]; state: GameState; value: number; }
+// `waste` is what the cards played lose by not waiting for their moment.
+interface Plan { actions: Action[]; state: GameState; value: number; waste: number; }
 
 // Minions go to the far right unless their place matters, when every place is tried.
 function placed(s: GameState, p: PlayerId, action: Action): Action[] {
@@ -58,7 +60,8 @@ function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan
   return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN' && (anyCopy || !wasted(from.state, p, a))).flatMap((a) => placed(from.state, p, a)).map((action) => {
     const state = apply(from.state, action).state;
     state.log = [];
-    return { actions: [...from.actions, action], state, value: judge(state, p, stance) };
+    const waste = from.waste + misplay(from.state, p, action, stance);
+    return { actions: [...from.actions, action], state, value: judge(state, p, stance) - waste, waste };
   });
 }
 
@@ -118,16 +121,18 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
   for (const world of worlds) {
     let s = world;
     let burned = 0;
+    let waste = 0;
     for (const a of actions) {
       if (s.phase !== 'PLAY') break;
       try {
         const result = apply(s, a);
+        waste += misplay(s, p, a, stance);
         burned += result.events.filter((e) => e.type === 'burn' && e.player === p).length;
         s = result.state;
         s.log = [];
       } catch { continue; }
     }
-    let turn = tempo(s, p) - 5 * burned + (s.phase === 'PLAY' ? danger(s, p) : 0);
+    let turn = tempo(s, p) - 5 * burned - waste + (s.phase === 'PLAY' ? danger(s, p) : 0);
     let before = s.phase === 'PLAY' || s.winner === p ? 0 : -1000;
     if (s.phase === 'PLAY') {
       s = apply(s, { type: 'END_TURN', player: p }).state;
@@ -238,8 +243,8 @@ export function createPolicy(_sw: Switches = {}): Policy {
     const worlds = Array.from({ length: WORLDS }, () => imagine(state, rng));
     const lethal = findLethal(worlds, p);
     if (lethal.sure) return lethal.sure[0];
-    const stance = stanceOf(state, p);
-    const start: Plan = { actions: [], state: worlds[0], value: judge(worlds[0], p, stance) };
+    const stance = state.openLists ? planned(state, p, stanceOf(state, p)) : stanceOf(state, p);
+    const start: Plan = { actions: [], state: worlds[0], value: judge(worlds[0], p, stance), waste: 0 };
     let plans = [...candidates(searchTurn(start, p, stance)), ...lethal.gambles, []];
     if (state.players[1 - p].secrets.length) {
       // Also plan as if no trap were there, so a full turn is on the table whichever secret this world guessed.

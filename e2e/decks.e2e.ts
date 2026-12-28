@@ -210,6 +210,26 @@ test('Constructed sends you to build a deck first', async ({ page }) => {
   await expect(page.locator('.deck-name')).toHaveValue('Half a deck');
 });
 
+test('the opponent chosen is the one you play, also next time', async ({ page }) => {
+  const foe = OPPONENTS[OPPONENTS.length - 1];
+  await withDecks(page, TOTEMS);
+  await go(page, 'constructed');
+  await expect(act(page, 'opponent', SHAMAN.id)).toHaveAttribute('aria-pressed', 'true');
+  await act(page, 'opponent', foe.id).click();
+  await fits(page);
+  await page.reload();
+  await go(page, 'constructed');
+  await expect(act(page, 'opponent', foe.id)).toHaveAttribute('aria-pressed', 'true');
+  await act(page, 'list').click();
+  await expect(page.locator('.listing li')).toHaveCount(new Set(foe.cards).size);
+  await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
+  await act(page, 'duel').click();
+  await expect(act(page, 'mulligan')).toBeVisible();
+  const { game, duel: match } = await run(page);
+  expect(game.players[1].heroClass).toBe(foe.heroClass);
+  expect(match.lists[1]).toEqual(foe.cards);
+});
+
 test('the enemy deck can be read from the opening hand on, in the place of the log', async ({ page }) => {
   await withDecks(page, TOTEMS);
   await duel(page);

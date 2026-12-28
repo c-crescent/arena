@@ -1,6 +1,6 @@
 import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, TOP_COST, type Filters } from '../decks/browse';
 import { copyLimit, DECK_SIZE, isPlayable, NAME_LENGTH, recordOf, refusal, withResult, type Deck, type Refusal } from '../decks/deck';
-import { OPPONENTS } from '../decks/opponents';
+import { OPPONENTS, type Opponent } from '../decks/opponents';
 import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
 import type { CardClass, PlayerId } from '../engine/types';
 import { button, cardFace, cardKind, count, deckTiles, manaCurve, portrait, tally } from './pieces';
@@ -36,7 +36,8 @@ export const newBuilding = (): Building => ({
 
 export const shelfOf = (v: View): Shelf => (v.place === 'editor' ? v.building.picks : v.building.collection);
 export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'editor' ? v.building.deck!.heroClass : undefined).map((c) => c.id);
-export const OPPONENT = OPPONENTS[0];
+// The opponent chosen last, or else the first.
+export const chosenFoe = (v: View): Opponent => OPPONENTS.find((o) => o.id === v.settings.opponent) ?? OPPONENTS[0];
 
 export const WHY: Record<Refusal, string> = {
   class: 'That card belongs to another class', legendary: 'Only one of each Legendary', copies: 'Only two of each card', full: `The deck already has ${DECK_SIZE} cards`,
@@ -120,7 +121,10 @@ export function chosenDeck(v: View): Deck | undefined {
 function constructedScreen(v: View, tip: string): string {
   const { decks, unsaved } = v.building;
   const chosen = chosenDeck(v);
-  const cls = OPPONENT.heroClass;
+  const foe = chosenFoe(v);
+  const rival = OPPONENTS.length === 1
+    ? `${portrait(foe.heroClass)}<strong>${HERO_NAMES[foe.heroClass]}</strong><span>${className(foe.heroClass)}</span>`
+    : `<ul class="choices" tabindex="0" aria-label="Opponents">${OPPONENTS.map((o) => `<li><button class="choose" data-act="opponent" data-arg="${o.id}" ${pressed(o === foe)}>${portrait(o.heroClass)}<strong>${HERO_NAMES[o.heroClass]}</strong><span>${className(o.heroClass)}</span></button></li>`).join('')}</ul>`;
   return `<main class="screen building constructed"><h1>Constructed</h1>${tip}${unsaved ? UNSAVED : ''}<div class="sides">
     <section aria-label="Your deck"><h2>Your deck</h2>
       ${decks.length ? `<ul class="choices" tabindex="0" aria-label="Your decks">${decks.map((d) => (isPlayable(d)
@@ -128,7 +132,7 @@ function constructedScreen(v: View, tip: string): string {
         : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('')}</ul>`
         : '<p>You have no decks yet.</p>'}
       ${button('go', 'Deck Building', chosen ? 'small' : 'primary', 'decks')}</section>
-    <section class="rival" aria-label="Your opponent"><h2>Your opponent</h2>${portrait(cls)}<strong>${HERO_NAMES[cls]}</strong><span>${className(cls)}</span>${button('list', 'View deck', 'small')}</section></div>
+    <section class="rival" aria-label="Your opponent"><h2>Your opponent</h2>${rival}${button('list', 'View deck', 'small')}</section></div>
     ${chosen ? button('duel', 'Play', 'primary') : '<p>Finish a deck of 30 cards to play.</p>'}</main>`;
 }
 
@@ -160,8 +164,9 @@ export function buildingOverlay(v: View): string {
   const { zoom, listOpen } = v.building;
   if (v.place === 'collection' && zoom) return zoomed(v, zoom);
   if (v.place !== 'constructed' || !listOpen) return '';
+  const { heroClass, cards } = chosenFoe(v);
   return `<div class="modal listing" role="dialog" aria-modal="true" aria-label="Opponent's deck"><button class="dim" data-act="list" data-arg="" aria-label="Close" tabindex="-1"></button>
-    <div class="deck"><h2>${HERO_NAMES[OPPONENT.heroClass]}’s deck <span class="count">${OPPONENT.cards.length} cards</span></h2>${listBody(OPPONENT.cards)}${button('list', 'Close', 'small primary')}</div></div>`;
+    <div class="deck"><h2>${HERO_NAMES[heroClass]}’s deck <span class="count">${cards.length} cards</span></h2>${listBody(cards)}${button('list', 'Close', 'small primary')}</div></div>`;
 }
 
 // During a match: the list as it was at the start, with nothing crossed off.
