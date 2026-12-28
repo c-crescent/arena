@@ -70,7 +70,7 @@ Decisions:
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `UPCOMING` holds decks the game does not offer yet. |
+| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. |
 | `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
@@ -235,6 +235,7 @@ rule. A change to what the bot does should keep them passing.
 | `imagine.ts` | Samples hidden cards, secrets, draw order and dice. Never reads them from the state. |
 | `evaluate.ts` | Position, hand, secret, danger, overextension and tempo scores. |
 | `mulligan.ts` | Opening hand. |
+| `plans.ts` | How the owner wants the constructed decks played: `misplay` is what a card loses by being played before its moment, and `planned` sets who goes for the face. Only with `openLists`, so Arena never uses it. |
 | `knowledge.ts` | Card lists by role and what each class can plausibly do. New card pools need entries here. |
 
 `PlayerState.ruledOut` is kept by the engine: for each set secret, what it has been shown not to be.
