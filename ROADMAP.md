@@ -16,13 +16,12 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 0.10: more opponents and a deck tracker
 
-*Done when there is a choice of opponents, each playing its own deck to its plan, and you can follow both decks during
-any match.*
+*Done when there is a choice of opponents, each playing its own deck to its plan, and you can follow your own
+deck during any match.*
 
 - More opponents' decks, all chosen by the owner.
 - A deck tracker in Arena and Constructed. It shows which cards are left in your deck, never their order.
-- For the opponent, it shows the cards of its open list not seen yet in Constructed, and only the cards seen so far in
-  Arena. It never says which are in its hand or which secret is set.
+- The tracker covers your own deck only, not the opponent's.
 
 ## 1.0: finished recreation
 
