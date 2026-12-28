@@ -11,8 +11,8 @@ const FORCE_OF_NATURE = 'VAN_EX1_571', SAVAGE_ROAR = 'VAN_CS2_011', KILL_COMMAND
 const HUNT_FROM = 6;
 const LOW = 12;
 
-// Behind by about a whole card's worth of mana on the board, and under attack.
-const overrun = (state: GameState, p: PlayerId, stance: Stance) => stance.pressure > 0.2 && boardMana(state.players[1 - p]) - boardMana(state.players[p]) >= 4;
+// About to lose the board: well behind on it, and facing enough attack to die within about three turns.
+const overrun = (state: GameState, p: PlayerId, stance: Stance) => stance.pressure > 0.35 && boardMana(state.players[1 - p]) - boardMana(state.players[p]) >= 5;
 
 export function planned(state: GameState, p: PlayerId, stance: Stance): Stance {
   const me = state.players[p];
@@ -24,7 +24,7 @@ export function planned(state: GameState, p: PlayerId, stance: Stance): Stance {
   return plans;
 }
 
-// What a card loses by being played now instead of in its moment: more than the mana it would use up, less than a lost game. A sure kill is found before any of this counts.
+// What a card loses by being played now instead of in its moment: more than the mana and the trades it would bring, less than a lost game. A sure kill is found before any of this counts.
 export function misplay(state: GameState, p: PlayerId, action: Action, stance: Stance): number {
   if (!stance.plans || action.type !== 'PLAY') return 0;
   const me = state.players[p];
@@ -33,19 +33,19 @@ export function misplay(state: GameState, p: PlayerId, action: Action, stance: S
   const target = action.target;
   const life = foe.hp + foe.armor;
   switch (id) {
-    case FORCE_OF_NATURE: return overrun(state, p, stance) ? 0 : 12;
-    case SAVAGE_ROAR: return overrun(state, p, stance) ? 0 : 6;
-    case KILL_COMMAND: return overrun(state, p, stance) ? 0 : 8;
-    case GROMMASH: return overrun(state, p, stance) ? 0 : 16;
-    case BIG_GAME_HUNTER: return target || overrun(state, p, stance) ? 0 : 10;
-    case DOOMGUARD: return me.hand.length - 1 <= 2 || reach(me, foe) + 5 >= life / 2 ? 0 : 14;
+    case FORCE_OF_NATURE: return overrun(state, p, stance) ? 0 : 25;
+    case SAVAGE_ROAR: return overrun(state, p, stance) ? 0 : 15;
+    case KILL_COMMAND: return overrun(state, p, stance) ? 0 : 15;
+    case GROMMASH: return overrun(state, p, stance) ? 0 : 25;
+    case BIG_GAME_HUNTER: return target || overrun(state, p, stance) ? 0 : 25;
+    case DOOMGUARD: return me.hand.length - 1 <= 2 || reach(me, foe) + 5 >= life / 2 ? 0 : 25;
     case ALEXSTRASZA: {
       const own = target?.kind === 'hero' && target.player === p;
-      return own === (me.hp + me.armor <= LOW) ? 0 : 6;
+      return own === (me.hp + me.armor <= LOW) ? 0 : 25;
     }
     case POWER_OVERWHELMING: {
       const on = target?.kind === 'minion' ? me.board.find((m) => m.iid === target.iid) : undefined;
-      return on && on.cardId === EGG && !on.silenced ? 0 : 2;
+      return on && on.cardId === EGG && !on.silenced ? 0 : 10;
     }
     default: return 0;
   }
