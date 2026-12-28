@@ -159,7 +159,7 @@ Decisions:
 - Velen doubles via transient `spellMult` around spell/power execution, so it reaches every damage/heal primitive in
   that window unless the caller passes `raw`, as fatigue and Life Tap's own damage do.
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
-- Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
+- Mulligan is sequential-apply but both players act independently; no timer, so Nozdormu does nothing (the owner decided not to build one).
 - Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, Blackrock Mountain cards in `test/brm.test.ts`, and the rest
   by random-game stress.
 
