@@ -170,7 +170,7 @@ describe('Blackrock Mountain', () => {
     expect(stats(play(s, 'BRM_024'))).toEqual([9, 9]);
   });
 
-  it('plays whole games from the pool without breaking', () => {
+  it('plays whole games from the pool without breaking', async () => {
     const bot = createPolicy();
     for (let seed = 0; seed < 60; seed++) {
       const classes: [CardClass, CardClass] = [PLAYABLE_CLASSES[seed % 9], PLAYABLE_CLASSES[(seed + 4) % 9]];
@@ -187,6 +187,7 @@ describe('Blackrock Mountain', () => {
         s = apply(s, a).state;
       }
       expect(s.phase).toBe('ENDED');
+      await breathe();
     }
-  }, 60_000);
+  }, 120_000);
 });

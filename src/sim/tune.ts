@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chooseMulligan } from '../ai/mulligan';
 import { createPolicy } from '../ai/planner';
 import { parseSwitches, SWITCHES } from '../ai/switches';
+import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { draftDeck } from '../draft/drafter';
 import { PLAYABLE_CLASSES, type NewGameOptions } from '../engine/game';
 import { pick, seedFromString } from '../engine/rng';
@@ -12,23 +13,23 @@ import { playGame } from './run';
 
 const DRAFT_SKILL = 0.5;
 
-interface Job { variant: string; base: string; seed: string; from: number; to: number; }
+interface Job { variant: string; base: string; seed: string; from: number; to: number; pool?: PoolId; }
 interface Part { pairs: number[]; turns: number; ms: number; }
 
-function matchFor(seed: string): NewGameOptions {
+function matchFor(seed: string, pool: PoolId): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];
-  return { seed, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL), draftDeck(rng, classes[1], DRAFT_SKILL)] };
+  return { seed, pool, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL, pool), draftDeck(rng, classes[1], DRAFT_SKILL, pool)] };
 }
 
 // Each pair plays one match twice with the policies swapped, which cancels out decks, class and coin.
-export function playPairs({ variant, base, seed, from, to }: Job): Part {
+export function playPairs({ variant, base, seed, from, to, pool = DEFAULT_POOL }: Job): Part {
   const candidate = createPolicy(parseSwitches(variant));
   const baseline = createPolicy(parseSwitches(base));
   const started = performance.now();
   const part: Part = { pairs: [], turns: 0, ms: 0 };
   for (let i = from; i < to; i++) {
-    const match = matchFor(`${seed}-${i}`);
+    const match = matchFor(`${seed}-${i}`, pool);
     const points = ([0, 1] as const).map((seat) => {
       const end = playGame(match, seat === 0 ? [candidate, baseline] : [baseline, candidate], undefined, chooseMulligan);
       part.turns += end.turn;
@@ -51,10 +52,10 @@ function runInWorker(job: Job): Promise<Part> {
   });
 }
 
-async function runVariant(variant: string, base: string, pairs: number, seed: string): Promise<VariantResult> {
+async function runVariant(variant: string, base: string, pairs: number, seed: string, pool: PoolId): Promise<VariantResult> {
   const workers = Math.min(pairs, availableParallelism());
   const cut = (i: number) => Math.floor(i * pairs / workers);
-  const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runInWorker({ variant, base, seed, from: cut(i), to: cut(i + 1) })));
+  const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runInWorker({ variant, base, seed, pool, from: cut(i), to: cut(i + 1) })));
   return {
     variant, base,
     pairs: parts.flatMap((p) => p.pairs),
@@ -67,15 +68,18 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const at = args.indexOf('--base');
   const base = at >= 0 ? args.splice(at, 2)[1] ?? '' : 'baseline';
+  const from = args.indexOf('--pool');
+  const pool = (from >= 0 ? args.splice(from, 2)[1] : DEFAULT_POOL) as PoolId;
   const [count = '200', seed = 'tune', ...named] = args;
   const pairs = Number(count);
   const variants = named.length ? named : Object.keys(SWITCHES);
-  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b]');
+  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT]');
+  if (!POOLS.some((p) => p.id === pool)) throw new Error(`unknown pool: ${pool}`);
   if (!variants.length) throw new Error('no experiments to run: add one to src/ai/switches.ts');
   [base, ...variants].forEach(parseSwitches);
   const results: VariantResult[] = [];
   for (const variant of variants) {
-    results.push(await runVariant(variant, base, pairs, seed));
+    results.push(await runVariant(variant, base, pairs, seed, pool));
     console.error(`done ${variant}`);
   }
   console.log(formatReport(results));

@@ -768,12 +768,14 @@ describe('whole games in the Goblins vs Gnomes pool', () => {
     return s;
   }
 
-  it('finish with random play', () => {
-    for (let seed = 0; seed < 400; seed++) game(seed);
+  it('finish with random play', async () => {
+    for (let seed = 0; seed < 400; seed++) { game(seed); if (seed % 50 === 49) await breathe(); }
   }, 120_000);
-  it('finish with the opponent AI, and repeat from the same seed', () => {
-    for (let seed = 0; seed < 6; seed++) game(seed, defaultPolicy);
-    expect(game(1, createPolicy()).log).toEqual(game(1, createPolicy()).log);
+  it('finish with the opponent AI, and repeat from the same seed', async () => {
+    for (let seed = 0; seed < 6; seed++) { game(seed, defaultPolicy); await breathe(); }
+    const first = game(1, createPolicy()).log;
+    await breathe();
+    expect(game(1, createPolicy()).log).toEqual(first);
   }, 300_000);
 });
 

@@ -2,12 +2,12 @@ import { apply, legalActions } from '../engine/game';
 import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
-import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
+import { basic, danger, DOOMED, evaluate, inspired, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, listTgt, PLAY_TRIGGERS } from './knowledge';
 import { findLethal, run } from './lethal';
 import type { Policy } from './policy';
-import type { Switches } from './switches';
+import { active, type Switches } from './switches';
 
 const BEAM = 12;
 const MAX_DEPTH = 12;
@@ -230,8 +230,10 @@ function candidates(found: Plan[]): Action[][] {
   return picked.map((plan) => plan.actions);
 }
 
-export function createPolicy(_sw: Switches = {}): Policy {
+export function createPolicy(sw: Switches = {}): Policy {
   return (state, rng) => {
+    active.sw = sw;
+    listTgt(!!sw.lists);
     const p = state.active;
     const worlds = Array.from({ length: WORLDS }, () => imagine(state, rng));
     const lethal = findLethal(worlds, p);
@@ -248,7 +250,8 @@ export function createPolicy(_sw: Switches = {}): Policy {
     }
     plans = [...plans.map((actions) => triggersFirst(worlds[0], p, actions)), ...plans];
     // A hero power that draws goes first or not at all, so its card is known before anything else is spent.
-    if (actedThisTurn(state, p) && draws(worlds[0], p, { type: 'POWER', player: p })) {
+    const again = sw.inspire && (inspired(state.players[p]) || !!state.players[p].powerUses);
+    if (!again && actedThisTurn(state, p) && draws(worlds[0], p, { type: 'POWER', player: p })) {
       plans = plans.map((actions) => actions.filter((a) => a.type !== 'POWER'));
     }
     let chosen: Action[] = [];

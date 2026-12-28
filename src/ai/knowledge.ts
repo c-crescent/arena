@@ -133,3 +133,25 @@ export function likelyCard(cls: CardClass, roll: number, from: PoolId = DEFAULT_
 }
 
 export const isSecretCard = (id: string): boolean => (cardDef(id).mechanics ?? []).includes('SECRET');
+
+export const hasInspire = (id: string): boolean => (cardDef(id).mechanics ?? []).includes('INSPIRE');
+
+// What a better Hero Power is worth over the one the class starts with.
+export const POWER_VALUE: Record<string, number> = {
+  AT_050t: 3, AT_132_DRUID: 4, AT_132_HUNTER: 4, AT_132_MAGE: 5, AT_132_PALADIN: 5, AT_132_PRIEST: 4, AT_132_ROGUE: 4,
+  AT_132_SHAMAN: 4, AT_132_WARLOCK: 4, AT_132_WARRIOR: 4,
+};
+
+let listed = false;
+export function listTgt(on: boolean): void {
+  if (on === listed) return;
+  listed = on;
+  const put = (set: Set<string>, ids: string) => { for (const id of ids.split(' ')) if (on) set.add(id); else set.delete(id); };
+  const fill = (map: Record<string, number>, values: Record<string, number>) => { for (const [id, n] of Object.entries(values)) if (on) map[id] = n; else delete map[id]; };
+  put(HARD_REMOVAL, 'AT_001 AT_005 AT_025 AT_044');
+  put(AREA_DAMAGE, 'AT_051 AT_078');
+  put(PLAY_TRIGGERS, 'AT_029 AT_045 AT_061 AT_075 AT_121');
+  fill(BURN, { AT_037: 2, AT_064: 3, AT_087: 2 });
+  fill(ENGINES, { AT_003: 1, AT_006: 1, AT_008: 3, AT_014: 2, AT_027: 3, AT_031: 1, AT_039: 1, AT_066: 1, AT_083: 1, AT_100: 3, AT_121: 1 });
+  fill(DEATHRATTLE_STATS, { AT_019: 2, AT_036: 8 });
+}

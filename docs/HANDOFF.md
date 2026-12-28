@@ -223,14 +223,14 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT]`. No names = every switch. Uses all cores. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
   A policy against itself scores exactly 50%.
 - Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
   the switch. With several switches in one run, expect an occasional false "better".
-- 500 pairs take about 30 s and resolve differences of roughly 2 points.
+- A game takes about 4 s of one core, so 500 pairs take about 17 minutes on four; they resolve differences of roughly 2 points.
 
 The bot takes about 22 ms per decision on average in Node, 155 ms at the 99th percentile and 803 ms at worst.
 

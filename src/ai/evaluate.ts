@@ -4,8 +4,9 @@ import { hasWindfury } from '../engine/keywords';
 import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
+import { active } from './switches';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, isSecretCard, POWER_DAMAGE, TEAM_BUFFS, WEAPON_CLASSES,
+  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
 
 export const WIN = 1e6;
@@ -25,7 +26,7 @@ export function minionValue(m: Minion): number {
 
 const boardValue = (pl: PlayerState) => pl.board.reduce((sum, m) => sum + minionValue(m), 0);
 // A charge is worth less than the hit it makes, or weapons would be saved forever. A Wicked Knife is free to replace.
-const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' ? 0.2 : 0.45);
+const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || (active.sw.power && w.cardId === 'AT_132_ROGUEt') ? 0.2 : 0.45);
 // Mana crystals pay off every turn that is left, so early ones are worth the most.
 const crystals = (n: number) => 4 * n - 0.17 * n * n;
 const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (hasWindfury(m) ? 2 : 1));
@@ -87,7 +88,7 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
 export function basic(state: GameState, p: PlayerId): number {
   if (state.phase === 'ENDED') return state.winner === null ? 0 : state.winner === p ? WIN : -WIN;
   const side = (pl: PlayerState, foe: PlayerState) =>
-    boardValue(pl) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
+    boardValue(pl) + (active.sw.power ? POWER_VALUE[pl.heroPowerId] ?? 0 : 0) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
     + lifeValue(pl.hp + pl.armor) - (reach(foe, pl) >= pl.hp + pl.armor ? 8 : 0);
   const [me, foe] = [state.players[p], state.players[1 - p]];
   return side(me, foe) - side(foe, me);
@@ -110,6 +111,7 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
     // Priced by the damage it carries, so a big spell is not spent on a small minion.
     return CARD + (inReach ? 0.7 : 0.5 * cramped) * BURN[id];
   }
+  if (active.sw.hold && hasInspire(id) && me.maxMana < cardDef(id).cost + 2 && me.maxMana + 1 >= cardDef(id).cost + 2) return CARD + 5 * cramped;
   if (isSecretCard(id)) return 2.7;
   if ((id === 'VAN_EX1_066' || id === 'VAN_EX1_558') && WEAPON_CLASSES.has(foe.heroClass) && !foe.weapon) return CARD + 0.5 * cramped;
   if (id === 'VAN_NEW1_003' && foe.heroClass !== 'WARLOCK' && !me.board.some((m) => cardDef(m.cardId).race === 'DEMON')) return 0.3;
@@ -193,6 +195,9 @@ function bestSpend(costs: number[], mana: number): number {
   return 31 - Math.clz32(sums);
 }
 
+// Whether an Inspire minion is waiting for the Hero Power.
+export const inspired = (pl: PlayerState) => pl.board.some((m) => !m.silenced && hasInspire(m.cardId));
+
 // How well this turn used its mana and attacks and sets up the next one. Judged as the turn ends, before the enemy moves.
 export function tempo(state: GameState, p: PlayerId): number {
   if (state.phase !== 'PLAY') return 0;
@@ -203,7 +208,7 @@ export function tempo(state: GameState, p: PlayerId): number {
   const costs = [...hand.map((h) => h.cost), 2].filter((c) => c > 0 && c <= next);
   const taxed = hand.reduce((sum, h) => sum + Math.max(-3, Math.min(3, h.cost - h.printed)), 0);
   // Early on a minion that stays beats a hero power.
-  const early = me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
+  const early = !(active.sw.inspire && inspired(me)) && me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
     && me.hand.some((h) => cardDef(h.cardId).type === 'MINION' && effectiveCost(state, p, h) <= me.mana + 2);
   const idleSwing = canHeroAttack(state, p) ? heroAttackValue(state, p) : 0;
   return -(me.maxMana <= 6 ? 1 : 0.6) * unused - 0.8 * me.overloadPending - 0.35 * (next - bestSpend(costs, next)) - 0.2 * taxed - 0.25 * idleSwing - (early ? 1.5 : 0);
