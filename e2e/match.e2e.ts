@@ -1553,7 +1553,7 @@ test('a wound is heard, but Life Tap only as itself, and so are cards and button
     HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
   });
   const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
-  const [wound, blow] = ['Hero_portrait_crack_1.wav', 'FX_Minion_AttackImpact.wav'];
+  const [wound, blow] = ['Sneaky_Target_Damage_02.wav', 'FX_Minion_AttackImpact.wav'];
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', heroPowerUsed: false, powerUses: 0 } });
   await page.locator('.power[data-act="power"]').click();
@@ -1571,6 +1571,20 @@ test('a wound is heard, but Life Tap only as itself, and so are cards and button
   await page.locator('.menu-button').click();
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect.poll(spoken).toContain(wound);
+});
+
+test('a defeated hero is heard cracking, then exploding', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [FIREBALL], 0, 10, { foe: { hp: 1 } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.result')).toContainText('Victory');
+  const spoken = await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  expect(spoken.filter((file) => file.startsWith('Hero_portrait'))).toEqual(['Hero_portrait_crack_1.wav', 'Hero_portrait_explode_1.wav']);
 });
 
 test('a Battlecry is shouted once the minion has landed, and not when its condition is not met', ONE_SIZE, async ({ page }) => {

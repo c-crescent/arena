@@ -10,6 +10,7 @@ Notable changes to Classic HS, newest first. The format follows
 - A minion whose Battlecry goes off shouts it in a burst of light, with Hearthstone's sound for it. What it gains for itself
   shows after that.
 - Buttons make a sound when the mouse comes to them, and your hero is heard taking any damage, louder the more it takes.
+- A defeated hero's portrait is heard cracking before it explodes.
 
 ### Changed
 - Pointing at and choosing cards, minions landing, weapons striking and breaking, Divine Shield breaking, freezing, Overload,

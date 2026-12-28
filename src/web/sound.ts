@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
-import { BATTLECRY, BUTTON_HOVER, ENEMY_PASS, INTERFACE, JOUST_WON, SPELLS, THEN } from './effectFiles';
+import { BATTLECRY, BUTTON_HOVER, CRACK, ENEMY_PASS, INTERFACE, JOUST_WON, SPELLS, THEN } from './effectFiles';
 import { effect, setVoiceLevel, wakeVoices } from './voice';
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -66,6 +66,10 @@ export function buttonHover(): void {
 
 export function enemyPass(): void {
   effect(ENEMY_PASS, { volume: LEVEL.turn });
+}
+
+export function crackSound(): void {
+  effect(CRACK, { volume: 0.9 });
 }
 
 export function battlecrySound(): void {

@@ -2,7 +2,7 @@
 import { COLORS, GOLD, glow, pick, pillar, pop, puff, quiet, type Colors, type Find } from './effects';
 import { actor, CARD, inOut, layer, mix, quake, random, ripple, run, scatter, shatter, slowing, spawn, spotOf, sustain, tempo, twoSided, type Place, type Spot } from './motion';
 
-import { sound } from './sound';
+import { crackSound, sound } from './sound';
 
 const BLOOD: Colors = ['#ffd0c8', '#e2452f', '#6d0f14'];
 const EARTH: Colors = ['#e8dcc0', '#b59a6e', '#6d5a43'];
@@ -339,6 +339,7 @@ export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: 
   const cracks = pictured(`<path pathLength="1" d="${CRACKS}" stroke="${colors[0]}" stroke-width="2.6" stroke-dasharray="0 1"/>`, at.w, at.w * 1.1);
   cracks.style.transform = `translate(${at.x - at.w / 2}px, ${at.y - at.w * 0.55}px)`;
   cracks.style.filter = `drop-shadow(0 0 5px ${colors[1]})`;
+  crackSound();
   await run(430, (t) => {
     cracks.querySelector('path')!.setAttribute('stroke-dasharray', `${Math.min(1, t * 1.13)} 1`);
     hero.style.translate = `${Math.sin(t * 28) * t * 5}px 0`;

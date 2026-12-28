@@ -19,7 +19,7 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
   heavy: ['FX MinionSummonLarge Drop'],
   hit: ['FX Minion AttackImpact'],
   smash: ['FX Minion AttackImpactLarge'],
-  hurt: ['Hero portrait crack 1'],
+  hurt: ['Sneaky Target Damage 02'],
   slash: ['Shared ClawSlash Impact 1', 'Shared ClawSlash Impact 2'],
   break: ['Weapon Destruction 01'],
   death: ['Minion Death 01', 'Minion Death 02', 'Minion Death 03', 'Minion Death 04'],
@@ -57,6 +57,9 @@ export const BUTTON_HOVER = 'Small Mouseover';
 
 // The opponent handing the turn back.
 export const ENEMY_PASS = 'FX EndTurn Enemy';
+
+// The cracks that run over a defeated hero before the portrait explodes.
+export const CRACK = 'Hero portrait crack 1';
 
 // A minion's Battlecry going off.
 export const BATTLECRY = 'Battlecry 1';
