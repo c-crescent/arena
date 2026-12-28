@@ -4,7 +4,6 @@ import { hasWindfury } from '../engine/keywords';
 import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
-import { active } from './switches';
 import {
   AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
@@ -26,7 +25,9 @@ export function minionValue(m: Minion): number {
 
 const boardValue = (pl: PlayerState) => pl.board.reduce((sum, m) => sum + minionValue(m), 0);
 // A charge is worth less than the hit it makes, or weapons would be saved forever. A Wicked Knife is free to replace.
-const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || (active.sw.power && w.cardId === 'AT_132_ROGUEt') ? 0.2 : 0.45);
+const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || w.cardId === 'AT_132_ROGUEt' ? 0.2 : 0.45);
+// A better Hero Power pays off over the turns still to come, so it is worth less to a side close to dying.
+const powerValue = (pl: PlayerState) => (POWER_VALUE[pl.heroPowerId] ?? 0) * Math.min(1, (pl.hp + pl.armor) / 15);
 // Mana crystals pay off every turn that is left, so early ones are worth the most.
 const crystals = (n: number) => 4 * n - 0.17 * n * n;
 const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (hasWindfury(m) ? 2 : 1));
@@ -51,9 +52,11 @@ export interface Stance {
   pressure: number;
   // The hand size the turn started from, to count what card draw gains.
   hand: number;
+  // The turn being planned.
+  turn: number;
 }
 
-export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, hand: 0 };
+export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, hand: 0, turn: -1 };
 
 // Mana sunk into the minions played from hand: the tempo a side has banked, in the units the game is played in.
 // Tokens cost nothing to count here; their mana went into the card or hero power that made them.
@@ -81,6 +84,7 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
     contest: boardMana(foe) - boardMana(me) >= 2 && pressure > 0.2,
     pressure,
     hand: me.hand.length,
+    turn: state.turn,
   };
 }
 
@@ -88,7 +92,7 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
 export function basic(state: GameState, p: PlayerId): number {
   if (state.phase === 'ENDED') return state.winner === null ? 0 : state.winner === p ? WIN : -WIN;
   const side = (pl: PlayerState, foe: PlayerState) =>
-    boardValue(pl) + (active.sw.power ? POWER_VALUE[pl.heroPowerId] ?? 0 : 0) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
+    boardValue(pl) + powerValue(pl) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
     + lifeValue(pl.hp + pl.armor) - (reach(foe, pl) >= pl.hp + pl.armor ? 8 : 0);
   const [me, foe] = [state.players[p], state.players[1 - p]];
   return side(me, foe) - side(foe, me);
@@ -111,7 +115,6 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
     // Priced by the damage it carries, so a big spell is not spent on a small minion.
     return CARD + (inReach ? 0.7 : 0.5 * cramped) * BURN[id];
   }
-  if (active.sw.hold && hasInspire(id) && me.maxMana < cardDef(id).cost + 2 && me.maxMana + 1 >= cardDef(id).cost + 2) return CARD + 5 * cramped;
   if (isSecretCard(id)) return 2.7;
   if ((id === 'VAN_EX1_066' || id === 'VAN_EX1_558') && WEAPON_CLASSES.has(foe.heroClass) && !foe.weapon) return CARD + 0.5 * cramped;
   if (id === 'VAN_NEW1_003' && foe.heroClass !== 'WARLOCK' && !me.board.some((m) => cardDef(m.cardId).race === 'DEMON')) return 0.3;
@@ -169,6 +172,8 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   if (stance.aggressor) v += -0.3 * (foe.hp + foe.armor);
   else v -= 0.15 * boardValue(foe);
   for (const card of me.hand) v += handValue(state, p, card) - CARD;
+  // An Inspire minion played this turn counts for its stats and what it has already done, not for what it may do later.
+  for (const m of me.board) if (m.summonedTurn === stance.turn && !m.silenced && hasInspire(m.cardId)) v -= ENGINES[m.cardId] ?? 0;
   // The Coin saved for a better turn is a luxury when the board has to be taken back now.
   if (stance.contest && me.hand.some((h) => h.cardId === COIN)) v -= 2;
   // Card advantage: a drawn card refuels a short hand, but does nothing for a board under attack.
@@ -208,7 +213,7 @@ export function tempo(state: GameState, p: PlayerId): number {
   const costs = [...hand.map((h) => h.cost), 2].filter((c) => c > 0 && c <= next);
   const taxed = hand.reduce((sum, h) => sum + Math.max(-3, Math.min(3, h.cost - h.printed)), 0);
   // Early on a minion that stays beats a hero power.
-  const early = !(active.sw.inspire && inspired(me)) && me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
+  const early = !inspired(me) && me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
     && me.hand.some((h) => cardDef(h.cardId).type === 'MINION' && effectiveCost(state, p, h) <= me.mana + 2);
   const idleSwing = canHeroAttack(state, p) ? heroAttackValue(state, p) : 0;
   return -(me.maxMana <= 6 ? 1 : 0.6) * unused - 0.8 * me.overloadPending - 0.35 * (next - bestSpend(costs, next)) - 0.2 * taxed - 0.25 * idleSwing - (early ? 1.5 : 0);

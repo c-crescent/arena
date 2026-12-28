@@ -128,8 +128,10 @@ Decisions:
 
 The cards, the three formats and the screen support are in. Still to do:
 
-- **Opponent.** It plays every legal move, and knows the damage of the new powers and the new secrets. It does not yet
-  hold its Hero Power for an Inspire minion, draft for Joust or Dragons, or value the upgraded powers.
+- **Opponent.** It uses the Hero Power again after an Inspire minion or with extra uses (a Hero Power that draws was dropped
+  once mana was spent), values an upgraded Hero Power by its owner's Health (`POWER_VALUE`), and knows the roles of the new
+  cards. An Inspire minion played this turn counts only for its stats and what it has already done, by the owner's
+  choice: stats on the board come first. The ratings already draft for Joust and Dragons.
 
 Spell sounds: the wiki's card pages list none, so `effectFiles.ts` was picked from a listing of every audio file there
 (`list=allimages`). About ten of the new cards have a recording of their own; the rest borrow a related card's.

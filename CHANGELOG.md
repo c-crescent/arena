@@ -12,6 +12,8 @@ Notable changes to Classic HS, newest first. The format follows
   resumes by itself.
 - The Grand Tournament: its 132 cards as they launched in August 2015, with Inspire, Joust, the upgraded Hero Powers,
   their pictures, and sounds for the minions, spells and Joust.
+- The opponent knows The Grand Tournament: it uses its Hero Power after an Inspire minion, values Justicar Trueheart's
+  better Hero Powers, saves its new removal, and puts stats on the board before future Inspire effects.
 
 ### Changed
 - The game is now called Classic HS.
