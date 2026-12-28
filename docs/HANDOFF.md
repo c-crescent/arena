@@ -123,6 +123,36 @@ Decisions:
 - **Freeze thaw:** at end of owner's turn if the character did not attack.
 - **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
 
+## Next: 0.8, The Grand Tournament
+
+Nothing of it is built yet.
+
+**Card data.** 132 collectible cards, `set` `TGT`, ids `AT_*`. Take class, rarity, mechanics and ids from the latest
+data and name, cost, stats and wording from build 9786 (August 2015), the oldest served that has them, as
+`data/build-brm.mjs` does. Twenty-three cards have changed cost or stats since. 9786 entries have no `cardClass`.
+Tokens include the nine upgraded hero powers (`AT_132_*`), Lightning Jolt (`AT_050t`), the War Kodo, the Ambush
+(`AT_035t`) and the two forms of Living Roots and Druid of the Saber. Compare the wiki's pictures with the launch text
+by eye (`EARLIER` and `PATCHES` in `web/art.ts`).
+
+**Formats.** `PoolId` becomes Classic, Classic to GvG and Classic to TGT. `NAXX` and `BRM` are used by `POOL_SETS`
+(`engine/data.ts`), `POOLS` (`draft/cardPool.ts`), `POOL_IDS` (`web/settings.ts`), Webspinner's pool
+(`effects/naxx.ts`) and tests. A saved run or setting in a dropped format needs moving to a kept one. The sets
+themselves stay.
+
+**New in the engine.**
+- Inspire: triggers after the Hero Power has resolved, in order of play.
+- Joust: each side reveals a random minion from its deck; yours wins only if it costs more. Both stay in the deck.
+- The Hero Power can now change and be used more than once: Justicar Trueheart, Charged Hammer, Sideshow Spelleater,
+  Fallen Hero, Garrison Commander, Coldarra Drake, Maiden of the Lake, Saboteur, Fencing Coach, Poisoned Blade.
+- Discard triggers (Tiny Knight of Evil, Fist of Jaraxxus), and cards that act when drawn (Ambush, Sea Reaver).
+- Three secrets (Bear Trap, Effigy, Competitive Spirit), to add to `SECRET_IDS` and to what the opponent can guess.
+- Cards that answer being targeted (Eydis Darkbane, Fjola Lightbane), damage moved to another minion (Bolf
+  Ramshield), and cost changes (Aviana, Frost Giant, Knight of the Wild).
+
+**The rest.** The owner's ratings for `data/ratings.json` (the sheet has proposed synergy notes; "expensive minions"
+and "Taunt minions" would be new entries in `SYNERGIES`), draft odds, sounds, and an opponent that uses its Hero Power
+with Inspire in mind and drafts for Joust.
+
 ## Data gotchas (`data/cards.json`)
 
 - Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
