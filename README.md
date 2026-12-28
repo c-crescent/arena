@@ -1,4 +1,4 @@
-# Classic Arena (June 2014) — PVE Fan Recreation
+# Classic HS (June 2014) — PVE Fan Recreation
 
 A fan-made, player-vs-AI recreation of original Classic **Hearthstone Arena** as it was at the
 June 2014 launch patch (1.0.0.5832). Draft a 30-card deck from the frozen Classic card pool, then

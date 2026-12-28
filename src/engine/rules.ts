@@ -63,6 +63,13 @@ export function applyMulligan(state: GameState, player: PlayerId, replace: numbe
 export function startTurn(state: GameState, p: PlayerId): void {
   state.active = p;
   state.turn += 1;
+  // A game that reaches its 90th turn is a tie, before anything happens in it.
+  if (state.turn >= 90) {
+    state.phase = 'ENDED';
+    state.winner = null;
+    log(state, 'gameOver', { winner: null });
+    return;
+  }
   const pl = state.players[p];
   pl.maxMana = Math.min(10, pl.maxMana + 1);
   pl.overloadLocked = pl.overloadPending;
@@ -85,9 +92,13 @@ export function startTurn(state: GameState, p: PlayerId): void {
   }
   for (; pl.headcrackReturn > 0; pl.headcrackReturn--) P.addCardToHand(state, p, 'VAN_EX1_137');
   log(state, 'turnStart', { player: p, turn: state.turn });
-  P.drawCards(state, p, 1);
+  // Start-of-turn effects, and the deaths they cause, come before the card for the turn.
   refreshAll(state);
   emit(state, { type: 'turnStart', player: p });
+  processDeaths(state);
+  if (state.phase !== 'PLAY') return;
+  P.drawCards(state, p, 1);
+  refreshAll(state);
   processDeaths(state);
 }
 

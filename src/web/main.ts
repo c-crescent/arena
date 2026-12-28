@@ -37,7 +37,7 @@ function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
 }
 
-const v: View = { run: null, choosingPool: false, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
+const v: View = { run: null, choosingPool: false, home: true, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -50,10 +50,11 @@ function save(game = v.game, log = v.log): void {
 function load(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { run: RunState | null; game: GameState | null; log: LogLine[] } | null;
-    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: saved.game, log: saved.log });
+    // A match under way comes straight back. Anything else waits behind the main menu.
+    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: saved.game, home: !saved.game, log: saved.log });
     render(v);
   } catch {
-    Object.assign(v, { run: null, game: null, log: [] });
+    Object.assign(v, { run: null, game: null, home: true, log: [] });
   }
 }
 
@@ -1204,17 +1205,19 @@ function click(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (['new-run', 'pool', 'fight', 'abandon', 'concede', 'finish'].includes(name)) sound('button');
+  else if (['new-run', 'resume', 'home', 'pool', 'fight', 'abandon', 'concede', 'finish'].includes(name)) sound('button');
   else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);
-  if (['new-run', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
-  if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true });
+  if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
+  if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true, home: false });
+  else if (name === 'resume') v.home = false;
+  else if (name === 'home') Object.assign(v, { choosingPool: false, home: true });
   else if (name === 'pool') {
     Object.assign(v, { run: newRun(crypto.randomUUID(), arg as PoolId), choosingPool: false });
     v.settings.pool = arg as PoolId;
     saveSettings();
   }
-  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; }
+  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.home = true; }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
   else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], logOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
@@ -1231,7 +1234,7 @@ function click(name: string, arg: string): void {
   save();
   draw();
   animate?.();
-  if (v.run?.phase === 'DONE') { tempo.pace = paceOf(v.settings.mySpeed); void celebrate(one('.progress')!, v.run.wins); }
+  if (v.run?.phase === 'DONE' && !v.home) { tempo.pace = paceOf(v.settings.mySpeed); void celebrate(one('.progress')!, v.run.wins); }
   if (name === 'fight') openMatch();
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }

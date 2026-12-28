@@ -1,10 +1,31 @@
 # Changelog
 
-Notable changes to Classic Arena, newest first. The format follows
+Notable changes to Classic HS, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+- A main menu, with Arena and Settings on it, and Constructed, Deck Building and Collection marked as coming soon.
+  A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
+  resumes by itself.
+
+### Changed
+- The game is now called Classic HS.
+
+### Fixed
+- Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.
+- A game that reaches its 90th turn ends in a tie.
+- Power of the Horde summons the six Horde warriors, not stand-ins.
+- "Whenever" effects, such as Illidan Stormrage and Starving Buzzard, now come before a played card's Battlecry, and
+  "after" effects, such as Knife Juggler, behind it.
+- Start-of-turn effects now happen before you draw for the turn.
+- Area damage, and both sides of an attack, land in full before anything answers them, so Armorsmith no longer soaks
+  part of the Hellfire that set it off.
+- Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
+- Minions that answer the same event do so in the order they entered play, across both boards.
+- A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.
 
 ### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was

@@ -2,7 +2,7 @@ import { costAuraDelta } from './aura';
 import { cardDef } from './data';
 import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
-import { emit, log, processDeaths } from './events';
+import { emit, log, processDeaths, arrived, react } from './events';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
@@ -59,19 +59,23 @@ export function playCard(
   pl.hand.splice(hi, 1);
 
   if (def.type === 'MINION') {
-    const m = P.summon(state, p, hand.cardId, position);
+    const m = P.summon(state, p, hand.cardId, position, undefined, true);
     if (!m) throw new Error('board full');
     // Spent before the battlecry, so a Dragon Consort leaves its own discount for the next one.
     if (def.race === 'DRAGON') delete pl.dragonDiscount;
     if (hand.handAttack || hand.handHealth) { P.buff(m, hand.handAttack ?? 0, hand.handHealth ?? 0); refreshAll(state); }
+    // Every "whenever", on playing and then on summoning, comes before the Battlecry, and every "after" behind it.
+    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
+    emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
+    react(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId: hand.cardId });
     script?.battlecry?.({ state, player: p, target, choice, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;
-    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
-    emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
     processDeaths(state);
     afterMinionPlayed(state, p, m);
+    const stayed = findMinion(state, m.iid);
+    if (stayed) arrived(state, stayed.owner, stayed);
   } else if (def.type === 'SPELL') {
     if (pl.preparationActive) pl.preparationActive = false;
     if (isSecret(def)) pl.nextSecretCostZero = false;
@@ -98,10 +102,10 @@ export function playCard(
     }
   } else if (def.type === 'WEAPON') {
     P.equipWeapon(state, p, hand.cardId);
+    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
     script?.battlecry?.({ state, player: p, target, choice, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;
-    emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
   }
   refreshAll(state);
   processDeaths(state);

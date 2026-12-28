@@ -9,7 +9,7 @@ import * as P from './primitives';
 // Curse of Naxxramas, July 2014.
 
 const hasDeathrattle = (id: string) => hasMechanic(cardDef(id), 'DEATHRATTLE');
-const damageAllMinions = (c: Parameters<typeof dmg>[0], n: number) => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, n, { player: c.player }); };
+const damageAllMinions = (c: Parameters<typeof dmg>[0], n: number) => { P.together(c.state, () => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, n, { player: c.player }); }); };
 
 // ---------------- Neutral ----------------
 reg('FP1_001', { deathrattle: (c) => P.healHero(c.state, foe(c), 5) });
