@@ -4,7 +4,7 @@ import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal, run } from './lethal';
 import { misplay, planned } from './plans';
 import type { Policy } from './policy';
@@ -191,6 +191,8 @@ const MANA_CARDS = new Set([COIN, 'VAN_EX1_169']);
 // plan tries a hero power that draws, Life Tap, first too, even ahead of its other card draw. A small loss in the score
 // is accepted, since the score cannot count what the new card makes possible.
 const REVEAL_SLACK = 2;
+// With this many cards left in hand, one more is no use.
+const FULL_HAND = 9;
 function drawFirst(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Action[], top: number): Action[] {
   const start = worlds[0];
   const legalNow = (a: Action) => { try { apply(start, a); return true; } catch { return false; } };
@@ -223,6 +225,30 @@ function drawFirst(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Act
     if (value >= bestValue) { best = v; bestValue = value; }
   }
   return best;
+}
+
+// Mana still there when a plan is done goes into a hero power that draws, whatever the score says: the score takes
+// off life and adds danger, but cannot see the turns a new card gives. Only a likelier death speaks against it.
+function drawWithSpareMana(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Action[]): Action[] {
+  const power: Action = { type: 'POWER', player: p };
+  const end = run(worlds[0], chosen);
+  if (end.phase !== 'PLAY' || end.players[p].hand.length >= FULL_HAND || !draws(end, p, power)) return chosen;
+  const last = [...chosen, power];
+  // Low enough for one burst spell, life matters more than a card, so the score decides.
+  const tapped = run(end, [power]);
+  const { hp, armor } = tapped.players[p];
+  if (hp + armor <= best(CLASS_BURST[tapped.players[1 - p].heroClass], 10)) return chosen;
+  if (loses(worlds[0], p, last) && !loses(worlds[0], p, chosen)) return chosen;
+  const deaths = (actions: Action[]) => worlds.filter((world) => {
+    let s = run(world, actions);
+    if (s.phase === 'PLAY') s = apply(s, { type: 'END_TURN', player: p }).state;
+    if (s.phase === 'PLAY') s = reply(s);
+    return s.phase === 'ENDED' && s.winner !== p;
+  }).length;
+  if (deaths(last) > deaths(chosen)) return chosen;
+  // First, to plan with the new card, unless something on the way gains by the tap, such as Floating Watcher.
+  const first = [power, ...chosen];
+  return score(worlds, first, p, stance) >= score(worlds, last, p, stance) - REVEAL_SLACK ? first : last;
 }
 
 function candidates(found: Plan[]): Action[][] {
@@ -271,6 +297,7 @@ export function createPolicy(_sw: Switches = {}): Policy {
       if (saving) ({ actions: chosen, value: top } = saving);
     }
     chosen = drawFirst(worlds, p, stance, chosen, top);
+    chosen = drawWithSpareMana(worlds, p, stance, chosen);
     const first = chosen.find((a) => { try { apply(state, a); return true; } catch { return false; } });
     return first ?? { type: 'END_TURN', player: p };
   };

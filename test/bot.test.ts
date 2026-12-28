@@ -570,6 +570,31 @@ describe('draw first, then plan again', () => {
     expect(turn(s).actions).toEqual([{ type: 'POWER', player: 0 }]);
   });
 
+  // The match it was reported from: the Priest's board and a burst spell could then have killed the Warlock.
+  const behind = (hp: number) => {
+    const s = table('WARLOCK', 'PRIEST', 10);
+    s.openLists = true;
+    s.pool = 'TGT';
+    s.players[0].mana = 9;
+    s.players[0].hp = hp;
+    Object.assign(s.players[1], { hp: 11, maxMana: 10 });
+    s.turn = 20;
+    for (const id of ['FP1_002t', 'FP1_002t', 'BRM_006t', 'VAN_EX1_556']) putMinion(s, 0, id).attacksThisTurn = 1;
+    putMinion(s, 0, 'VAN_CS2_065', false);
+    putMinion(s, 1, OGRE);
+    putMinion(s, 1, YETI);
+    putMinion(s, 1, 'FP1_023');
+    return s;
+  };
+
+  it('taps with spare mana even when behind on the board', () => {
+    expect(turn(behind(17)).actions[0]).toEqual({ type: 'POWER', player: 0 });
+  });
+
+  it('does not tap down to where the enemy board kills it', () => {
+    expect(turn(behind(12)).actions).not.toContainEqual({ type: 'POWER', player: 0 });
+  });
+
   it('taps before playing a minion when it has the mana for both', () => {
     for (const [card, mana] of [[CROC, 4], [YETI, 6], [OGRE, 8], [OGRE, 10]] as const) {
       const s = table('WARLOCK', 'PRIEST', mana);

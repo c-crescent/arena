@@ -44,6 +44,8 @@ Notable changes to Classic HS, newest first. The format follows
 - Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
 
 ### Fixed
+- A Warlock opponent no longer ends its turn with mana to spare for Life Tap because it is behind on the board. It still
+  holds back when paying the life would make it likelier to die next turn.
 - Silver Hand Regent's Inspire summons its Silver Hand Recruit. Until now it did nothing.
 - Hero powers are round again on tall screens, where the larger mana crystals had squeezed them.
 - Flamewaker, Blackwing Corruptor, Dragon's Breath, Lava Shock and Ragnaros's DIE, INSECT! throw fire, where they showed a
