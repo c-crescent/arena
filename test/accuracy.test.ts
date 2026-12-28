@@ -137,6 +137,15 @@ describe('order of play', () => {
   });
 });
 
+describe('start of turn', () => {
+  it('lets start-of-turn effects resolve before the card for the turn is drawn', () => {
+    const s = fresh();
+    putMinion(s, 1, 'Mekka1'); // Homing Chicken: dies and draws three
+    s.players[1].deck.splice(0, 4, ...[YETI, YETI, YETI, 'VAN_CS2_231'].map((cardId, i) => ({ iid: 9900 + i, cardId, costMod: 0 })));
+    expect(endTurn(s).players[1].hand.at(-1)!.cardId).toBe('VAN_CS2_231');
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();

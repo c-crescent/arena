@@ -92,9 +92,13 @@ export function startTurn(state: GameState, p: PlayerId): void {
   }
   for (; pl.headcrackReturn > 0; pl.headcrackReturn--) P.addCardToHand(state, p, 'VAN_EX1_137');
   log(state, 'turnStart', { player: p, turn: state.turn });
-  P.drawCards(state, p, 1);
+  // Start-of-turn effects, and the deaths they cause, come before the card for the turn.
   refreshAll(state);
   emit(state, { type: 'turnStart', player: p });
+  processDeaths(state);
+  if (state.phase !== 'PLAY') return;
+  P.drawCards(state, p, 1);
+  refreshAll(state);
   processDeaths(state);
 }
 

@@ -20,6 +20,7 @@ Notable changes to Classic HS, newest first. The format follows
 - Power of the Horde summons the six Horde warriors, not stand-ins.
 - "Whenever" effects, such as Illidan Stormrage and Starving Buzzard, now come before a played card's Battlecry, and
   "after" effects, such as Knife Juggler, behind it.
+- Start-of-turn effects now happen before you draw for the turn.
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
 - Minions that answer the same event do so in the order they entered play, across both boards.
 - A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.
