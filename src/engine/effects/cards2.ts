@@ -33,7 +33,8 @@ reg('VAN_CS2_022', { spell: (c) => { const m = tm(c); if (m) P.transform(c.state
 reg('VAN_CS2_032', { spell: atOnce((c) => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 4 + c.sd, { player: c.player }); }) });
 reg('VAN_CS2_031', { spell: (c) => { if (!c.target) return; const frozen = c.target.kind === 'hero' ? c.state.players[c.target.player].heroFrozen : tm(c)?.frozen; if (frozen) dmg(c, c.target, 4 + c.sd); else P.freeze(c.state, c.target); } });
 reg('VAN_EX1_275', { spell: atOnce((c) => { const m = tm(c); if (!m) return; const targets = [m, ...adjacents(c, m)]; for (const t of targets) { P.damageMinion(c.state, t, 1 + c.sd, { player: c.player }); t.frozen = true; } }) });
-reg('VAN_CS2_028', { spell: atOnce((c) => { for (const m of enemyMinions(c)) { P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); m.frozen = true; } }) });
+// The freeze follows the answers to the damage, so a minion they bring out is frozen too.
+reg('VAN_CS2_028', { spell: (c) => { P.together(c.state, () => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); }); for (const m of enemyMinions(c)) m.frozen = true; } });
 reg('VAN_EX1_279', { spell: (c) => c.target && dmg(c, c.target, 10 + c.sd) });
 reg('VAN_EX1_612', { battlecry: (c) => { c.state.players[c.player].nextSecretCostZero = true; } });
 reg('VAN_EX1_608', {});
@@ -65,7 +66,7 @@ reg('VAN_CS2_003', { spell: (c) => { const fh = c.state.players[foe(c)].hand; if
 reg('VAN_CS2_004', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 0, 2); refreshAll(c.state); P.drawCards(c.state, c.player, 1); } } });
 reg('VAN_CS2_234', { spell: (c) => { const m = tm(c); if (m && m.attack <= 3) P.destroy(m); } });
 reg('VAN_EX1_622', { spell: (c) => { const m = tm(c); if (m && m.attack >= 5) P.destroy(m); } });
-reg('VAN_CS1_112', { spell: atOnce((c) => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); P.damageHero(c.state, foe(c), 2 + c.sd, { player: c.player }); P.healHero(c.state, c.player, 2); for (const m of friendlyMinions(c)) P.healMinion(c.state, m, 2); }) });
+reg('VAN_CS1_112', { spell: (c) => { P.together(c.state, () => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); P.damageHero(c.state, foe(c), 2 + c.sd, { player: c.player }); }); P.together(c.state, () => { P.healHero(c.state, c.player, 2); for (const m of friendlyMinions(c)) P.healMinion(c.state, m, 2); }); } });
 reg('VAN_CS1_113', { spell: (c) => { const m = tm(c); if (m) P.steal(c.state, m, c.player); } });
 reg('VAN_EX1_621', { spell: (c) => { for (const m of allMinions(c.state)) P.healMinion(c.state, m, 4); } });
 reg('VAN_EX1_332', { spell: (c) => { const m = tm(c); if (m) P.silence(c.state, m); } });

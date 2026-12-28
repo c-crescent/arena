@@ -25,8 +25,12 @@ export function canHeroAttack(state: GameState, p: PlayerId): boolean {
   const pl = state.players[p];
   if (p !== state.active || state.phase !== 'PLAY' || pl.heroFrozen) return false;
   if (heroAttackValue(state, p) <= 0) return false;
-  const wf = pl.weapon !== null && (cardDef(pl.weapon.cardId).mechanics ?? []).includes('WINDFURY');
-  return pl.heroAttacksThisTurn < (wf ? 2 : 1);
+  return pl.heroAttacksThisTurn < heroAttacksAllowed(state, p);
+}
+
+export function heroAttacksAllowed(state: GameState, p: PlayerId): number {
+  const weapon = state.players[p].weapon;
+  return weapon !== null && (cardDef(weapon.cardId).mechanics ?? []).includes('WINDFURY') ? 2 : 1;
 }
 
 export function attackTargets(state: GameState, p: PlayerId): Target[] {

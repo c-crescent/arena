@@ -177,6 +177,40 @@ describe('deaths between steps', () => {
   });
 });
 
+describe('edge cases', () => {
+  const thawed = (attacks: number, summonedTurn: number, windfury = false) => {
+    const s = fresh();
+    const m = putMinion(s, 0, YETI);
+    Object.assign(m, { frozen: true, attacksThisTurn: attacks, summonedTurn, windfury });
+    return !endTurn(s).players[0].board[0].frozen;
+  };
+
+  it('thaws what still had an attack to give up, and keeps the rest frozen', () => {
+    const turn = fresh().turn;
+    expect(thawed(0, turn - 1)).toBe(true);
+    expect(thawed(1, turn - 1)).toBe(false);
+    expect(thawed(0, turn)).toBe(false);
+    expect(thawed(1, turn - 1, true)).toBe(true);
+  });
+
+  it('sends no more random damage at a hero it has already killed', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = fresh();
+      s.rngState = seed;
+      s.players[1].hp = 1;
+      putMinion(s, 1, YETI);
+      expect(play(s, 'VAN_EX1_277').players[1].hp).toBeGreaterThanOrEqual(0); // Arcane Missiles
+    }
+  });
+
+  it('freezes with Blizzard what its own damage brought out', () => {
+    const s = fresh();
+    putMinion(s, 1, 'BRM_022'); // Dragon Egg
+    const t = play(s, 'VAN_CS2_028');
+    expect(t.players[1].board.map((m) => [m.cardId, m.frozen])).toEqual([['BRM_022t', true]]);
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();
