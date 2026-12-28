@@ -284,6 +284,7 @@ button.pick:hover { transform: translateY(-6px); }
 .specks { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring { border-radius: 50%; border: 3px solid #ffe9b8; } .orb { border-radius: 50%; background: radial-gradient(circle, #fff, #ffe08a 38%, #ff9a3c88 60%, #0000 72%); }
 .ember { position: absolute; inset: 0 3%; background: #ffb02e; } .ember.char { background: #2a0d05; }
+.cry { border-radius: 50%; background: repeating-conic-gradient(#ffe9a0 0 5deg, #ffb52e00 9deg 16deg, #ffe9a0 20deg); -webkit-mask: radial-gradient(closest-side, #0000 38%, #000 44%, #0000 96%); mask: radial-gradient(closest-side, #0000 38%, #000 44%, #0000 96%); }
 .jouster { filter: drop-shadow(0 8px 16px #000c); } .jouster.winner { filter: drop-shadow(0 0 5px #fff3c0) drop-shadow(0 0 16px #ffc94a) brightness(1.12); }
 .caption { text-align: center; color: #ffdf9a; font-size: 16px; } .caption span { display: inline-block; padding: 3px 10px; border-radius: 8px; background: #000c; }
 

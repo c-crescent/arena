@@ -2,7 +2,7 @@
 import { COLORS, GOLD, glow, pick, pillar, pop, puff, quiet, type Colors, type Find } from './effects';
 import { actor, CARD, inOut, layer, mix, quake, random, ripple, run, scatter, shatter, slowing, spawn, spotOf, sustain, tempo, twoSided, type Place, type Spot } from './motion';
 
-import { sound } from './sound';
+import { moment, sound } from './sound';
 
 const BLOOD: Colors = ['#ffd0c8', '#e2452f', '#6d0f14'];
 const EARTH: Colors = ['#e8dcc0', '#b59a6e', '#6d5a43'];
@@ -155,6 +155,25 @@ export function lock(gem: Gem, from: number, to: number): void {
 }
 // Playing an Overload card flashes the mana count red. The locks come next turn.
 export const owe = (count: Find) => sustain(count, [{ scale: 1.6, color: '#ff6a4d' }, { scale: 1, color: '#ff6a4d', offset: 0.5 }, { scale: 1 }], 700);
+
+// ---- Battlecry
+
+// The minion rears up and shouts: rays burst from behind its rim, and a ring carries the cry outward.
+export async function battlecry(find: Find): Promise<void> {
+  const at = spotOf(find());
+  if (!at || quiet()) return;
+  sustain(find, [{ scale: '1' }, { scale: '.94', offset: 0.12 }, { scale: '1.17', offset: 0.38 }, { scale: '1.12', offset: 0.6 }, { scale: '1' }], 460);
+  const size = at.w * 2.5;
+  const rays = spawn('', 'cry');
+  rays.style.cssText = `width:${size}px;height:${size}px`;
+  void ripple(at, at.w * 2.7, 560);
+  puff(at, 22, COLORS.holy, { speed: 260 });
+  const done = run(480, (t) => {
+    rays.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px) rotate(${14 * t}deg) scale(${mix(0.5, 1.1, 1 - (1 - t) ** 3)})`;
+    rays.style.opacity = String(Math.min(1, t * 8) * (1 - span(t, 0.45, 1)));
+  }).then(() => rays.remove());
+  await Promise.race([done, run(300, nothing)]);
+}
 
 // ---- Joust
 
@@ -320,6 +339,7 @@ export async function fall(hero: HTMLElement, portrait: string, at: Spot, mine: 
   const cracks = pictured(`<path pathLength="1" d="${CRACKS}" stroke="${colors[0]}" stroke-width="2.6" stroke-dasharray="0 1"/>`, at.w, at.w * 1.1);
   cracks.style.transform = `translate(${at.x - at.w / 2}px, ${at.y - at.w * 0.55}px)`;
   cracks.style.filter = `drop-shadow(0 0 5px ${colors[1]})`;
+  moment('portraitCracks');
   await run(430, (t) => {
     cracks.querySelector('path')!.setAttribute('stroke-dasharray', `${Math.min(1, t * 1.13)} 1`);
     hero.style.translate = `${Math.sin(t * 28) * t * 5}px 0`;

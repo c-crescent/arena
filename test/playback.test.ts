@@ -63,6 +63,29 @@ describe('playback order', () => {
     expect(r.state.players[1].board[0]).toMatchObject({ taunt: true, divineShield: true });
   });
 
+  it('hushes the damage of Life Tap, but not the fatigue it draws', () => {
+    const s = foeTurn();
+    Object.assign(s.players[1], { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', deck: [] });
+    const hits = play(s, { type: 'POWER', player: 1 }).beats.flatMap((b) => (b.kind === 'hits' ? b.hits : []));
+    expect(hits.map((h) => [h.amount, h.quiet])).toEqual([[2, true], [1, undefined]]);
+  });
+
+  it('lets a minion cry out only when its Battlecry does something', () => {
+    const cry = (cardId: string, change: (s: GameState) => void = () => undefined, target?: Extract<Action, { type: 'PLAY' }>['target']) => {
+      const s = foeTurn();
+      change(s);
+      const r = play(s, { type: 'PLAY', player: 1, iid: giveCard(s, 1, cardId), ...(target && { target }) });
+      return (r.beats.find((b) => b.kind === 'summon') as Extract<Beat, { kind: 'summon' }>).cry;
+    };
+    expect(cry(YETI)).toBeUndefined();
+    expect(cry('VAN_EX1_015')).toBe('yes'); // Novice Engineer
+    expect(cry('VAN_CS2_189', undefined, { kind: 'hero', player: 0 })).toBe('yes'); // Elven Archer
+    expect(cry('VAN_CS2_188')).toBeUndefined(); // Abusive Sergeant, with no minion to choose
+    expect(cry('BRM_034', undefined)).toBeUndefined(); // Blackwing Corruptor without a Dragon
+    expect(cry('AT_010')).toBe('if raised'); // Ram Wrangler without a Beast
+    expect(cry('AT_010', (s) => { putMinion(s, 1, 'VAN_CS2_172'); })).toBe('yes');
+  });
+
   it('shows a hero power before its effect', () => {
     const r = play(foeTurn(), { type: 'POWER', player: 1, target: { kind: 'hero', player: 0 } });
     expect(r.kinds).toEqual(['power', 'hits']);

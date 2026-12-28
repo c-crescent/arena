@@ -4,22 +4,39 @@ import type { Sound } from './sound';
 
 // What an interface sound is replaced by; one of several is picked at random. The others keep their own recording.
 export const INTERFACE: Partial<Record<Sound, string[]>> = {
+  hover: ['Card mouse over'],
+  select: ['Collection manager place card in deck'],
+  unselect: ['Collection manager pick up card'],
   draw: ['FX GameStart20 CardDealSingle'],
   shuffle: ['FX GameStart30 CardReplaceSingle'],
   coin: ['FX MulliganCoin03 CoinFlip'],
   mana: ['Mana crystal add'],
   refill: ['Mana crystal refresh'],
+  overload: ['Card limit lock'],
+  burn: ['PopUp Burns Away'],
+  light: ['FX MinionSummon Drop'],
+  medium: ['FX MinionSummonMedium Drop'],
+  heavy: ['FX MinionSummonLarge Drop'],
   hit: ['FX Minion AttackImpact'],
   smash: ['FX Minion AttackImpactLarge'],
+  slash: ['Shared ClawSlash Impact 1', 'Shared ClawSlash Impact 2'],
+  break: ['Weapon Destruction 01'],
   death: ['Minion Death 01', 'Minion Death 02', 'Minion Death 03', 'Minion Death 04'],
   taunt: ['Taunt shield up'],
   bubble: ['Spell DivineShield target 1'],
+  pop: ['BloodKnight DispelShield Cast 1'],
   equip: ['Hero weapon draw'],
   armor: ['Shared Armor Equip 1'],
   secret: ['FX Secret Birth'],
   reveal: ['FX Secret Trigger'],
   fire: ['Shared Fire Impact'],
   frost: ['Shared Frost Impact 1'],
+  frozen: ['Ice FrozenMinion Impact Sound'],
+  arcane: ['Mage ArcaneMissiles Impact 1', 'Mage ArcaneMissiles Impact 2'],
+  shadow: ['Warlock ShadowBolt Impact 1'],
+  storm: ['Shared Lightning Impact 1'],
+  fel: ['Shared FireblastImpactGreen 1'],
+  arrow: ['Arrow Targeted Impact 01', 'Arrow Targeted Impact 02', 'Arrow Targeted Impact 03'],
   holy: ['Spell holy damage heavy impact 1'],
   heal: ['Holy Heal Cast 01'],
   nature: ['Nature Impact Leaves 01 Sound'],
@@ -34,11 +51,16 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
 // Heard after an interface sound, this many milliseconds later: the button turning over after its click.
 export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
 
-// The opponent handing the turn back.
-export const ENEMY_PASS = 'FX EndTurn Enemy';
-
-// A Joust that works.
-export const JOUST_WON = 'Joust win stinger';
+// Moments with no recording of our own, so they are silent when the wiki does not answer.
+export const MOMENTS = {
+  buttonHover: { file: 'Small Mouseover', volume: 0.5 },
+  enemyPass: { file: 'FX EndTurn Enemy', volume: 0.7 }, // the opponent handing the turn back
+  battlecry: { file: 'Battlecry 1', volume: 0.6 }, // only when it does something
+  joustWon: { file: 'Joust win stinger', volume: 0.8 }, // whoever plays it
+  tauntLost: { file: 'Taunt shield break', volume: 0.6 }, // by Silence, for one
+  weaponWorn: { file: 'Weapon Durability Hit 01', volume: 0.6 }, // loses durability without breaking
+  portraitCracks: { file: 'Hero portrait crack 1', volume: 0.9 }, // a defeated hero, before the explosion
+};
 
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.
 export const SPELLS: Record<string, { cast?: string; hit?: string }> = {

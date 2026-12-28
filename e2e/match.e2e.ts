@@ -1546,6 +1546,94 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
     .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
 });
 
+test('damage to a hero sounds like any other, but Life Tap only as itself, and cards and buttons are heard under the mouse', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  const blow = 'FX_Minion_AttackImpact.wav';
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', heroPowerUsed: false, powerUses: 0 } });
+  await page.locator('.power[data-act="power"]').click();
+  await expect(page.locator('.hero-row.mine .hp')).toHaveText('28');
+  await settled(page);
+  expect(await spoken()).toContain('Warlock_LifeTap_Cast_1.wav');
+  expect(await spoken()).not.toContain(blow);
+  await page.locator('.hand-card').first().hover();
+  await expect.poll(spoken).toContain('Card_mouse_over.wav');
+  await page.locator('.end-turn').hover();
+  await expect.poll(spoken).toContain('Small_Mouseover.wav');
+  await setUp(page, [], 1);
+  await page.locator('.menu-button').click();
+  await page.locator('.menu-button').click();
+  await drag(page, await center(page, '.board.mine button.minion'), await center(page, '.hero-row.foe .hero'));
+  await expect.poll(spoken).toContain(blow);
+});
+
+test('a weapon that wears, one that breaks and a lost Taunt each have their own sound', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  const [worn, broken, taunt] = ['Weapon_Durability_Hit_01.wav', 'Weapon_Destruction_01.wav', 'Taunt_shield_break.wav'];
+  await quickMatch(page);
+  for (const [durability, heard, silent] of [[2, worn, broken], [1, broken, worn]] as const) {
+    await setUp(page, [], 0, 10, { me: { weapon: { cardId: 'VAN_CS2_106', attack: 3, durability }, heroAttacksThisTurn: 0, heroFrozen: false } });
+    await drag(page, await center(page, '.hero-row.mine .hero'), await center(page, '.hero-row.foe .hero'));
+    await expect.poll(spoken).toContain(heard);
+    await settled(page);
+    expect(await spoken()).not.toContain(silent);
+  }
+  await setUp(page, ['VAN_EX1_332'], 1); // Silence
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(saved.game.players[1].board[0], { cardId: 'VAN_CS1_042', baseAttack: 1, baseHealth: 2, attack: 1, maxHealth: 2, taunt: true });
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, SAVE_KEY);
+  await page.reload();
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.foe button.minion'));
+  await expect.poll(spoken).toContain(taunt);
+});
+
+test('a defeated hero is heard cracking, then exploding', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  await quickMatch(page);
+  await setUp(page, [FIREBALL], 0, 10, { foe: { hp: 1 } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.result')).toContainText('Victory');
+  const spoken = await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  expect(spoken.filter((file) => file.startsWith('Hero_portrait'))).toEqual(['Hero_portrait_crack_1.wav', 'Hero_portrait_explode_1.wav']);
+});
+
+test('a Battlecry is shouted once the minion has landed, and not when its condition is not met', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken, cries: 0 });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+    const look = () => { if (document.querySelector('.cry')) Object.assign(window, { cries: 1 }); requestAnimationFrame(look); };
+    look();
+  });
+  const cried = () => page.evaluate(() => { const w = window as unknown as { spoken: string[]; cries: number }; return [w.cries, w.spoken.includes('Battlecry_1.wav')]; });
+  await quickMatch(page);
+  for (const [hand, attack, expected] of [[['BRM_033'], '2', [0, false]], [['BRM_033', 'VAN_EX1_561'], '3', [1, true]]] as const) { // Blackwing Technician, then with a Dragon in hand
+    await setUp(page, [...hand], 0);
+    await page.locator('.menu-button').click(); // the first click allows sound
+    await page.locator('.menu-button').click();
+    await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+    await expect(page.locator('.board.mine .minion b.atk')).toHaveText(attack);
+    await settled(page);
+    expect(await cried()).toEqual(expected);
+  }
+});
+
 test('a Classic to Goblins vs Gnomes run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');

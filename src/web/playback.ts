@@ -2,13 +2,14 @@ import { cardDef } from '../engine/data';
 import { effectiveCost, HERO_ATTACKER } from '../engine/game';
 import { powerCost, powerUsesAllowed } from '../engine/power';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
+import { specForChoice } from '../engine/targets';
 import type { Action, GameEvent, GameState, PlayerId, Target } from '../engine/types';
 import { targetKey } from './interaction';
-import { dealsDamage, destroys, splits } from './looks';
+import { LIFE_TAP, dealsDamage, destroys, splits } from './looks';
 
 // What made something happen. A null cardId is the minion at `from`, which the engine names only by its number.
 export interface Cause { who: PlayerId; cardId: string | null; from: string; }
-export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; }
+export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; quiet?: true; }
 
 // One visible moment of an action. A null cardId is a card the human may not see.
 export type Beat =
@@ -25,7 +26,7 @@ export type Beat =
   | { kind: 'changes' }
   | { kind: 'hero'; who: PlayerId; cardId: string }
   | { kind: 'leave' | 'steal' | 'transform'; iid: number }
-  | { kind: 'summon'; who: PlayerId; iid: number; cardId: string; plain?: true }
+  | { kind: 'summon'; who: PlayerId; iid: number; cardId: string; cry?: 'yes' | 'if raised' }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
   | { kind: 'draw'; who: PlayerId; cardId: string | null; iid: number }
   | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
@@ -55,16 +56,20 @@ export function arrange(events: GameEvent[], action: Action): GameEvent[] {
 
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
   const beats: Beat[] = [];
+  let cried = -1;
   let battlecry: { iid: number; to: string } | null = null;
   // The card, hero power or secret being carried out, and the two sides of an attack.
   let acting: Cause | null = null;
   let fighting: string[] = [];
+  let tapped = false;
   const hit = (h: Hit, e: GameEvent) => {
     const source = e.sourceIid === undefined ? null : `m:${String(e.sourceIid)}`;
     let cause: Cause | undefined;
     if (fighting.includes(h.key) && (source === null ? acting?.who !== e.sourcePlayer : fighting.includes(source))) cause = undefined;
     else if (source) cause = acting?.from === source ? acting : { who: e.sourcePlayer as PlayerId, cardId: null, from: source };
     else if (acting && (h.type === 'heal' || dealsDamage(acting.cardId!)) && (h.type === 'shield' || acting.who === e.sourcePlayer)) cause = acting;
+    // Its damage comes before the card, so any after it is fatigue.
+    if (acting?.cardId === LIFE_TAP && !source && h.key === `h:${acting.who}` && !tapped) h.quiet = tapped = true;
     const last = beats.at(-1);
     const same = last?.kind === 'hits' && last.cause?.from === cause?.from && last.cause?.cardId === cause?.cardId;
     const apart = cause?.cardId ? splits(cause.cardId) : false;
@@ -82,6 +87,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'cardPlayed':
         if (action.type !== 'PLAY') break;
         acting = { who, cardId, from: cardDef(cardId).type === 'MINION' ? `m:${iid}` : `h:${who}` };
+        cried = iid;
         // A battlecry is aimed by the minion, so its arrow waits until the minion is on the board.
         if (target && cardDef(cardId).type === 'MINION') battlecry = { iid, to: target };
         beats.push({ kind: 'card', who, iid: action.iid, cardId: isSecretCard(cardId) ? hidden(cardId) : cardId, target: battlecry ? undefined : target });
@@ -137,16 +143,28 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     }
   }
   for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield'));
-  // What a minion wins in its Joust shows after it.
-  const won = beats.findIndex((b) => b.kind === 'joust' && b.won);
-  const jouster = beats.slice(0, Math.max(0, won)).find((b) => b.kind === 'summon' && action.type === 'PLAY' && acting?.from === `m:${b.iid}`);
-  if (jouster?.kind === 'summon') jouster.plain = true;
+  if (action.type === 'PLAY') {
+    const from = beats.findIndex((b) => b.kind === 'summon' && b.iid === cried);
+    const crier = beats[from];
+    if (crier?.kind === 'summon') crier.cry = cryOf(crier.cardId, beats.slice(from + 1), `m:${crier.iid}`, action);
+  }
   // A spell that destroys strikes first, then draws or heals.
   const kill = beats.findIndex((b) => b.kind === 'deaths' && b.cause);
   if (kill > 1 && beats[0].kind === 'card' && beats.slice(1, kill).every((b) => b.kind === 'draw' || (b.kind === 'hits' && b.hits.every((h) => h.type === 'heal')))) beats.splice(1, 0, ...beats.splice(kill, 1));
   // A spell that changes minions and draws cards does so in that order.
   if (beats[0]?.kind === 'card' && beats.length > 1 && beats.slice(1).every((b) => b.kind === 'draw')) beats.splice(1, 0, { kind: 'changes' });
   return strikeLast(beats);
+}
+
+// Whether a minion played from the hand has a Battlecry that does something. One that needed a target found none, and one with
+// a condition may not have met it. Where only the minion itself would gain, the beats cannot tell.
+function cryOf(cardId: string, rest: Beat[], key: string, action: Extract<Action, { type: 'PLAY' }>): 'yes' | 'if raised' | undefined {
+  const { mechanics, text } = cardDef(cardId);
+  if (!mechanics?.includes('BATTLECRY')) return undefined;
+  if (action.target) return 'yes';
+  if (specForChoice(cardId, action.choice)) return undefined;
+  if (!/Battlecry:?<\/b>:? If\b/.test(text ?? '')) return 'yes';
+  return rest.some((b) => (b.kind === 'hits' ? b.cause?.from === key : ['summon', 'steal', 'transform'].includes(b.kind))) ? 'yes' : 'if raised';
 }
 
 // What became of a minion without the engine saying so: buffs, silence, freezing and shields.
@@ -267,7 +285,7 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       if (placeMinion(shown, after, beat.iid)) {
         const m = findMinion(shown, beat.iid)!;
         m.damage = 0;
-        if (beat.plain) {
+        if (beat.cry) { // what it gains shows after its Battlecry
           const has = (word: string) => (cardDef(m.cardId).mechanics ?? []).includes(word);
           Object.assign(m, { attack: m.baseAttack + m.auraAttack, maxHealth: m.baseHealth + m.auraHealth, taunt: has('TAUNT'), divineShield: has('DIVINE_SHIELD'), charge: has('CHARGE') });
         }
