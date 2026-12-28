@@ -128,26 +128,30 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_032', 2], // Flamestrike
     ['AT_009', 1], // Rhonin
   ) },
-  // Forsen's Pirate Rogue of August 2015, hearthstonetopdecks.com/decks/forsens-grand-tournament-pirate-rogue
-  { id: 'pirate-rogue', heroClass: 'ROGUE', cards: list(
+  // Hyped's Midrange Rogue of March 2015, hearthstonetopdecks.com/decks/hypeds-kpl-w-4-midrange-rogue
+  { id: 'midrange-rogue', heroClass: 'ROGUE', cards: list(
     ['VAN_CS2_072', 2], // Backstab
-    ['AT_029', 2], // Buccaneer
-    ['VAN_CS2_074', 2], // Deadly Poison
-    ['VAN_CS2_146', 2], // Southsea Deckhand
-    ['VAN_CS2_233', 1], // Blade Flurry
+    ['VAN_EX1_145', 1], // Preparation
+    ['VAN_EX1_131', 1], // Defias Ringleader
     ['VAN_EX1_124', 2], // Eviscerate
-    ['GVG_025', 2], // One-eyed Cheat
-    ['VAN_NEW1_018', 2], // Bloodsail Raider
-    ['GVG_075', 2], // Ship's Cannon
-    ['AT_033', 1], // Burgle
-    ['AT_032', 2], // Shady Dealer
+    ['VAN_EX1_581', 2], // Sap
+    ['VAN_EX1_012', 1], // Bloodmage Thalnos
+    ['VAN_EX1_129', 2], // Fan of Knives
+    ['VAN_EX1_613', 1], // Edwin VanCleef
     ['VAN_EX1_134', 2], // SI:7 Agent
-    ['VAN_NEW1_027', 2], // Southsea Captain
-    ['VAN_NEW1_022', 2], // Dread Corsair
-    ['VAN_CS2_080', 1], // Assassin's Blade
-    ['VAN_NEW1_024', 1], // Captain Greenskin
+    ['VAN_CS2_117', 2], // Earthen Ring Farseer
+    ['VAN_EX1_005', 1], // Big Game Hunter
+    ['GVG_096', 2], // Piloted Shredder
+    ['VAN_CS2_179', 1], // Sen'jin Shieldmasta
+    ['GVG_069', 1], // Antique Healbot
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['FP1_030', 1], // Loatheb
+    ['FP1_012', 1], // Sludge Belcher
+    ['GVG_028', 1], // Trade Prince Gallywix
+    ['VAN_EX1_002', 1], // The Black Knight
     ['VAN_CS2_077', 1], // Sprint
-    ['AT_070', 1], // Skycap'n Kragg
+    ['GVG_110', 1], // Dr. Boom
+    ['FP1_013', 1], // Kel'Thuzad
   ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
   { id: 'dragon-warrior', heroClass: 'WARRIOR', cards: list(
