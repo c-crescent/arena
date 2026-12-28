@@ -23,11 +23,10 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   Spell Damage, Overload, Secret, Choose One, Combo, Battlecry, Deathrattle. Exclude later
   keywords (Rush, Lifesteal, Reborn, etc.). Card stats frozen at `VAN_` values.
 
-This is the Classic pool, and it stays playable as it is. Later expansions join as pools the player can choose:
-Curse of Naxxramas since 0.5, Goblins vs Gnomes since 0.6, Blackrock Mountain since 0.7 and The Grand Tournament since 0.8.
-Since 0.8 there are three: Classic, Classic to Goblins vs Gnomes and Classic to The Grand Tournament. No later cards are planned.
+This is the Classic pool, and it stays playable as it is. Before a run the player can choose a larger one instead: Classic
+to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with everything between). No later cards are planned.
 
-## Constructed (since 0.9)
+## Constructed
 - **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional
   Legendaries that Arena leaves out. Random cards in a match come from the Classic to The Grand Tournament pool.
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every

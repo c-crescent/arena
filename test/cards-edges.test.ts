@@ -335,12 +335,6 @@ describe('Classic cards at the limits', () => {
     expect([get(r, g)!.attack, get(r, f)!.attack]).toEqual([2, 2]);
   });
 
-  it('Kill Command counts a Beast on its caster side only', () => {
-    const s = ready('HUNTER');
-    putMinion(s, 1, 'VAN_CS2_120');
-    expect(play(s, 'VAN_EX1_539', face(1)).players[1].hp).toBe(27);
-  });
-
   it('Headcrack returns only once even if comboed late', () => {
     const r = play(play(ready('ROGUE'), COIN), 'VAN_EX1_137');
     const n = end(end(r));

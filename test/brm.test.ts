@@ -1,17 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cardPool, poolInfo } from '../src/draft/cardPool';
 import { cardRating } from '../src/draft/judge';
-import { allCards, cardDef, PLAYABLE_CLASSES } from '../src/engine/data';
-import { apply, effectiveCost, legalActions, newGame } from '../src/engine/game';
+import { allCards, cardDef } from '../src/engine/data';
+import { apply, effectiveCost, legalActions } from '../src/engine/game';
 import { processDeaths } from '../src/engine/events';
 import { damageMinion } from '../src/engine/effects/primitives';
 import { health } from '../src/engine/state';
-import type { Action, CardClass, GameState, Target } from '../src/engine/types';
-import { randomPolicy } from '../src/ai/policy';
-import { createPolicy } from '../src/ai/planner';
-import { clearHand, giveCard, putMinion, setMana, startGame, breathe } from './helpers';
-
-afterEach(breathe);
+import type { CardClass, GameState, Target } from '../src/engine/types';
+import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
 const YETI = 'VAN_CS2_182', DRAKE = 'VAN_EX1_284';
 
@@ -169,25 +165,4 @@ describe('Blackrock Mountain', () => {
     s.players[1].hp = 15;
     expect(stats(play(s, 'BRM_024'))).toEqual([9, 9]);
   });
-
-  it('plays whole games from the pool without breaking', async () => {
-    const bot = createPolicy();
-    for (let seed = 0; seed < 60; seed++) {
-      const classes: [CardClass, CardClass] = [PLAYABLE_CLASSES[seed % 9], PLAYABLE_CLASSES[(seed + 4) % 9]];
-      const deck = (cls: CardClass) => {
-        const pool = cardPool(cls, 'TGT');
-        const fresh = pool.filter((c) => c.set === 'TGT');
-        return Array.from({ length: 30 }, (_, i) => (i % 2 ? fresh[(seed + i) % fresh.length] : pool[(seed * 31 + i * 7) % pool.length]).id);
-      };
-      let s = newGame({ seed: `brm${seed}`, classes, decks: [deck(classes[0]), deck(classes[1])], pool: 'TGT' });
-      const rng = { rngState: seed };
-      for (const player of [0, 1] as const) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
-      for (let step = 0; step < 600 && s.phase === 'PLAY'; step++) {
-        const a: Action = seed < 4 ? bot(s, rng) : randomPolicy(s, rng);
-        s = apply(s, a).state;
-      }
-      expect(s.phase).toBe('ENDED');
-      await breathe();
-    }
-  }, 120_000);
 });

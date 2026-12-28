@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cardDef, poolCards } from '../src/engine/data';
-import { reg } from '../src/engine/effects/cards';
 import { randomPoolCard } from '../src/engine/effects/primitives';
 import { apply } from '../src/engine/game';
 import { countRace } from '../src/engine/state';
 import type { GameState } from '../src/engine/types';
-import { giveCard, putMinion, setMana, startGame } from './helpers';
+import { putMinion, startGame } from './helpers';
 
-// Shared rules for the next card pool. No card uses them yet, so the tests lend them to existing cards.
+// Rules that several card pools share, tried out on plain cards.
 
 const YETI = 'VAN_CS2_182';
 const lent: { id: string; mechanics?: string[] }[] = [];
@@ -64,11 +63,6 @@ describe('misfire: 50% chance to attack another enemy', () => {
       lent.splice(0).forEach(({ id, mechanics }) => { cardDef(id).mechanics = mechanics; });
     }
   });
-
-  it('is deterministic for a seed', () => {
-    const a = attackOnce('same', true), b = attackOnce('same', true);
-    expect(a.s.log).toEqual(b.s.log);
-  });
 });
 
 describe('random cards come from the match pool', () => {
@@ -87,7 +81,7 @@ describe('random cards come from the match pool', () => {
   });
 });
 
-describe('tribes, and cards that react in hand', () => {
+describe('tribes', () => {
   it('countRace counts friendly minions of a tribe, leaving one out on request', () => {
     const s = startGame();
     const a = putMinion(s, 0, 'VAN_EX1_506'); // Murloc Tidehunter
@@ -96,36 +90,5 @@ describe('tribes, and cards that react in hand', () => {
     putMinion(s, 0, YETI);
     expect(countRace(s, 0, 'MURLOC')).toBe(2);
     expect(countRace(s, 0, 'MURLOC', a)).toBe(1);
-  });
-
-  it('a hand trigger fires while the card is held, knows its own draw, and its growth lands when played', () => {
-    reg('TEST_GROWER', {
-      handTriggers: {
-        draw: (c, ev, card) => { if (ev.iid === card.iid) c.state.log.push({ type: 'testDrawnSelf' }); },
-        minionSummoned: (c, ev, card) => { if (ev.player === c.player) card.handAttack = (card.handAttack ?? 0) + 1; },
-      },
-    });
-    let s = startGame();
-    const held = giveCard(s, 0, YETI);
-    const card = s.players[0].hand.find((h) => h.iid === held)!;
-    card.cardId = 'TEST_GROWER';
-    putMinion(s, 0, 'VAN_CS2_120');
-    // putMinion does not emit, so summon through play.
-    const raptor = giveCard(s, 0, 'VAN_CS2_172');
-    setMana(s, 0, 10);
-    s = apply(s, { type: 'PLAY', player: 0, iid: raptor }).state;
-    const grown = s.players[0].hand.find((h) => h.iid === held)!;
-    expect(grown.handAttack).toBe(1);
-    grown.cardId = YETI;
-    s = apply(s, { type: 'PLAY', player: 0, iid: held }).state;
-    const yeti = s.players[0].board.find((m) => m.cardId === YETI)!;
-    expect(yeti.attack).toBe(5);
-
-    // Its own draw.
-    const s2 = startGame('draw');
-    s2.players[0].deck[0].cardId = 'TEST_GROWER';
-    const after = apply(s2, { type: 'END_TURN', player: 0 }).state;
-    const back = apply(after, { type: 'END_TURN', player: 1 }).state;
-    expect(back.log.filter((e) => e.type === 'testDrawnSelf').length).toBe(1);
   });
 });

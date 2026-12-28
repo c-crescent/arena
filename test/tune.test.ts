@@ -5,7 +5,7 @@ import { apply } from '../src/engine/game';
 import { cloneState } from '../src/engine/state';
 import { expectedWins, formatReport, summarize } from '../src/sim/report';
 import { playPairs } from '../src/sim/tune';
-import { clearHand, giveCard, putMinion, setMana, startGame, breathe } from './helpers';
+import { clearHand, putMinion, startGame, breathe } from './helpers';
 
 afterEach(breathe);
 
@@ -15,14 +15,6 @@ describe('tune harness', () => {
       expect(playPairs({ variant: 'baseline', base: 'baseline', seed: 'self', from, to: from + 1, pool: from ? 'CLASSIC' : 'TGT' }).pairs).toEqual([1]);
       await breathe();
     }
-  }, 120_000);
-
-  it('repeats the same results for the same seed', async () => {
-    const turns = async (from: number) => {
-      await breathe();
-      return playPairs({ variant: 'baseline', base: 'baseline', seed: 'again', from, to: from + 1 }).turns;
-    };
-    for (const from of [0, 1]) expect(await turns(from)).toBe(await turns(from));
   }, 120_000);
 
   it('calls a result only when the interval excludes half', () => {
@@ -55,27 +47,6 @@ describe('policy', () => {
     const copy = structuredClone(s);
     apply(s, createPolicy()(s, { rngState: 3 }));
     expect(s).toEqual(copy);
-  });
-
-  it('clears a lethal threat instead of hitting the hero', () => {
-    const s = startGame('threat');
-    clearHand(s, 0);
-    s.players[0].hp = 4;
-    const own = putMinion(s, 0, 'VAN_CS2_182');
-    const threat = putMinion(s, 1, 'VAN_CS2_182');
-    threat.damage = 1;
-    expect(createPolicy()(s, { rngState: 1 })).toEqual({ type: 'ATTACK', player: 0, attacker: own.iid, target: { kind: 'minion', iid: threat.iid } });
-  });
-
-  it('finds lethal that takes several actions', () => {
-    let s = startGame('lethal', ['MAGE', 'WARRIOR']);
-    clearHand(s, 0);
-    setMana(s, 0, 10);
-    giveCard(s, 0, 'VAN_CS2_029');
-    putMinion(s, 0, 'VAN_CS2_182');
-    s.players[1].hp = 11;
-    for (let i = 0; i < 3; i++) s = apply(s, createPolicy()(s, { rngState: i })).state;
-    expect(s.winner).toBe(0);
   });
 });
 

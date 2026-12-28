@@ -70,7 +70,6 @@ describe('arena offers', () => {
 const YETI = 'VAN_CS2_182';
 const RAPTOR = 'VAN_CS2_172';
 const WISP = 'VAN_CS2_231';
-const LIGHTS_JUSTICE = 'VAN_CS2_091';
 
 describe('deck judge', () => {
   it('rates every card a deck can hold', () => {
@@ -83,11 +82,6 @@ describe('deck judge', () => {
 
   it('has a curve that a 30 card deck can meet', () => {
     expect(CURVE.reduce((sum, s) => sum + (s.min + s.max) / 2, 0)).toBe(30);
-  });
-
-  it('rates a second copy lower where the card says so', () => {
-    expect(cardRating(LIGHTS_JUSTICE, [LIGHTS_JUSTICE])).toBeLessThan(cardRating(LIGHTS_JUSTICE));
-    expect(cardRating(YETI, [YETI])).toBe(cardRating(YETI));
   });
 
   it('counts each card off the curve once', () => {

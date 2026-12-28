@@ -1,9 +1,9 @@
 // Per-card tests for Classic Rogue, Shaman, Warlock and Warrior cards, checked against June 2014 behaviour.
 import { describe, expect, it } from 'vitest';
-import { apply, effectiveCost } from '../src/engine/game';
+import { effectiveCost } from '../src/engine/game';
 import {
-  at, attack, AXE, canAttack, canPlay, COIN, costIn, DAGGER, end, equip, face, FIREBALL, get, giveCard, handIds,
-  HERO_ATTACKER, ids, MOONFIRE, OGRE, play, putMinion, RAPTOR, ready, seeds, stats, targetsOf, WISP, YETI,
+  at, attack, AXE, canAttack, canPlay, COIN, costIn, end, equip, face, FIREBALL, get, giveCard, handIds,
+  HERO_ATTACKER, ids, OGRE, play, putMinion, RAPTOR, ready, seeds, stats, targetsOf, WISP, YETI,
 } from './cardkit';
 
 describe('Rogue', () => {
@@ -465,5 +465,3 @@ describe('Mage', () => {
     expect(stats(get(end(t), n))).toEqual([5, 5]);
   });
 });
-
-void apply; void DAGGER; void MOONFIRE;

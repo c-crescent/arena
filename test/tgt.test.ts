@@ -6,10 +6,10 @@ import { apply, effectiveCost, legalActions, newGame } from '../src/engine/game'
 import { processDeaths } from '../src/engine/events';
 import { damageMinion } from '../src/engine/effects/primitives';
 import { health } from '../src/engine/state';
-import type { CardClass, GameState, Target } from '../src/engine/types';
+import type { Action, CardClass, GameState, Target } from '../src/engine/types';
 import { randomPolicy } from '../src/ai/policy';
 import { createPolicy } from '../src/ai/planner';
-import { breathe, clearHand, deck30, giveCard, putMinion, setMana, startGame } from './helpers';
+import { breathe, clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
 afterEach(breathe);
 
@@ -542,28 +542,24 @@ describe('The Grand Tournament', () => {
     expect([names(king), hand(king)]).toEqual([['AT_072', YETI, DRAKE], ['VAN_CS2_108']]);
   });
 
-  it('plays games through with the whole pool, by random moves', async () => {
-    for (let seed = 0; seed < 30; seed++) {
-      const classes = [PLAYABLE_CLASSES[seed % 9], PLAYABLE_CLASSES[(seed * 5 + 3) % 9]] as [CardClass, CardClass];
-      const decks = classes.map((cls, p) => {
-        const pool = cardPool(cls, 'TGT').filter((c) => c.set === 'TGT');
-        return Array.from({ length: 30 }, (_, i) => pool[(seed * 31 + i * 7 + p) % pool.length].id);
-      }) as [string[], string[]];
-      let s = newGame({ seed: `tgt${seed}`, classes, decks, pool: 'TGT' });
-      const rng = { rngState: seed + 1 };
+  it('finishes whole games from the pool, by random moves and by the opponent', async () => {
+    const bot = createPolicy();
+    for (let seed = 0; seed < 60; seed++) {
+      const classes: [CardClass, CardClass] = [PLAYABLE_CLASSES[seed % 9], PLAYABLE_CLASSES[(seed + 4) % 9]];
+      const deck = (cls: CardClass) => {
+        const pool = cardPool(cls, 'TGT');
+        const fresh = pool.filter((c) => c.set === 'TGT');
+        return Array.from({ length: 30 }, (_, i) => (i % 2 ? fresh[(seed + i) % fresh.length] : pool[(seed * 31 + i * 7) % pool.length]).id);
+      };
+      let s = newGame({ seed: `brm${seed}`, classes, decks: [deck(classes[0]), deck(classes[1])], pool: 'TGT' });
+      const rng = { rngState: seed };
       for (const player of [0, 1] as const) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
-      for (let i = 0; i < 600 && s.phase !== 'ENDED'; i++) s = apply(s, randomPolicy(s, rng)).state;
-      expect(s.players[0].board.length).toBeLessThanOrEqual(7);
+      for (let step = 0; step < 600 && s.phase === 'PLAY'; step++) {
+        const a: Action = seed < 4 ? bot(s, rng) : randomPolicy(s, rng);
+        s = apply(s, a).state;
+      }
+      expect(s.phase).toBe('ENDED');
       await breathe();
     }
-  }, 60_000);
-
-  it('can be played by the opponent', () => {
-    let s = newGame({ seed: 'tgt-bot', classes: ['PALADIN', 'SHAMAN'], decks: [deck30('AT_100'), deck30('AT_046')], pool: 'TGT' });
-    const policy = createPolicy();
-    const rng = { rngState: 7 };
-    for (const player of [0, 1] as const) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
-    for (let i = 0; i < 60 && s.phase !== 'ENDED'; i++) s = apply(s, policy(s, rng)).state;
-    expect(s.turn).toBeGreaterThan(1);
-  }, 60_000);
+  }, 120_000);
 });

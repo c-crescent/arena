@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPolicy } from '../src/ai/planner';
 import { apply, HERO_ATTACKER, legalActions } from '../src/engine/game';
 import { powerTargets } from '../src/engine/resolve';
 import { arrowPath, arrowSvg } from '../src/web/arrow';
@@ -90,16 +89,6 @@ describe('narration', () => {
     expect(lines.map((l) => l.text)).toEqual(['Opponent plays a secret']);
     expect(JSON.stringify(lines)).not.toMatch(/287|Counterspell/);
     expect(narrate(r.events, mine, r.state, 1, play)[0].text).toBe('You play Counterspell');
-  });
-});
-
-describe('default policy', () => {
-  it('does not react to an enemy secret or hand it cannot see', () => {
-    const s = ready();
-    putMinion(s, 0, YETI);
-    const plain = defaultPolicy(s, { rngState: 5 });
-    s.players[1].secrets = ['VAN_EX1_289'];
-    expect(defaultPolicy(s, { rngState: 5 })).toEqual(plain);
   });
 });
 

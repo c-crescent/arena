@@ -1,16 +1,8 @@
 # Roadmap
 
 Where Classic HS goes after **0.9**. Versions show order, not dates, and may change with
-feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 0.10: more opponents and a deck tracker
-
-*Done when there is a choice of opponents, each playing its own deck to its plan, and you can follow your own
-deck during any match.*
-
-- More opponents' decks, all chosen by the owner.
-- A deck tracker in Arena and Constructed. It shows which cards are left in your deck, never their order.
-- The tracker covers your own deck only, not the opponent's.
+feedback. What is already built, including the opponents and deck tracker planned for 0.10, is in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## 1.0: finished recreation
 

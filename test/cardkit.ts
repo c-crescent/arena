@@ -11,12 +11,10 @@ export const RAPTOR = 'VAN_CS2_172'; // 3/2
 export const OGRE = 'VAN_CS2_200'; // Boulderfist Ogre 6/7
 export const BOAR = 'VAN_CS2_171'; // Stonetusk Boar 1/1 Beast with Charge
 export const MURLOC = 'VAN_CS2_168'; // Murloc Raider 2/1
-export const GOLEM = 'VAN_CS2_186'; // War Golem 7/7
 export const FIREBALL = 'VAN_CS2_029';
 export const MOONFIRE = 'VAN_CS2_008';
 export const COIN = 'VAN_GAME_002';
 export const AXE = 'VAN_CS2_106'; // Fiery War Axe
-export const DAGGER = 'VAN_CS2_082'; // Wicked Knife
 
 /** A game on player 0's turn with empty hands, 10 mana, and 30 Yetis in each deck. */
 export function ready(cls: CardClass = 'MAGE', foe: CardClass = 'WARRIOR'): GameState {

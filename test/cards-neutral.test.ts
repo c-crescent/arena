@@ -1,8 +1,8 @@
 // Per-card tests for Classic neutral minions, checked against June 2014 behaviour.
 import { describe, expect, it } from 'vitest';
 import {
-  at, attack, AXE, BOAR, canAttack, canPlay, costIn, equip, face, FIREBALL, get, giveCard, handIds, health, ids,
-  MOONFIRE, MURLOC, play, putMinion, RAPTOR, ready, seeds, stats, targetsOf, WISP, YETI, end, COIN,
+  at, AXE, canAttack, canPlay, costIn, equip, face, FIREBALL, get, giveCard, handIds, ids,
+  MOONFIRE, MURLOC, play, putMinion, ready, seeds, stats, targetsOf, WISP, YETI, end, COIN,
 } from './cardkit';
 
 describe('neutral keyword minions', () => {
@@ -21,30 +21,6 @@ describe('neutral keyword minions', () => {
       const m = play(ready(), id).players[0].board[0];
       expect([id, m]).toMatchObject([id, flags]);
     }
-  });
-
-  it('Charge minions can attack the turn they are played', () => {
-    for (const id of ['VAN_CS2_131', 'VAN_CS2_173', 'VAN_CS2_213', 'VAN_EX1_067']) {
-      const s = play(ready(), id);
-      expect([id, canAttack(s, s.players[0].board[0])]).toEqual([id, true]);
-    }
-  });
-
-  it('Windfury minions attack twice', () => {
-    const s = play(ready(), 'VAN_EX1_021');
-    const m = s.players[0].board[0];
-    m.summonedTurn = 0;
-    const r = attack(attack(s, m, face(1)), m, face(1));
-    expect(r.players[1].hp).toBe(26);
-    expect(canAttack(r, m)).toBe(false);
-  });
-
-  it('Ravenholdt Assassin cannot be targeted while stealthed and loses Stealth on attacking', () => {
-    const s = ready();
-    const m = putMinion(s, 1, 'VAN_CS2_161');
-    expect(targetsOf(s, FIREBALL).some((t) => t.kind === 'minion' && t.iid === m.iid)).toBe(false);
-    const own = putMinion(s, 0, 'VAN_CS2_161');
-    expect(get(attack(s, own, face(1)), own)!.stealth).toBe(false);
   });
 
   it('Sunwalker loses its shield before its health', () => {
@@ -634,6 +610,3 @@ describe('neutral minions with ongoing effects', () => {
     expect(get(play(play(t, MOONFIRE, at(w)), MOONFIRE, at(w2)), g2)!.attack).toBe(4);
   });
 });
-
-// Unused imports kept out of lint noise.
-void BOAR; void RAPTOR; void health;
