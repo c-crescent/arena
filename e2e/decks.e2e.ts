@@ -211,26 +211,6 @@ test('Constructed offers only AI decks until you have built one', async ({ page 
   await expect(page.locator('.deck-name')).toHaveValue('Half a deck');
 });
 
-test('the opponent chosen is the one you play, also next time', async ({ page }) => {
-  const foe = OPPONENTS[OPPONENTS.length - 1];
-  await withDecks(page, TOTEMS);
-  await go(page, 'constructed');
-  await expect(act(page, 'opponent', SHAMAN.id)).toHaveAttribute('aria-pressed', 'true');
-  await act(page, 'opponent', foe.id).click();
-  await fits(page);
-  await page.reload();
-  await go(page, 'constructed');
-  await expect(act(page, 'opponent', foe.id)).toHaveAttribute('aria-pressed', 'true');
-  await act(page, 'list', '1').click();
-  await expect(page.locator('.listing li')).toHaveCount(new Set(foe.cards).size);
-  await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
-  await act(page, 'duel').click();
-  await expect(act(page, 'mulligan')).toBeVisible();
-  const { game, duel: match } = await run(page);
-  expect(game.players[1].heroClass).toBe(foe.heroClass);
-  expect(match.lists[1]).toEqual(foe.cards);
-});
-
 test('both sides list your own decks, a line and the AI decks, and either can play any of them', async ({ page }) => {
   const ai = OPPONENTS[OPPONENTS.length - 1];
   const ids = ['totems', 'half', ...OPPONENTS.map((o) => o.id)];
@@ -240,11 +220,15 @@ test('both sides list your own decks, a line and the AI decks, and either can pl
     expect(await page.locator(`${side} .choose`).evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.arg))).toEqual(ids);
     await expect(page.locator(`${side} ul + hr + ul`)).toHaveCount(1);
   }
+  await expect(act(page, 'opponent', SHAMAN.id)).toHaveAttribute('aria-pressed', 'true');
   await act(page, 'use', ai.id).click();
   await act(page, 'opponent', 'totems').click();
   await fits(page);
   await act(page, 'list', '0').click();
   await expect(page.locator('.listing li')).toHaveCount(new Set(ai.cards).size);
+  await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
+  await act(page, 'list', '1').click();
+  await expect(page.locator('.listing li')).toHaveCount(new Set(TOTEMS.cards).size);
   await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
   await page.reload();
   await go(page, 'constructed');

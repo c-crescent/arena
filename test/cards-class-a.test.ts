@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { apply } from '../src/engine/game';
 import {
-  at, attack, BOAR, canAttack, canPlay, end, equip, face, FIREBALL, get, giveCard, handIds, HERO_ATTACKER, ids,
-  MOONFIRE, play, putMinion, RAPTOR, ready, stats, targetsOf, WISP, YETI, OGRE, COIN,
+  at, attack, BOAR, canAttack, end, equip, face, get, giveCard, handIds, HERO_ATTACKER, ids,
+  MOONFIRE, play, putMinion, RAPTOR, ready, stats, targetsOf, WISP, YETI, OGRE,
 } from './cardkit';
 
 describe('Druid', () => {
@@ -203,10 +203,9 @@ describe('Paladin', () => {
   it('Argent Protector gives a friendly minion Divine Shield', () => {
     const s = ready('PALADIN');
     const m = putMinion(s, 0, YETI);
-    const e = putMinion(s, 1, YETI);
+    putMinion(s, 1, YETI);
     expect(targetsOf(s, 'VAN_EX1_362')).toEqual([at(m)]);
     expect(get(play(s, 'VAN_EX1_362', at(m)), m)!.divineShield).toBe(true);
-    void e;
   });
 
   it('Aldor Peacekeeper sets an enemy minion to 1 Attack', () => {
@@ -288,10 +287,9 @@ describe('Priest', () => {
   it('Shadow Word: Pain kills only 3 Attack or less', () => {
     const s = ready('PRIEST');
     const lo = putMinion(s, 1, RAPTOR);
-    const hi = putMinion(s, 1, YETI);
+    putMinion(s, 1, YETI);
     expect(targetsOf(s, 'VAN_CS2_234')).toEqual([at(lo)]);
     expect(ids(play(s, 'VAN_CS2_234', at(lo)), 1)).toEqual([YETI]);
-    void hi;
   });
 
   it('Shadow Word: Death kills only 5 Attack or more', () => {
@@ -364,5 +362,3 @@ describe('Priest', () => {
     expect([get(r, e)!.silenced, get(r, own)!.silenced, r.players[0].hand.length]).toEqual([true, false, 1]);
   });
 });
-
-void canPlay; void FIREBALL; void COIN;

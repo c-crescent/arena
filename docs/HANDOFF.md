@@ -19,18 +19,18 @@ Record user-visible changes in `CHANGELOG.md`.
 | `state.ts` | Factories, `refreshAll` (auras + enrage + special stats), `weaponAttack` (Spiteful Smith), `cloneState` (copies by shape for speed: a new nested state field must be added to it). |
 | `keywords.ts` | Printed keywords, ENRAGE table, CANNOT_ATTACK set. |
 | `aura.ts` | Stat auras, `hasChargeAura` (Deckhand/Rhino), `costAuraDelta` (Apprentice/Portal/Wraith/Venture Co./giants). |
-| `events.ts` | `emit` (minion triggers, then weapon triggers, then secret dispatch, depth-capped 12), `processDeaths` (summon-iid order, deathrattles, Soul of Forest, Ancestral Spirit, Redemption via secret), `checkGameOver`, injectable lookups + hero-damage hooks. |
+| `events.ts` | `emit` logs an event and `react` runs what answers it: minions oldest first across both boards, then weapons, cards in hand and secrets (depth-capped 12). `together` holds the answers back until area damage has landed in full. `processDeaths`, `checkGameOver`, injectable lookups + hero-damage hooks. |
 | `effects/primitives.ts` | damage/heal/draw/summon/buff/silence/transform/steal/freeze/weapons/mana. `spellMult` applied here; Commanding Shout floor; Auchenai checks `state.active`'s board. |
 | `effects/cards.ts` | `Ctx`/`CardScript` types, `reg`, shared helpers (`tm`, `foe`, `dmg`, …), neutral + Druid scripts. Exports `SCRIPTS`. |
 | `effects/cards2.ts` | Hunter/Mage/Paladin/Priest scripts. |
 | `effects/cards3.ts` | Rogue/Shaman/Warlock/Warrior/rest of Priest, remaining neutrals, hero powers (incl. `SHADOWFORM_1/2` pseudo-ids), tokens, Coin, Dream cards, `HERO_POWER_TARGETS`. |
 | `effects/naxx.ts` | Curse of Naxxramas scripts (ids `FP1_*`). Echoing Ooze, Loatheb, Kel'Thuzad and Stalagg/Feugen keep state in `Minion.echo`, `PlayerState.spellsCostMore`, `PlayerState.diedThisTurn` and `GameState.fallen`, all optional so older saves still load. |
 | `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
-| `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
+| `secrets.ts` | Every secret (`SECRET_IDS`): `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
 | `effects/gvg.ts` | Goblins vs Gnomes scripts (ids `GVG_*`, Spare Parts `PART_*`). Mechs are `race: 'MECHANICAL'`. Wee Spellstopper sets `Minion.auraElusive`; Mal'Ganis is read by `heroImmune` in `state.ts`; V-07-TR-0N has `MEGA_WINDFURY` (`attacksAllowed` in `keywords.ts`). |
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
-| Shared rules for later pools | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
+| Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
 | `combat.ts` | `canMinionAttack`/`canHeroAttack`/`attackTargets` (taunt+stealth), `resolveAttack` (secrets → attack event → onAttack → deaths → simultaneous damage → weapon durability; Gorehowl, Longbow immune). |
@@ -57,7 +57,7 @@ Decisions:
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
 - Opponent draft skill runs in a straight line over wins minus losses, from -0.35 at 0-2 to 0.9 at 11-0 (`WORST_SKILL` and
-  `BEST_SKILL` in `run.ts`), about -0.16 at 0-0. Up to 0.9.0 it ran from 0 to 1. A skill 1 deck beats
+  `BEST_SKILL` in `run.ts`), about -0.16 at 0-0. A skill 1 deck beats
   skill 1 about 48%, 0.85 57%, 0.15 74%, 0 76%, -0.29 85% and -0.5 86% (284 games each, up to ±6 points, by a bot with a much
   lighter search). The real bot gave 75% against 0 and 90% against -0.5 (101 games each, ±8 and ±6). Measure again after
   changing how picks are valued.
@@ -68,7 +68,6 @@ Decisions:
 |---|---|
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
-
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
 | `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. |
 | `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
@@ -77,12 +76,10 @@ A constructed match is `GameState` with `openLists`, saved beside the run with a
 lists. `duel: null` means the match belongs to the run, as in every save from before 0.9. `finish` in `main.ts` sends the
 result to one or the other. A deck deleted meanwhile drops the result, and an AI deck keeps none.
 
-## Web and AI map
+## Web map
 
 | File | Role |
 |---|---|
-| `src/ai/evaluate.ts` | Board score `evaluate(state, player)` and `chooseMulligan`. |
-| `src/ai/planner.ts` | `createPolicy(switches)` and `defaultPolicy`, the GUI opponent: beam search over its own turn, then the best few plans are rescored after a greedy enemy attack reply. `imagine` hides enemy secrets, hand, deck order and future rolls so the AI cannot cheat. |
 | `src/web/interaction.ts` | Pure click logic: `nextStep` says what a selection still needs (choice, slot, target, go), always from `legalActions`. |
 | `src/web/playback.ts` | Pure. `toBeats` turns one action's engine events into ordered visible beats, cause first. `applyBeat` steps a display copy of the match through them. Hidden cards must be `null` in a beat. `hits` carry their `cause` (card, power, secret or acting minion), none for attacks and fatigue. |
 | Triggers | `trigger` in `events.ts` runs every trigger. With `apply(…, { showTriggers: true })`, which only the browser game uses, one that changed anything logs `triggered` ahead of its effects; the AI search skips that cost. `toBeats` puts it in `lit` on the next beat, and `flare` in `effects.ts` lights the bolt. `hasTrigger` decides who has one: any script with `triggers` or `onAttack`, except those that only destroy or freeze what the minion hits. |
@@ -127,12 +124,14 @@ result to one or the other. A deck deleted meanwhile drops the result, and an AI
   Same seed ⇒ identical `state.log`. Never use `Math.random` in the engine.
 - **Injection, not imports, for registries:** `events.ts` knows nothing about cards/secrets;
   `effects/index.ts` and `secrets.ts` register lookups at import time. Avoids circular imports.
-- **Play order:** minion = summon → battlecry → counters++ → `cardPlayed`/`minionPlayed` → deaths →
-  after-play secrets → deaths. Spell = pay → counters++ → `cardPlayed` → `spellCast` → Counterspell →
-  overload → Spellbender → effect (with `spellMult`) → `afterSpellCast` (Wild Pyro) → deaths.
-  Edwin counts cards *before* itself; Questing does not buff itself.
-- **Deaths:** simultaneous batches, processed in summon (iid) order, looped (cap 30) for
-  chains; `minionDies` emitted before deathrattles; hero death checked after.
+- **Play order:** minion = summon → `cardPlayed`/`minionPlayed`/`minionSummoned` (every "whenever") → deaths →
+  battlecry → counters++ → overload → deaths → after-play secrets → `afterSummon` (every "after") → deaths.
+  Spell = pay → counters++ → `cardPlayed` → `spellCast` → Counterspell → overload → deaths → Spellbender → effect
+  (with `spellMult`) → `afterSpellCast` (Wild Pyro) → deaths. Edwin counts cards *before* itself; Questing does not
+  buff itself.
+- **Deaths:** simultaneous batches, processed in summon (iid) order, looped (cap 30) for chains. A minion's own
+  Deathrattle takes its place among the minions that answer `minionDies`, and secrets come after it; hero death is
+  checked last.
 - **Secrets** (wiki "Advanced rulebook"): one event can trigger several, in play order, never on the
   owner's turn. Secrets queue on their condition when an attack is proposed, then check again when they
   resolve (Freezing Trap needs a living attacker, Explosive Trap does not). A redirect proposes a new
@@ -151,8 +150,7 @@ result to one or the other. A deck deleted meanwhile drops the result, and an AI
 - **Opponent.** It uses the Hero Power again after an Inspire minion or with extra uses (a Hero Power that draws was dropped
   once mana was spent), values an upgraded Hero Power by its owner's Health (`POWER_VALUE`), and knows the roles of the new
   cards. An Inspire minion played this turn counts only for its stats and what it has already done, by the owner's
-  choice: stats on the board come first. The ratings already draft for Joust and Dragons. Against the opponent before this it wins
-  about 55% with a Warlock on Inspire-heavy decks, and 50.0% ± 1.7 on drafted decks, where those cards are rare.
+  choice: stats on the board come first. The ratings already draft for Joust and Dragons.
 
 Spell sounds: the wiki's card pages list none, so `effectFiles.ts` was picked from a listing of every audio file there
 (`list=allimages`). About ten of the new cards have a recording of their own; the rest borrow a related card's.
@@ -164,9 +162,9 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
 
 ## Data gotchas (`data/cards.json`)
 
-- Weapon `durability` is 0 in the raw data; real value sits in `health`. `data.ts` normalizes
-  at load. `cards.json` predates the last fixes to
-  `build-cards.mjs`: do not regenerate it without re-checking weapon handling.
+- Classic weapons have no `durability` in the raw data; the real value sits in `health`. `data.ts` normalizes at load.
+- `npm run data` (`build-cards.mjs`) writes a `cards.json` with only the Classic cards, dropping every expansion. The
+  scripts below have to run again after it, and weapon handling needs checking.
 - Naxxramas cards come from `data/build-naxx.mjs`, which swaps them into `cards.json` without touching the rest:
   shape from the latest data, cost, stats and wording from build 6024 (Sept 2014, the oldest served), so Sludge
   Belcher is 3/5 and Reincarnate costs 2 and hits any minion. Their `set` is `NAXX`, which is what pools filter on.
@@ -194,8 +192,7 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
 
 ## Known approximations
 
-- Trigger ordering is simplified vs real HS (e.g. `spellCast` before spell text; battlecry
-  damage not spell-boosted). Edge cases may differ from 2014 HS.
+- Trigger ordering is simplified vs real HS, so edge cases may differ from 2014 HS.
 - Velen doubles via transient `spellMult` around spell/power execution, so it reaches every damage/heal primitive in
   that window unless the caller passes `raw`, as fatigue and Life Tap's own damage do.
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).

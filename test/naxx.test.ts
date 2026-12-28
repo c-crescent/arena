@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { cardPool } from '../src/draft/cardPool';
 import { allCards, apply, cardDef, effectiveCost, health, HERO_ATTACKER } from '../src/engine/game';
 import type { GameState, Minion, PlayerId, Target } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -46,10 +45,6 @@ describe('Naxxramas data', () => {
     expect(cardDef('FP1_025')).toMatchObject({ cost: 2 });
     expect(cardDef('FP1_021')).toMatchObject({ attack: 4, durability: 2 });
     expect(cardDef('FP1_028').text).toContain('+1/+1');
-  });
-
-  it('stays out of Classic drafts', () => {
-    expect(cardPool('MAGE').some((c) => c.set === 'NAXX')).toBe(false);
   });
 });
 

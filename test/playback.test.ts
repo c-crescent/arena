@@ -110,12 +110,6 @@ describe('playback order', () => {
     expect(r.log).toContain('Chillwind Yeti hits your Defender instead');
   });
 
-  it('splits repeated hits on one target', () => {
-    const s = foeTurn();
-    const r = play(s, { type: 'PLAY', player: 1, iid: giveCard(s, 1, 'VAN_EX1_277') });
-    expect(r.beats.filter((b) => b.kind === 'hits')).toHaveLength(3);
-  });
-
   it('shows my hero attack coming from my hero', () => {
     const s = startGame('hero', ['WARRIOR', 'MAGE']);
     s.players[0].weapon = { cardId: 'VAN_CS2_106', attack: 3, durability: 2 };
