@@ -6,10 +6,11 @@ import { pickValue } from './judge';
 
 type Rng = { rngState: number };
 
+// Skill 1 always takes the most valuable card, 0 picks at random and -1 always takes the least valuable one.
 export function choosePick(rng: Rng, offer: string[], deck: readonly string[], skill: number): number {
-  if (nextRandom(rng) >= skill) return offer.indexOf(pick(rng, offer));
+  if (nextRandom(rng) >= Math.abs(skill)) return offer.indexOf(pick(rng, offer));
   const values = offer.map((id) => pickValue(id, deck));
-  return values.indexOf(Math.max(...values));
+  return values.indexOf(skill > 0 ? Math.max(...values) : Math.min(...values));
 }
 
 export function draftDeck(rng: Rng, cls: CardClass, skill: number, pool: PoolId = DEFAULT_POOL): string[] {

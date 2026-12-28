@@ -7,12 +7,17 @@ Notable changes to Classic HS, newest first. The format follows
 ## [Unreleased]
 
 ### Added
+- A deck tracker in Arena and Constructed. The cards button above the gear opens it in the empty space on the right. It
+  lists your deck by cost with the copies left of each card, greys out what is gone and marks cards added during the match
+  with a +. It never shows the order. The game remembers whether it was open, except on small screens, where it covers
+  part of the board.
 - A minion whose Battlecry goes off shouts it in a burst of light, with Hearthstone's sound for it. What it gains for itself
   shows after that.
 - Buttons make a sound when the mouse comes to them, a weapon when it loses durability, and a minion when it loses Taunt.
 - A defeated hero's portrait is heard cracking before it explodes.
 
 ### Changed
+- Arena opponents' decks are weaker on average and vary more: slightly worse at 11-0 and a lot worse at 0-2.
 - Pointing at and choosing cards, minions landing, weapons striking and breaking, freezing, Overload,
   burned cards and more now use Hearthstone's own sounds.
 - Damage to your hero sounds like damage to a minion, however large it is.
@@ -25,6 +30,9 @@ Notable changes to Classic HS, newest first. The format follows
 - Mana crystals are larger, and a padlock sits on each one Overload has locked. Phones show the locked ones too.
 - In the Collection and Deck Building, the arrows that turn pages stand to the left and right of the cards.
 - Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
+
+### Fixed
+- Hero powers are round again on tall screens, where the larger mana crystals had squeezed them.
 
 ## [0.9.0] - 2026-12-28
 

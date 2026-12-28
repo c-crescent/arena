@@ -59,11 +59,11 @@ export function manaCurve(deck: readonly string[]): string {
 }
 
 // `over` is laid over the whole line, for a list whose lines are buttons.
-export function deckTile(id: string, n: number, over = ''): string {
+export function deckTile(id: string, n: number, over = '', cls = ''): string {
   const { cost, rarity = 'FREE' } = cardDef(id);
   const art = boardArt(id);
   const mark = n > 1 ? `<em><span class="sr-only">times </span>${n}</em>` : rarity === 'LEGENDARY' ? '<em aria-hidden="true">★</em>' : '';
-  return `<li data-card="${id}" class="rarity-${rarity.toLowerCase()}"><b>${cost}</b><strong>${cardName(id)}</strong><span class="strip art ${art.cls}" aria-hidden="true">${art.img}</span>${mark}${over}</li>`;
+  return `<li data-card="${id}" class="rarity-${rarity.toLowerCase()}${cls && ` ${cls}`}"><b>${cost}</b><strong>${cardName(id)}</strong><span class="strip art ${art.cls}" aria-hidden="true">${art.img}</span>${mark}${over}</li>`;
 }
 
 // One line for each different card, by cost and then name.

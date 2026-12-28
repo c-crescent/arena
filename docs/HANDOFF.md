@@ -44,7 +44,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
-| `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
+| `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card, otherwise a random one. Below zero it is the chance of taking the least valuable one. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
 | `src/ai/policy.ts` | `Policy` type and `randomPolicy`, used by tests and `npm run sim`. |
 | `src/sim/run.ts` | `playGame`, `simulateRun`, CLI: `npm run sim -- [runs] [draftSkill] [seedPrefix] [random\|default]`. Node-only; do not import from the web app. |
@@ -56,8 +56,11 @@ Decisions:
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
-- Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games
-  each, ±1.5 points), skill 1 decks beat skill 0 decks 71%. Measure again after changing how picks are valued.
+- Opponent draft skill runs in a straight line over wins minus losses, from -0.35 at 0-2 to 0.9 at 11-0 (`WORST_SKILL` and
+  `BEST_SKILL` in `run.ts`), about -0.16 at 0-0. Up to 0.9.0 it ran from 0 to 1. A skill 1 deck beats
+  skill 1 about 48%, 0.85 57%, 0.15 74%, 0 76%, -0.29 85% and -0.5 86% (284 games each, up to ±6 points, by a bot with a much
+  lighter search). The real bot gave 75% against 0 and 90% against -0.5 (101 games each, ±8 and ±6). Measure again after
+  changing how picks are valued.
 
 ## Decks map
 
@@ -95,6 +98,7 @@ result to one or the other. A deck deleted meanwhile drops the result.
 | `src/web/drag.ts` | Pointer events to drags. `main.ts` decides what a drag means. Pointers cannot play a card by clicking; the click flow in `interaction.ts` remains for attacks, hero powers and targets chosen after a drop. There is no keyboard support, by choice. |
 | `src/web/render.ts` | View → HTML string for the match and the Arena. `View.place` says which screen is up when no match is. |
 | `src/web/building.ts`, `decks.css` | The Collection, Deck Building and Constructed screens, and the enemy deck list during a match. Their clicks are in `clickBuilding` in `main.ts`. Typing in the search box replaces only the cards, so the box keeps the focus. |
+| `src/web/tracker.ts` | The deck tracker: your starting list against what `v.game` still has in the deck, so it follows the animations and gives nothing away early. `toggleTracker` in `main.ts` adds or removes only the panel. Its place is worked out in `decks.css` from `--edge`; where the empty space is too narrow the table shifts left (`--left`, `--right`) and the board shrinks. Below 1260 by 501 it lies over the table and starts closed. |
 | `src/web/pieces.ts` | Card faces, portraits, the mana curve and deck lines, shared by both. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |

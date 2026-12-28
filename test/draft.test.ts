@@ -111,12 +111,18 @@ describe('drafter', () => {
     expect(offer[choosePick(rngOf('x'), offer, [], 1)]).toBe(YETI);
   });
 
+  it('takes the least valuable card at skill -1', () => {
+    const offer = [YETI, WISP, RAPTOR];
+    expect(offer[choosePick(rngOf('x'), offer, [], -1)]).toBe(WISP);
+  });
+
   it('drafts better decks as skill rises', () => {
     const avg = (skill: number) => {
       let sum = 0;
       for (let i = 0; i < 40; i++) sum += deckScore(draftDeck(rngOf(`d${i}`), 'WARRIOR', skill));
       return sum / 40;
     };
+    expect(avg(0)).toBeGreaterThan(avg(-0.5));
     expect(avg(0.5)).toBeGreaterThan(avg(0));
     expect(avg(1)).toBeGreaterThan(avg(0.5));
   });

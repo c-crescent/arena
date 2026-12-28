@@ -216,6 +216,10 @@ test('the enemy deck can be read from the opening hand on, in the place of the l
   await page.locator('.opening [data-act="foe"]').click();
   await expect(page.locator('.foe-deck li')).toHaveCount(new Set(SHAMAN.cards).size);
   await page.locator('.foe-deck').getByRole('button', { name: 'Close' }).click();
+  await page.locator('.tracker-toggle').click();
+  await expect(page.locator('.tracker li')).toHaveCount(new Set(TOTEMS.cards).size);
+  await expect(page.locator('.tracker .count')).toHaveText(/2[67]/);
+  await page.locator('.tracker-toggle').click();
   await act(page, 'mulligan').click();
   await expect(page.locator('.end-turn')).toBeEnabled({ timeout: 20_000 });
   await page.locator('.toggles .foe-toggle').click();

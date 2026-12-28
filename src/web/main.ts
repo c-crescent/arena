@@ -1,3 +1,4 @@
+import { trackerPanel } from './tracker';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeMatch, upgradeRun, type RunState } from '../draft/run';
@@ -135,9 +136,10 @@ function turnAround(old: string, find: () => HTMLElement | null, axis: 'X' | 'Y'
   if (at) flip(old, at, el!.offsetHeight, find, axis);
 }
 
+const LISTS = ['.deck:not(.tracker) ul', '.tracker ul'];
 function draw(): void {
   const before = tempo.calm ? null : places();
-  const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
+  const scrolls = LISTS.map((list) => app.querySelector(list)?.scrollTop ?? 0);
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   v.building.size = pageSize();
   app.innerHTML = render(v);
@@ -150,8 +152,7 @@ function draw(): void {
   watchTable();
   lunging = false;
   if (!v.dragging && !placed()) carried.remove();
-  const list = app.querySelector('.deck ul');
-  if (list) list.scrollTop = scroll;
+  LISTS.forEach((name, i) => { const list = app.querySelector(name); if (list) list.scrollTop = scrolls[i]; });
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
@@ -643,6 +644,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       step();
       const card = shown.players[beat.who].hand[size];
       sound('draw', { volume: beat.who === ME ? 1 : 0.6 });
+      if (beat.who === ME && card) lightRow(() => one(`.tracker li[data-card="${card.cardId}"]`), card.cardId, null);
       if (from && beat.who === FOE) void fly(cardBack(), null, from, () => pileSpot('fan', FOE), 380);
       else if (from && card) void arrive(`c:${card.iid}`, fly(cardFace(card.cardId, effectiveCost(shown, ME, card)), cardBack(), { ...from, turn: 10 }, () => handSpot(card.iid), 430, { lift: innerHeight * 0.08 }));
       await pause(beat.who === ME ? 240 : 180);
@@ -1224,6 +1226,7 @@ function openMenu(kind: string): void {
 // Buttons that change the page around the game, never the run itself.
 function clickPage(name: string, arg: string): boolean {
   if (name === 'log' || name === 'foe') toggleLog(name);
+  else if (name === 'tracker') toggleTracker();
   else if (name === 'menu') openMenu(arg);
   else {
     if (name === 'tips-again') v.settings.seen = [];
@@ -1241,7 +1244,28 @@ function toggleLog(kind: 'log' | 'foe'): void {
   if (!tempo.calm) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
+// Changes only the panel, so nothing that is playing out is cut short. The table moves over where it needs the room.
+function toggleTracker(): void {
+  const open = v.settings.tracker = !v.settings.tracker;
+  saveSettings();
+  const left = () => one('.field')!.getBoundingClientRect().left;
+  const was = left();
+  if (open) one('.tracker-toggle')!.insertAdjacentHTML('beforebegin', trackerPanel(v));
+  else one('.tracker')!.remove();
+  one('.tracker-toggle')!.setAttribute('aria-expanded', String(open));
+  preview.hidden = true;
+  if (tempo.calm) return;
+  one('.table')!.animate([{ transform: `translateX(${was - left()}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+  one('.tracker')?.animate([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
+}
+
+// Where the tracker has to lie over the board, no match starts with it open. The size is also in decks.css.
+function foldTracker(): void {
+  if (!matchMedia('(min-width: 1260px) and (min-height: 501px)').matches) v.settings.tracker = false;
+}
+
 function beginMatch(game: GameState, duel: Duel | null): void {
+  foldTracker();
   Object.assign(v, { game: { ...game, log: [] }, duel, log: [], logOpen: false, foeOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
 }
 
@@ -1529,8 +1553,8 @@ let held = false;
 app.addEventListener('click', (e) => {
   if (counted && e.isTrusted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it
   if (held) { held = false; return; }
-  if (v.sel) resting = { x: e.clientX, y: e.clientY };
   const el = (e.target as Element).closest<HTMLElement>('[data-act]');
+  if (v.sel || el?.dataset.act === 'tracker') resting = { x: e.clientX, y: e.clientY };
   if (el?.dataset.act === 'card') readCard(Number(el.dataset.arg));
   else if (el && !el.hasAttribute('disabled')) click(el.dataset.act!, el.dataset.arg ?? '');
   if (v.peek !== null && !el?.matches('.hand-card')) { v.peek = null; update(); }
@@ -1692,7 +1716,7 @@ const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-c
 // The editor's cards are large enough to read with a mouse. On a phone they still need the press and hold.
 const pointedAt = (e: Event) => { const el = cardAt(e); return el?.classList.contains('shelved') ? null : el; };
 
-// After playing a card, the minion that appears under the resting mouse is not previewed until the mouse moves.
+// The minion that appears under the resting mouse once a card is played, or the deck tracker's line, is not previewed until the mouse moves.
 let resting: { x: number; y: number } | null = null;
 const nearRest = (e: PointerEvent) => Math.hypot(e.clientX - resting!.x, e.clientY - resting!.y) < 5;
 app.addEventListener('pointermove', (e) => {
@@ -1751,6 +1775,7 @@ watchArt(app);
 watchArt(preview);
 watchArt(fx);
 load();
+foldTracker();
 // Reloading for an update is safe outside a match, with nothing animating and no menu open.
 setUpInstall(() => (!v.game || v.game.phase === 'ENDED') && !v.busy && !v.menu && v.place !== 'editor' && !v.building.unsaved);
 draw();
