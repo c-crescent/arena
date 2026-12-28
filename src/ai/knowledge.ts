@@ -14,13 +14,14 @@ export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
 export const HARD_REMOVAL = new Set([
   'VAN_CS2_022', 'VAN_EX1_246', 'VAN_CS2_076', 'VAN_EX1_622', 'VAN_CS2_234', 'VAN_CS2_108', 'VAN_EX1_309',
   'VAN_EX1_617', 'VAN_EX1_161', 'VAN_CS1_113', 'VAN_EX1_581', 'GVG_031', 'GVG_052', 'GVG_047',
+  'AT_001', 'AT_005', 'AT_025', 'AT_044',
 ]);
 
 export const AREA_DAMAGE = new Set([
   'VAN_CS2_032', 'VAN_CS2_028', 'VAN_CS2_025', 'VAN_CS2_093', 'VAN_CS1_112', 'VAN_CS2_062', 'VAN_EX1_259',
   'VAN_CS2_012', 'VAN_NEW1_007', 'VAN_EX1_129', 'VAN_EX1_400', 'VAN_CS2_233', 'VAN_EX1_407', 'VAN_EX1_312',
   'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114', 'FP1_019', 'GVG_008',
-  'BRM_005', 'BRM_015',
+  'BRM_005', 'BRM_015', 'AT_051', 'AT_078',
 ]);
 
 // Buffs for one turn that only pay off with a board ready to attack.
@@ -34,6 +35,7 @@ export const BURN: Record<string, number> = {
   VAN_EX1_308: 4, VAN_CS2_061: 2, VAN_EX1_320: 3, VAN_EX1_408: 4, VAN_EX1_278: 1, VAN_CS2_093: 2, VAN_CS1_112: 2,
   VAN_EX1_570: 4, VAN_CS2_105: 4, VAN_CS2_005: 2, VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
   GVG_015: 3, GVG_038: 4, GVG_073: 3, GVG_009: 3, BRM_003: 4, BRM_011: 2, BRM_013: 3, BRM_030t: 4,
+  AT_037: 2, AT_064: 3, AT_087: 2,
 };
 
 // Burn with no other target. Nothing is gained by holding it once the mana is there.
@@ -75,6 +77,7 @@ export const ENGINES: Record<string, number> = {
   BRM_002: 2, BRM_006: 2, BRM_016: 1, BRM_019: 3, BRM_020: 1, BRM_022: 2, BRM_028: 5, BRM_031: 5,
   AT_012: 4, AT_018: 6, AT_029: 1, AT_045: 4, AT_049: 3, AT_063: 3, AT_063t: 3, AT_075: 2, AT_076: 4, AT_080: 2,
   AT_082: 1, AT_085: 3, AT_089: 1, AT_090: 4, AT_099: 4, AT_113: 3, AT_119: 2, AT_127: 3,
+  AT_003: 1, AT_006: 1, AT_008: 3, AT_014: 2, AT_027: 3, AT_031: 1, AT_039: 1, AT_066: 1, AT_083: 1, AT_100: 3, AT_121: 1,
 };
 
 // What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
@@ -92,7 +95,7 @@ export const DEATHRATTLES: Record<string, number> = {
 export const DEATHRATTLE_STATS: Record<string, number> = {
   VAN_EX1_110: 9, VAN_EX1_383: 8, VAN_EX1_534: 8, VAN_EX1_556: 3,
   FP1_002: 4, FP1_007: 8, FP1_012: 3, FP1_023: 3,
-  GVG_096: 4, GVG_105: 8, GVG_114: 10,
+  GVG_096: 4, GVG_105: 8, GVG_114: 10, AT_019: 2, AT_036: 8,
 };
 
 // Minions that react to what is played after them.
@@ -100,6 +103,7 @@ export const PLAY_TRIGGERS = new Set([
   'VAN_NEW1_019', 'VAN_EX1_044', 'VAN_NEW1_026', 'VAN_EX1_095', 'VAN_NEW1_012', 'VAN_EX1_614', 'VAN_CS2_237', 'VAN_EX1_084',
   'VAN_EX1_080', 'VAN_EX1_258', 'VAN_EX1_055', 'VAN_EX1_608', 'VAN_EX1_559', 'VAN_EX1_509',
   'GVG_006', 'GVG_025', 'GVG_062', 'GVG_075', 'GVG_104', 'GVG_117', 'BRM_002', 'BRM_020',
+  'AT_029', 'AT_045', 'AT_061', 'AT_075', 'AT_121',
 ]);
 
 // Minions whose place in the line changes what they or their neighbours do.
@@ -141,17 +145,3 @@ export const POWER_VALUE: Record<string, number> = {
   AT_050t: 3, AT_132_DRUID: 4, AT_132_HUNTER: 4, AT_132_MAGE: 5, AT_132_PALADIN: 5, AT_132_PRIEST: 4, AT_132_ROGUE: 4,
   AT_132_SHAMAN: 4, AT_132_WARLOCK: 4, AT_132_WARRIOR: 4,
 };
-
-let listed = false;
-export function listTgt(on: boolean): void {
-  if (on === listed) return;
-  listed = on;
-  const put = (set: Set<string>, ids: string) => { for (const id of ids.split(' ')) if (on) set.add(id); else set.delete(id); };
-  const fill = (map: Record<string, number>, values: Record<string, number>) => { for (const [id, n] of Object.entries(values)) if (on) map[id] = n; else delete map[id]; };
-  put(HARD_REMOVAL, 'AT_001 AT_005 AT_025 AT_044');
-  put(AREA_DAMAGE, 'AT_051 AT_078');
-  put(PLAY_TRIGGERS, 'AT_029 AT_045 AT_061 AT_075 AT_121');
-  fill(BURN, { AT_037: 2, AT_064: 3, AT_087: 2 });
-  fill(ENGINES, { AT_003: 1, AT_006: 1, AT_008: 3, AT_014: 2, AT_027: 3, AT_031: 1, AT_039: 1, AT_066: 1, AT_083: 1, AT_100: 3, AT_121: 1 });
-  fill(DEATHRATTLE_STATS, { AT_019: 2, AT_036: 8 });
-}

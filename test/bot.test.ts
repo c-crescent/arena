@@ -3,7 +3,6 @@ import { CONTROL, evaluate, minionValue, exposure, handValue, secretWorth, stanc
 import { imagine } from '../src/ai/imagine';
 import { chooseMulligan } from '../src/ai/mulligan';
 import { createPolicy, reply } from '../src/ai/planner';
-import { parseSwitches } from '../src/ai/switches';
 import { apply, HERO_ATTACKER } from '../src/engine/game';
 import type { Action, CardClass, GameState } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, startGame } from './helpers';
@@ -20,12 +19,12 @@ function table(me: CardClass = 'MAGE', enemy: CardClass = 'WARRIOR', mana = 0, s
 }
 
 // The bot's whole turn, up to but not including ending it.
-function turn(s: GameState, seed = 1, policy = bot): { actions: Action[]; after: GameState } {
+function turn(s: GameState, seed = 1): { actions: Action[]; after: GameState } {
   const rng = { rngState: seed };
   const actions: Action[] = [];
   let after = s;
   while (after.phase === 'PLAY' && actions.length < 30) {
-    const action = policy(after, rng);
+    const action = bot(after, rng);
     if (action.type === 'END_TURN') break;
     actions.push(action);
     after = apply(after, action).state;
@@ -694,8 +693,7 @@ describe('The Grand Tournament', () => {
     for (const id of theirs) putMinion(s, 1, id);
     return s;
   };
-  const tuned = createPolicy(parseSwitches('inspire+power+lists'));
-  const kinds = (s: GameState) => turn(s, 1, tuned).actions.map((a) => a.type).filter((t) => t !== 'ATTACK');
+  const kinds = (s: GameState) => turn(s).actions.map((a) => a.type).filter((t) => t !== 'ATTACK');
 
   it('taps after an Inspire minion, not only before', () => {
     expect(kinds(tgt('WARLOCK', 7, ['AT_119'], [], [YETI]))).toEqual(['PLAY', 'POWER']);
@@ -707,11 +705,23 @@ describe('The Grand Tournament', () => {
 
   it('plays Justicar Trueheart for the better Hero Power on an even board', () => {
     const s = tgt('PALADIN', 6, ['AT_132', OGRE], [CROC], [CROC]);
-    expect(played(s, turn(s, 1, tuned).actions)).toEqual(['AT_132']);
+    expect(played(s, turn(s).actions)).toEqual(['AT_132']);
   });
 
   it('keeps Mulch from a small minion', () => {
     const s = tgt('DRUID', 3, ['AT_044', CROC], [], [CROC]);
-    expect(played(s, turn(s, 1, tuned).actions)).toEqual([CROC]);
+    expect(played(s, turn(s).actions)).toEqual([CROC]);
+  });
+  it('leaves Justicar Trueheart for the sturdier minion when close to dying', () => {
+    const s = tgt('PALADIN', 6, ['AT_132', OGRE], [], [YETI]);
+    s.players[0].hp = 8;
+    expect(played(s, turn(s).actions)).toEqual([OGRE]);
+  });
+
+  it('puts the most stats on the board, whatever an Inspire minion might do later', () => {
+    const knight = tgt('PALADIN', 5, ['AT_076', YETI], [], [CROC]);
+    expect(played(knight, turn(knight).actions)).toEqual([YETI]);
+    const regent = tgt('PALADIN', 4, ['AT_100', 'VAN_CS2_189'], [], [CROC]);
+    expect(played(regent, turn(regent).actions).sort()).toEqual(['AT_100', 'VAN_CS2_189']);
   });
 });
