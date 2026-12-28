@@ -70,12 +70,12 @@ Decisions:
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it: `chosenFoe` in `building.ts` reads the choice from the settings, by `id`, so never rename an `id`. `UPCOMING` holds decks the game does not offer yet. |
+| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `UPCOMING` holds decks the game does not offer yet. |
 | `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
 lists. `duel: null` means the match belongs to the run, as in every save from before 0.9. `finish` in `main.ts` sends the
-result to one or the other. A deck deleted meanwhile drops the result.
+result to one or the other. A deck deleted meanwhile drops the result, and an AI deck keeps none.
 
 ## Web and AI map
 

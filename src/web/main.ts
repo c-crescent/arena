@@ -22,9 +22,9 @@ import { setUpInstall, updateIfSafe } from './install';
 import { battlecry, arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
-import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, shelfOf, WHY, type Duel } from './building';
+import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, playable, shelfOf, WHY, type Duel, type Playable } from './building';
 import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
-import { addCard as withCard, isPlayable, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
+import { addCard as withCard, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
 import { pageAt } from '../decks/browse';
 import { cardBack, cardFace, portrait } from './pieces';
 import { COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
@@ -136,10 +136,11 @@ function turnAround(old: string, find: () => HTMLElement | null, axis: 'X' | 'Y'
   if (at) flip(old, at, el!.offsetHeight, find, axis);
 }
 
-const LISTS = ['.deck:not(.tracker) ul', '.tracker ul', 'section:not(.rival) > .choices', '.rival .choices'];
+const CHOICES = ['.own .choices', '.rival .choices'];
+const LISTS = ['.deck:not(.tracker) ul', '.tracker ul', ...CHOICES];
 function draw(): void {
   const before = tempo.calm ? null : places();
-  const scrolls = LISTS.map((list) => app.querySelector(list)?.scrollTop ?? 0);
+  const scrolls = LISTS.map((list) => app.querySelector(list)?.scrollTop);
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
   v.building.size = pageSize();
   app.innerHTML = render(v);
@@ -152,7 +153,9 @@ function draw(): void {
   watchTable();
   lunging = false;
   if (!v.dragging && !placed()) carried.remove();
-  LISTS.forEach((name, i) => { const list = app.querySelector(name); if (list) list.scrollTop = scrolls[i]; });
+  LISTS.forEach((name, i) => { const list = app.querySelector(name); if (list) list.scrollTop = scrolls[i] ?? 0; });
+  // The decks chosen last are in view when the screen opens.
+  CHOICES.forEach((name) => { if (scrolls[LISTS.indexOf(name)] === undefined) one(`${name} [aria-pressed=true]`)?.scrollIntoView({ block: 'nearest' }); });
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
@@ -1200,7 +1203,8 @@ function finish(winner: 0 | 1 | null): void {
   if (duel) {
     const edit = (d: Deck) => withResult(d, duel.lists[ME], ME, winner);
     refreshDecks();
-    keepDecks(v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d)), updateDeck(duel.deckId, edit));
+    // An AI deck keeps no record.
+    if (v.building.decks.some((d) => d.id === duel.deckId)) keepDecks(v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d)), updateDeck(duel.deckId, edit));
   }
   Object.assign(v, { run: duel ? v.run : recordResult(v.run!, winner), game: null, duel: null, foeOpen: false, sel: null, peek: null, log: [], reveal: null, busy: false });
   clearTable();
@@ -1305,7 +1309,7 @@ function notify(text: string): void {
 
 function go(place: Place): void {
   Object.assign(v, { place });
-  Object.assign(v.building, { deck: place === 'editor' ? v.building.deck : null, zoom: null, listOpen: false, curveOpen: false, notice: '' });
+  Object.assign(v.building, { deck: place === 'editor' ? v.building.deck : null, zoom: null, listOpen: null, curveOpen: false, notice: '' });
   refreshDecks();
 }
 
@@ -1315,7 +1319,7 @@ function editDeck(deck: Deck): void {
   go('editor');
 }
 
-function startDuel(deck: Deck): void {
+function startDuel(deck: Playable): void {
   const foe = chosenFoe(v);
   const lists: Duel['lists'] = [[...deck.cards], [...foe.cards]];
   v.settings.deck = deck.id;
@@ -1354,8 +1358,8 @@ function clickBuilding(name: string, arg: string): boolean {
   if (name === 'duel' || name === 'again') {
     const id = v.duel?.deckId;
     if (name === 'again') finish(v.game!.winner);
-    const deck = name === 'again' ? b.decks.find((d) => d.id === id) : chosenDeck(v);
-    if (deck && isPlayable(deck)) { startDuel(deck); return true; }
+    const deck = name === 'again' ? playable(v, id) : chosenDeck(v);
+    if (deck) { startDuel(deck); return true; }
     save();
   } else if (name === 'go') {
     stopDraft();
@@ -1363,7 +1367,7 @@ function clickBuilding(name: string, arg: string): boolean {
   } else if (name === 'done') go('decks');
   else if (name === 'use') { v.settings.deck = arg; saveSettings(); }
   else if (name === 'opponent') { v.settings.opponent = arg; saveSettings(); }
-  else if (name === 'list') b.listOpen = !b.listOpen;
+  else if (name === 'list') b.listOpen = arg === '' ? null : arg === '0' ? ME : FOE;
   else if (name === 'deck-class') editDeck(newDeck(crypto.randomUUID(), arg as CardClass, b.decks));
   else if (name === 'edit') editDeck(b.decks.find((d) => d.id === arg)!);
   else if (name === 'copy') {

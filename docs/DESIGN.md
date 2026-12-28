@@ -34,13 +34,13 @@ Since 0.8 there are three: Classic, Classic to Goblins vs Gnomes and Classic to 
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
   opponent holds to the same limit. It uses your list to choose its opening hand, and plays the match itself as it does in Arena.
-- **Opponents:** all their decks are chosen by the owner. You choose which to play, and the last choice is
-  remembered. The aim is one for every class. So far:
+- **Opponents:** all their decks are chosen by the owner. These AI decks and your own can be
+  chosen for either side, and the last choices are remembered. The aim is one for every class. So far:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
   - Reynad's Dragon Priest of August 2015. Its plan is to hold the board early with minions that grow while it holds a
     Dragon, and win late with Ysera.
-- **Records:** each deck counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
+- **Records:** each deck you built counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.
 
 ## Principles

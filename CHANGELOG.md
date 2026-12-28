@@ -9,6 +9,8 @@ Notable changes to Classic HS, newest first. The format follows
 ### Added
 - A second opponent in Constructed: Tyrande, who plays Reynad's Dragon Priest of August 2015. Choose whom to play on the
   Constructed screen, which remembers your last choice.
+- Choose any deck for either side in Constructed. Both lists show your own decks first, then a line, then the AI decks, so
+  you can play an AI deck yourself or face a deck you built. View deck works for both sides.
 - A deck tracker in Arena and Constructed. The cards button above the gear opens it in the empty space on the right. It
   lists your deck by cost with the copies left of each card, greys out what is gone and marks cards added during the match
   with a +. It never shows the order. The game remembers whether it was open, except on small screens, where it covers
