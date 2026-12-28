@@ -261,4 +261,7 @@ Tried for 0.9 with `--pool CONSTRUCTED`, 500 games each, and removed as no bette
 list (48.8% ± 3.1, and half as slow again), fearing only the area damage and burst on that list (49.8% ± 2.8), and holding
 Totemic Might for two Totems (49.6% ± 1.8). Commit `2b56f00` has the code.
 
+The plans in `plans.ts` are the owner's choice, not a tuning result. Over 124 deals played with and without them they were level
+(54 wins against 55). They change about one decision in twenty.
+
 Compare a change only against the bot on `main`, never against earlier versions.
