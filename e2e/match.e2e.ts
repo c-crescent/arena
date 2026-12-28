@@ -804,7 +804,7 @@ test('first-run tips appear once each, where they are needed', REAL_SPEED, async
   await expect(tip).toHaveCount(0);
 });
 
-test('settings open from the bottom right everywhere, fit the screen and close', async ({ page }) => {
+test('settings open from the bottom right everywhere, fit the screen and close', async ({ page, isMobile }) => {
   const menu = page.locator('.menu-panel');
   // The main menu has no gear: Settings is in its list.
   const check = async (opener = '.menu-button') => {
@@ -818,7 +818,11 @@ test('settings open from the bottom right everywhere, fit the screen and close',
     expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1); // all of it shows at once
     const gear = (await page.locator('.menu-button').boundingBox())!;
     const { width, height } = page.viewportSize()!;
-    expect([width - gear.x - gear.width, height - gear.y - gear.height]).toEqual([8, 8]);
+    expect(height - gear.y - gear.height).toBe(8);
+    // On a computer it keeps nearer the middle, and in a match nearer still.
+    const [least, most] = isMobile ? [8, 8] : [8, 140];
+    expect(width - gear.x - gear.width).toBeGreaterThanOrEqual(least);
+    expect(width - gear.x - gear.width).toBeLessThanOrEqual(most);
     expect(b.y + b.height <= gear.y || b.x + b.width <= gear.x).toBe(true); // above the gear, or beside it on phones
     const inner = await menu.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2);
     for (const el of await menu.locator('select, :scope > .btn').all()) expect((await el.boundingBox())!.width).toBeCloseTo(inner, 0);
@@ -1142,6 +1146,8 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await page.locator('.end-turn').click();
   await expect(page.locator('.banner')).toHaveText('Your turn', { timeout: 15_000 });
   await expect(page.locator('.hero-row.mine .mana .lock')).toHaveCount(2);
+  for (const lock of await page.locator('.hero-row.mine .mana .lock').all()) await expect(lock).toBeVisible();
+  expect(await layoutProblems(page)).toEqual([]);
   await expect(page.locator('.hero-row.mine .mana .on')).toHaveCount(4);
   await expect(page.locator('.hero-row.mine .power')).not.toHaveClass(/used/);
   await expect(page.locator('.end-turn')).toHaveText('End turn');
@@ -1217,12 +1223,26 @@ test('the board is as wide as seven minions and the mana stays readable beside t
   expect(await layoutProblems(page)).toEqual([]);
 });
 
-test('decks sit at the far right and drawn cards land in the hand', async ({ page }) => {
+test('decks sit at the right, no farther out than End turn on a computer, and drawn cards land in the hand', async ({ page, isMobile }) => {
   await quickMatch(page);
   await setUp(page, [INTELLECT, YETI], 0);
   for (const row of ['mine', 'foe']) {
     const deck = (await page.locator(`.hero-row.${row} .deck-pile`).boundingBox())!;
-    expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(20);
+    if (isMobile) expect(page.viewportSize()!.width - deck.x - deck.width).toBeLessThan(20);
+    else {
+      const end = (await page.locator('.end-turn').boundingBox())!;
+      expect(Math.abs(end.x + end.width - deck.x - deck.width)).toBeLessThan(10);
+    }
+  }
+  if (!isMobile) {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 1920, height: 910 });
+    for (const selector of ['.hero-row.mine .deck-pile', '.hero-row.foe .deck-pile', '.menu-button']) {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(1920 - box.x - box.width).toBeGreaterThan(350);
+    }
+    expect(await layoutProblems(page)).toEqual([]);
+    await page.setViewportSize(size);
   }
   const count = Number(await page.locator('.hero-row.mine .deck-pile b').textContent());
   await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
@@ -1547,3 +1567,34 @@ test('a Classic to Goblins vs Gnomes run drafts and plays, and the pool screen o
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'GVG');
   await expect(page.locator('.pool-pick.last')).toContainText('Your last choice');
 });
+
+for (const [won, mine, theirs] of [[true, 'VAN_EX1_284', 'VAN_CS2_231'], [false, 'VAN_CS2_231', 'VAN_EX1_284']] as const) {
+  test(`a Joust that ${won ? 'works lights up its card' : 'fails only shows both cards'}, and both go back to the decks`, async ({ page }) => {
+    const deck = (cardId: string, iid: number) => [{ iid, cardId, costMod: 0 }];
+    await quickMatch(page);
+    await setUp(page, ['AT_133'], 0, 10, { me: { deck: deck(mine, 9800) }, foe: { deck: deck(theirs, 9900) } });
+    await page.evaluate(() => {
+      const seen = { most: 0, winners: 0, right: true, inside: true };
+      Object.assign(window, { seen });
+      const look = () => {
+        const cards = [...document.querySelectorAll<HTMLElement>('.jouster')];
+        seen.most = Math.max(seen.most, cards.length);
+        seen.winners = Math.max(seen.winners, cards.filter((c) => c.classList.contains('winner')).length);
+        for (const c of cards) {
+          const b = c.getBoundingClientRect();
+          seen.right &&= b.left > innerWidth / 2;
+          seen.inside &&= b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth;
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+    await expect(page.locator('.jouster')).toHaveCount(2);
+    await expect(page.locator('.board.mine .minion b.atk')).toHaveText('1'); // the result is not given away
+    await expect(page.locator('.jouster')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { seen: object }).seen)).toEqual({ most: 2, winners: won ? 1 : 0, right: true, inside: true });
+    await expect(page.locator('.board.mine .minion b.atk')).toHaveText(won ? '2' : '1');
+    for (const row of ['mine', 'foe']) await expect(page.locator(`.hero-row.${row} .deck-pile b`)).toHaveText('1');
+  });
+}

@@ -25,7 +25,7 @@ export type Beat =
   | { kind: 'changes' }
   | { kind: 'hero'; who: PlayerId; cardId: string }
   | { kind: 'leave' | 'steal' | 'transform'; iid: number }
-  | { kind: 'summon'; who: PlayerId; iid: number; cardId: string }
+  | { kind: 'summon'; who: PlayerId; iid: number; cardId: string; plain?: true }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
   | { kind: 'draw'; who: PlayerId; cardId: string | null; iid: number }
   | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
@@ -137,6 +137,10 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     }
   }
   for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield'));
+  // What a minion wins in its Joust shows after it.
+  const won = beats.findIndex((b) => b.kind === 'joust' && b.won);
+  const jouster = beats.slice(0, Math.max(0, won)).find((b) => b.kind === 'summon' && action.type === 'PLAY' && acting?.from === `m:${b.iid}`);
+  if (jouster?.kind === 'summon') jouster.plain = true;
   // A spell that destroys strikes first, then draws or heals.
   const kill = beats.findIndex((b) => b.kind === 'deaths' && b.cause);
   if (kill > 1 && beats[0].kind === 'card' && beats.slice(1, kill).every((b) => b.kind === 'draw' || (b.kind === 'hits' && b.hits.every((h) => h.type === 'heal')))) beats.splice(1, 0, ...beats.splice(kill, 1));
@@ -260,7 +264,15 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     }
     case 'steal': case 'transform': placeMinion(shown, after, beat.iid); return;
     case 'summon': {
-      if (placeMinion(shown, after, beat.iid)) { findMinion(shown, beat.iid)!.damage = 0; return; }
+      if (placeMinion(shown, after, beat.iid)) {
+        const m = findMinion(shown, beat.iid)!;
+        m.damage = 0;
+        if (beat.plain) {
+          const has = (word: string) => (cardDef(m.cardId).mechanics ?? []).includes(word);
+          Object.assign(m, { attack: m.baseAttack + m.auraAttack, maxHealth: m.baseHealth + m.auraHealth, taunt: has('TAUNT'), divineShield: has('DIVINE_SHIELD'), charge: has('CHARGE') });
+        }
+        return;
+      }
       if (shown.players[beat.who].board.length < 7) createMinion(shown, beat.cardId, beat.who).iid = beat.iid;
       return;
     }

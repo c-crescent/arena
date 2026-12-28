@@ -51,6 +51,18 @@ describe('playback order', () => {
     expect(r.log[0]).toBe('Opponent plays Elven Archer on your hero');
   });
 
+  it('shows what a minion wins in its Joust only after the Joust', () => {
+    const s = foeTurn();
+    for (const [p, cardId] of [[0, 'VAN_CS2_231'], [1, 'VAN_EX1_284']] as const) s.players[p].deck = [{ iid: 9000 + p, cardId, costMod: 0 }];
+    const [before, action] = [cloneState(s), { type: 'PLAY', player: 1, iid: giveCard(s, 1, 'AT_112') } as const];
+    const r = play(s, action);
+    expect(r.kinds).toEqual(['card', 'summon', 'joust']);
+    before.players[1].hand = s.players[1].hand;
+    for (const b of r.beats) applyBeat(before, b, r.state);
+    expect(before.players[1].board[0]).toMatchObject({ taunt: false, divineShield: false });
+    expect(r.state.players[1].board[0]).toMatchObject({ taunt: true, divineShield: true });
+  });
+
   it('shows a hero power before its effect', () => {
     const r = play(foeTurn(), { type: 'POWER', player: 1, target: { kind: 'hero', player: 0 } });
     expect(r.kinds).toEqual(['power', 'hits']);

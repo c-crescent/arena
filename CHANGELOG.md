@@ -6,6 +6,16 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+- On a wide screen the decks, the mana, and the home and settings buttons stand closer to the board, with empty space on
+  both sides. On a computer the card the opponent plays shows right under Log.
+- A Joust shows both decks' cards at once, on the right. If it works, the winning card lights up, and then both return to
+  their decks. A minion shows what it won only after that.
+- Playing an Overload card flashes the mana count, and no longer adds a line of text under it.
+- Mana crystals are larger, and a padlock sits on each one Overload has locked. Phones show the locked ones too.
+- In the Collection and Deck Building, the arrows that turn pages stand to the left and right of the cards.
+- Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
+
 ## [0.9.0] - 2026-12-28
 
 ### Added

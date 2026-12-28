@@ -37,7 +37,7 @@ export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { e
 // The opponent handing the turn back.
 export const ENEMY_PASS = 'FX EndTurn Enemy';
 
-// You winning a Joust.
+// A Joust that works.
 export const JOUST_WON = 'Joust win stinger';
 
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.

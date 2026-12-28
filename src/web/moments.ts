@@ -1,6 +1,6 @@
 // The match's own moments: its start and end, turns, mana, hero powers and weapon buffs. Drawn on the same layer as the cards.
 import { COLORS, GOLD, glow, pick, pillar, pop, puff, quiet, type Colors, type Find } from './effects';
-import { actor, inOut, layer, mix, quake, random, ripple, run, scatter, shatter, slowing, spawn, spotOf, sustain, tempo, type Place, type Spot } from './motion';
+import { actor, CARD, inOut, layer, mix, quake, random, ripple, run, scatter, shatter, slowing, spawn, spotOf, sustain, tempo, twoSided, type Place, type Spot } from './motion';
 
 import { sound } from './sound';
 
@@ -153,7 +153,49 @@ export function lock(gem: Gem, from: number, to: number): void {
     if (at) puff(at, 9, BLOOD, { speed: 90, r: 2.6 });
   }
 }
-export const owe = (find: Find) => sustain(find, [{ scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1 }], 260);
+// Playing an Overload card flashes the mana count red. The locks come next turn.
+export const owe = (count: Find) => sustain(count, [{ scale: 1.6, color: '#ff6a4d' }, { scale: 1, color: '#ff6a4d', offset: 0.5 }, { scale: 1 }], 700);
+
+// ---- Joust
+
+export interface Jouster { face: string; back: string; deck: Place; }
+// Both decks show their card at once, one above the other on the right. Only a Joust that works lights up its card;
+// then both turn over and go back.
+export async function joust(foe: Jouster | null, me: Jouster | null, winner: 'foe' | 'me' | null, won: () => void): Promise<void> {
+  const w = Math.min(210, innerHeight * 0.4 / CARD);
+  const cards = [foe, me].flatMap((side, i) => {
+    const deck = side?.deck();
+    if (!side || !deck) return [];
+    const at: Spot = { x: deck.x - deck.w / 2 - 14 - w / 2, y: innerHeight * (i ? 0.75 : 0.25), w };
+    const card = actor(twoSided(side.face, side.back), w, CARD);
+    card.el.classList.add('jouster');
+    return [{ ...card, at, deck: side.deck, turner: card.el.firstElementChild as HTMLElement, wins: winner === (i ? 'me' : 'foe') }];
+  });
+  // 0 is in the deck, face down, and 1 is on show.
+  const show = (t: number) => cards.forEach(({ put, at, deck, turner }) => {
+    const home = deck() ?? at;
+    put({ x: mix(home.x, at.x, t), y: mix(home.y, at.y, t), w: mix(home.w, at.w, t) });
+    turner.style.transform = `perspective(900px) rotateY(${180 * (1 - span(t, 0.15, 0.85))}deg)`;
+  });
+  show(tempo.calm ? 1 : 0);
+  await run(400, (t) => show(tempo.calm ? 1 : inOut(t)));
+  await run(700, nothing);
+  const best = cards.find((c) => c.wins);
+  if (best) {
+    won();
+    best.el.classList.add('winner');
+    if (!tempo.calm) {
+      best.el.style.zIndex = '1';
+      void glow(best.at, w * 2.1, GOLD, 620);
+      void ripple(best.at, w * 2.4, 520);
+      puff(best.at, 36, COLORS.holy, { speed: 330 });
+    }
+    await run(620, (t) => { if (!tempo.calm) best.put({ ...best.at, w: w * (1 + 0.16 * Math.sin(Math.PI * t)), turn: 3 * Math.sin(4 * Math.PI * t) * (1 - t) }); });
+    best.el.classList.remove('winner');
+  }
+  if (!tempo.calm) await run(360, (t) => show(1 - inOut(t)));
+  cards.forEach(({ el }) => el.remove());
+}
 
 // ---- hero powers
 

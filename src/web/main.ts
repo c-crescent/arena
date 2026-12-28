@@ -18,7 +18,7 @@ import { enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sou
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
-import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
+import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, newBuilding, newShelf, OPPONENT, shelfOf, WHY, type Duel } from './building';
@@ -120,7 +120,7 @@ function watchTable(): void {
       if (now.locked) lock(gem, now.max - now.locked, now.max);
     } else if (now.mana > was.mana) refill(gem, was.mana, now.mana, count);
     else if (now.mana < was.mana) spend(gem, was.mana, now.mana, count);
-    if (now.owed > was.owed) owe(find('.overload'));
+    if (now.owed > was.owed) owe(count);
     if (now.used !== was.used && now.power === was.power) {
       const el = () => keyEl(`p:${p}`);
       turnAround(power, el, 'Y');
@@ -516,13 +516,10 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'joust': {
       step();
       sound('reveal');
+      const side = (cardId: string | null, who: 0 | 1) => cardId && { face: cardFace(cardId), back: cardBack(), deck: () => pileSpot('deck', who) };
       const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
-      const result = beat.won === (beat.who === ME) ? 'You win the Joust' : 'You lose the Joust';
-      if (mine) await showCard(mine, `Your Joust card. ${result}`, 900);
-      if (beat.won === (beat.who === ME)) joustWon();
-      if (theirs) await showCard(theirs, `Enemy Joust card. ${result}`, 900);
+      await joust(side(theirs, FOE) || null, side(mine, ME) || null, !beat.won ? null : beat.who === ME ? 'me' : 'foe', joustWon);
       await menuClosed();
-      if (v.game === shown) draw();
       return;
     }
     case 'lost': {
@@ -1374,7 +1371,7 @@ app.addEventListener('input', (e) => {
   Object.assign(shelfOf(v), { search: el.value, at: 0 });
   const page = document.createElement('template');
   page.innerHTML = render(v);
-  for (const part of ['.shelf', '.pager']) one(part)!.replaceWith(page.content.querySelector(part)!);
+  for (const part of ['.pages', '.pager']) one(part)!.replaceWith(page.content.querySelector(part)!);
   loadNextPage();
 });
 
@@ -1674,6 +1671,8 @@ function showPreview(el: HTMLElement, touch = false): void {
 }
 
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');
+// The editor's cards are large enough to read with a mouse. On a phone they still need the press and hold.
+const pointedAt = (e: Event) => { const el = cardAt(e); return el?.classList.contains('shelved') ? null : el; };
 
 // After playing a card, the minion that appears under the resting mouse is not previewed until the mouse moves.
 let resting: { x: number; y: number } | null = null;
@@ -1681,12 +1680,12 @@ const nearRest = (e: PointerEvent) => Math.hypot(e.clientX - resting!.x, e.clien
 app.addEventListener('pointermove', (e) => {
   if (!resting || nearRest(e)) return;
   resting = null;
-  const el = cardAt(e);
+  const el = pointedAt(e);
   if (e.pointerType !== 'touch' && el && !v.dragging && !v.sel) showPreview(el);
 });
 app.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch' || v.dragging || (resting && nearRest(e))) return;
-  const el = cardAt(e);
+  const el = pointedAt(e);
   if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
 });
