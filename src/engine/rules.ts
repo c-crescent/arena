@@ -1,7 +1,4 @@
-import { attacksAllowed } from './keywords';
-import { hasChargeAura } from './aura';
-import { heroAttacksAllowed } from './combat';
-import { HERO_POWER_BY_CLASS, cardDef } from './data';
+import { HERO_POWER_BY_CLASS } from './data';
 import { checkGameOver, emit, log, processDeaths } from './events';
 import { randInt, seedFromString, shuffle } from './rng';
 import { allMinions, createPlayer, other, refreshAll } from './state';
@@ -137,13 +134,8 @@ export function endTurn(state: GameState, p: PlayerId): void {
   pl.nextSpellCostMod = 0;
   pl.enemySpellsCostZero = false;
   pl.spellsCostMore = 0;
-  // A character that still had an attack to give up thaws now. One that had none, having attacked or only just arrived,
-  // misses next turn's.
-  if (pl.heroFrozen && pl.heroAttacksThisTurn < heroAttacksAllowed(state, p)) pl.heroFrozen = false;
-  for (const m of pl.board) {
-    const justArrived = m.summonedTurn === state.turn && !m.charge && m.borrowedFrom < 0 && !hasChargeAura(state, m);
-    if (m.frozen && !justArrived && m.attacksThisTurn < attacksAllowed(m, cardDef(m.cardId))) m.frozen = false;
-  }
+  if (pl.heroFrozen && pl.heroAttacksThisTurn === 0) pl.heroFrozen = false;
+  for (const m of pl.board) if (m.frozen && m.attacksThisTurn === 0) m.frozen = false;
   state.players[0].heroImmune = false;
   state.players[1].heroImmune = false;
   for (const m of allMinions(state)) if (m.immuneTurn) { m.immune = false; m.immuneTurn = false; }

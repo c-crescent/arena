@@ -178,19 +178,16 @@ describe('deaths between steps', () => {
 });
 
 describe('edge cases', () => {
-  const thawed = (attacks: number, summonedTurn: number, windfury = false) => {
-    const s = fresh();
-    const m = putMinion(s, 0, YETI);
-    Object.assign(m, { frozen: true, attacksThisTurn: attacks, summonedTurn, windfury });
-    return !endTurn(s).players[0].board[0].frozen;
-  };
-
-  it('thaws what still had an attack to give up, and keeps the rest frozen', () => {
-    const turn = fresh().turn;
-    expect(thawed(0, turn - 1)).toBe(true);
-    expect(thawed(1, turn - 1)).toBe(false);
-    expect(thawed(0, turn)).toBe(false);
-    expect(thawed(1, turn - 1, true)).toBe(true);
+  // 2014: only whether it has attacked this turn counts, not whether it still could.
+  it('thaws a frozen minion at the end of the turn only if it has not attacked', () => {
+    const thawed = (attacks: number, windfury = false) => {
+      const s = fresh();
+      Object.assign(putMinion(s, 0, YETI), { frozen: true, attacksThisTurn: attacks, windfury });
+      return !endTurn(s).players[0].board[0].frozen;
+    };
+    expect(thawed(0)).toBe(true);
+    expect(thawed(1)).toBe(false);
+    expect(thawed(1, true)).toBe(false);
   });
 
   it('sends no more random damage at a hero it has already killed', () => {

@@ -24,8 +24,6 @@ Notable changes to Classic HS, newest first. The format follows
 - Area damage, and both sides of an attack, land in full before anything answers them, so Armorsmith no longer soaks
   part of the Hellfire that set it off.
 - A minion killed by a "whenever" effect is gone before the spell or Battlecry that set it off goes on.
-- A frozen minion that had only just arrived stays frozen for its next turn, and a Windfury attacker with an attack left
-  thaws at the end of this one.
 - Random damage no longer goes to a hero that is already dead.
 - Blizzard freezes minions brought out by its damage, and Holy Nova does all its damage before it heals.
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
