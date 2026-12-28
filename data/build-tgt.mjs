@@ -51,6 +51,8 @@ const tgt = ids.map((id) => {
   for (const f of LAUNCH) if (then[f] !== undefined) c[f] = then[f];
   c.mechanics = (c.mechanics ?? []).filter((m) => !LATER.includes(m));
   if (id === 'AT_088') c.mechanics.push('MISFIRE'); // Mogor's Champion, as the Ogre Brute
+  const locked = /Overload: \((\d+)\)/.exec(then.text ?? ''); // the latest data holds later figures
+  if (locked) c.overload = Number(locked[1]);
   if (!c.mechanics.length) delete c.mechanics;
   if (id === 'AT_132_SHAMANd') c.spellDamage = 1; // the upgraded Wrath of Air
   c.set = 'TGT';
