@@ -14,11 +14,15 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 - One opponent with one deck, chosen by the owner, which it plays to that deck's plan.
 - Open deck lists: you can see the opponent's deck, and it knows yours. Hands and draw order stay hidden on both sides.
 
-## 0.10: more opponents
+## 0.10: more opponents and a deck tracker
 
-*Done when there is a choice of opponents, each playing its own deck to its plan.*
+*Done when there is a choice of opponents, each playing its own deck to its plan, and you can follow both decks during
+any match.*
 
 - More opponents' decks, all chosen by the owner.
+- A deck tracker in Arena and Constructed. It shows which cards are left in your deck, never their order.
+- For the opponent, it shows the cards of its open list not seen yet in Constructed, and only the cards seen so far in
+  Arena. It never says which are in its hand or which secret is set.
 
 ## 1.0: finished recreation
 
