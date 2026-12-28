@@ -156,6 +156,27 @@ describe('area damage', () => {
   });
 });
 
+describe('deaths between steps', () => {
+  it('removes what a "whenever" effect killed before the spell goes off', () => {
+    let hits = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = fresh();
+      s.rngState = seed;
+      putMinion(s, 0, 'VAN_NEW1_026'); // Violet Teacher
+      putMinion(s, 0, 'VAN_NEW1_019'); // Knife Juggler
+      putMinion(s, 1, YETI);
+      const small = putMinion(s, 1, 'VAN_CS2_231');
+      putMinion(s, 1, YETI);
+      const t = play(s, 'VAN_EX1_275', { kind: 'minion', iid: small.iid }); // Cone of Cold
+      const knife = t.log.slice(s.log.length).find((e) => e.type === 'damage');
+      if (knife?.iid !== small.iid) continue; // only the games where the knife found the Wisp
+      hits++;
+      expect(t.players[1].board.map((m) => m.damage)).toEqual([0, 0]);
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();
