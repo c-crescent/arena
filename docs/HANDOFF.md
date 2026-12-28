@@ -1,4 +1,4 @@
-# Handoff — Classic Arena (June 2014 PVE recreation)
+# Handoff — Classic HS (June 2014 PVE recreation)
 
 Read [`DESIGN.md`](DESIGN.md) first: it says what the game must be. This file covers how the code is laid
 out, the decisions behind it, and the gotchas. [`ROADMAP.md`](../ROADMAP.md) has what comes next.

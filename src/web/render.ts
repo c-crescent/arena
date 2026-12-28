@@ -14,6 +14,7 @@ import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, classNa
 export interface View {
   run: RunState | null;
   choosingPool: boolean;
+  home: boolean; // the main menu is up, whatever run waits behind it
   game: GameState | null;
   sel: Selection | null;
   peek: number | null;
@@ -110,11 +111,21 @@ export function portrait(cls: CardClass, heroPowerId?: string): string {
   return `<span class="portrait art cls-${cls} ${art.cls}"><span class="plain">${HERO_NAMES[cls][0]}</span>${art.img}</span>`;
 }
 
-function startScreen(): string {
+// What the Arena button leads back to.
+function waitingRun({ phase, deck, wins, losses, ties }: RunState): string {
+  if (phase === 'CLASS') return 'Continue: choose your hero';
+  if (phase === 'DRAFT') return `Continue draft: ${deck.length} of 30 cards`;
+  return `${phase === 'DONE' ? 'Run over' : 'Continue run'}: ${tally(wins, losses, ties)}`;
+}
+
+const SOON = ['Constructed', 'Deck Building', 'Collection'];
+
+function menuScreen(run: RunState | null): string {
   const fan = ['VAN_EX1_561', 'VAN_EX1_298', 'VAN_EX1_572'].map((id) => `<div>${cardFace(id)}</div>`).join('');
-  return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><h1>Classic Arena</h1>
-    <p>Choose a card pool, draft 30 cards from it, then fight until you reach 12 wins or 3 losses.</p>
-    ${button('new-run', 'Enter the Arena', 'primary')}${button('menu', 'How to play', 'quiet', 'help')}</main>`;
+  return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><nav class="modes" aria-label="Main menu"><h1>Classic HS</h1>
+    ${button(run ? 'resume' : 'new-run', `Arena${run ? `<small>${waitingRun(run)}</small>` : ''}`, 'primary')}
+    ${SOON.map((name) => `<button class="btn" disabled>${name}<small>Coming soon</small></button>`).join('')}
+    ${button('menu', 'How to play', '', 'help')}${button('menu', 'Settings', '', 'settings')}</nav></main>`;
 }
 
 // The pool chosen last comes first and is marked, so the usual choice is one click in the same place.
@@ -378,11 +389,13 @@ function matchScreen(v: View): string {
     ${over ? resultModal(v) : ''}${opening ? openingHand(v) : ''}</main>`;
 }
 
+const HOME = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><circle cx="12" cy="12" r="8.4" stroke-width="3.4" stroke-dasharray="3.5 3.097"/></svg>';
 
 function screen(v: View): string {
   if (v.game) return matchScreen(v);
-  if (!v.run) return v.choosingPool ? poolScreen(tip(v), v.settings.pool) : startScreen();
+  if (v.home) return menuScreen(v.run);
+  if (!v.run) return poolScreen(tip(v), v.settings.pool);
   if (v.run.phase === 'CLASS') return classScreen(v.run, tip(v));
   if (v.run.phase === 'DRAFT') return draftScreen(v.run, tip(v));
   return runScreen(v.run, tip(v));
@@ -390,7 +403,7 @@ function screen(v: View): string {
 
 export function currentTip(v: View): Tip | null {
   const here = v.game ? (v.game.phase === 'PLAY' && v.game.active === ME && !v.busy && !v.sel ? 'match' : null)
-    : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
+    : v.home ? null : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
   return here && !v.settings.seen.includes(here) ? here : null;
 }
 
@@ -401,5 +414,6 @@ function tip(v: View): string {
 
 export function render(v: View): string {
   return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED') : ''}
-    <button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`;
+    ${!v.game && !v.home ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}
+    ${v.home && !v.game && !v.menu ? '' : `<button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`}`;
 }

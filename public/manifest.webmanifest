@@ -1,6 +1,6 @@
 {
-  "name": "Classic Arena",
-  "short_name": "Arena",
+  "name": "Classic HS",
+  "short_name": "Classic HS",
   "description": "Draft a deck and fight through a Classic-era Arena run against the computer.",
   "id": "./",
   "start_url": "./",

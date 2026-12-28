@@ -1,10 +1,18 @@
 # Changelog
 
-Notable changes to Classic Arena, newest first. The format follows
+Notable changes to Classic HS, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+- A main menu, with Arena and Settings on it, and Constructed, Deck Building and Collection marked as coming soon.
+  A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
+  resumes by itself.
+
+### Changed
+- The game is now called Classic HS.
 
 ### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was

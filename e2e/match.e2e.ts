@@ -184,6 +184,27 @@ async function coveredByReader(page: Page): Promise<number> {
   });
 }
 
+test('the main menu leads to the Arena and back without losing the run', async ({ page }) => {
+  await expect(page.locator('.modes h1')).toHaveText('Classic HS');
+  await expect(page.locator('.modes .btn:disabled')).toHaveText(['ConstructedComing soon', 'Deck BuildingComing soon', 'CollectionComing soon']);
+  for (const b of await page.locator('.modes .btn').all()) await expect(b).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.menu-button, .home-button')).toHaveCount(0);
+  const arena = page.locator('.modes .btn').first();
+  const home = page.locator('.home-button');
+  await arena.click();
+  await home.click();
+  await expect(arena).toHaveText('Arena'); // nothing was started
+  await arena.click();
+  await page.locator('[data-act="pool"]').first().click();
+  await page.locator('[data-act="class"]').first().click();
+  await page.locator('[data-act="pick"]').first().click();
+  await home.click();
+  await expect(arena).toContainText('Continue draft: 1 of 30 cards');
+  await page.reload();
+  await arena.click();
+  await expect(page.locator('h1')).toHaveText('Pick 2 of 30');
+});
+
 test('a whole turn can be played from a new run', async ({ page }) => {
   await newMatch(page);
   await expect(page.locator('.end-turn')).toBeEnabled({ timeout: 20_000 });
@@ -734,6 +755,7 @@ test('first-run tips appear once each, where they are needed', REAL_SPEED, async
   await expect(tip).toContainText('3rd loss');
   await inView();
   await page.reload();
+  await page.locator('[data-act="resume"]').click();
   await tip.locator('button').click();
   await page.locator('[data-act="fight"]').click();
   await page.locator('[data-act="mulligan"]').click();
@@ -750,8 +772,9 @@ test('first-run tips appear once each, where they are needed', REAL_SPEED, async
 
 test('settings open from the bottom right everywhere, fit the screen and close', async ({ page }) => {
   const menu = page.locator('.menu-panel');
-  const check = async () => {
-    await page.locator('.menu-button').click();
+  // The main menu has no gear: Settings is in its list.
+  const check = async (opener = '.menu-button') => {
+    await page.locator(opener).click();
     await expect(menu).toContainText('Opponent speed');
     await settled(page);
     const b = (await menu.boundingBox())!;
@@ -772,14 +795,14 @@ test('settings open from the bottom right everywhere, fit the screen and close',
     await expect(page.locator('.menu [data-arg="close"]')).toBeInViewport({ ratio: 1 });
     await page.locator('.menu [data-arg="close"]').click();
     await expect(menu).toHaveCount(0);
-    await page.locator('.menu-button').click(); // the gear closes what it opened, and so does a click beside it
+    await page.locator(opener).click(); // the gear closes what is open, and so does a click beside it
     await page.locator('.menu-button').click();
     await expect(menu).toHaveCount(0);
-    await page.locator('.menu-button').click();
+    await page.locator(opener).click();
     await page.mouse.click(20, height / 2);
     await expect(menu).toHaveCount(0);
   };
-  await check();
+  await check('.modes [data-arg="settings"]');
   await page.locator('[data-act="new-run"]').click();
   await page.locator('[data-act="pool"]').first().click();
   await check();
@@ -848,7 +871,7 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
     for (let i = 0; i < times; i++) document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
   }, { act, times });
   await check('start');
-  await page.locator('.menu-button').click();
+  await page.locator('.modes [data-arg="settings"]').click();
   await check('settings');
   await page.locator('.menu [data-arg="help"]').click();
   await check('help');
@@ -967,6 +990,8 @@ test('the deck list fills the height, and its scrollbar covers nothing', async (
     for (let i = 0; i < 29; i++) click('pick');
   });
   await page.reload();
+  await page.locator('[data-act="resume"]').click();
+  await page.mouse.move(0, 0); // or the card left under the pointer lifts out of the row
   const fits = async () => {
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
@@ -1012,6 +1037,7 @@ test('reloading while a picked card is on its way keeps the pick, and the last o
     for (let i = 0; i < 28; i++) click('pick');
   });
   await page.reload();
+  await page.locator('[data-act="resume"]').click();
   await expect(page.locator('h1')).toHaveText('Pick 29 of 30');
   await expect(page.locator('.deck .count')).toHaveText('28/30');
   await page.locator('[data-act="pick"]').first().click();

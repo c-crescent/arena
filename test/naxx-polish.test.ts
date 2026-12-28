@@ -93,7 +93,7 @@ describe('Naxxramas in the log', () => {
 });
 
 describe('the pool screen', () => {
-  const view = (settings: string | null): View => ({ run: null, choosingPool: true, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: parseSettings(settings) });
+  const view = (settings: string | null): View => ({ run: null, choosingPool: true, home: false, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: parseSettings(settings) });
   it('remembers the last pool, and ignores one it does not know', () => {
     expect(parseSettings(JSON.stringify({ pool: 'NAXX' })).pool).toBe('NAXX');
     expect(parseSettings(JSON.stringify({ pool: 'TGT' })).pool).toBeUndefined();

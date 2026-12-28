@@ -59,7 +59,13 @@ button.pick:hover { transform: translateY(-6px); }
 .pick.rejected::after { content: ''; position: absolute; inset: 12% 10%; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' stroke-linecap='round'%3E%3Cpath d='M18 18 82 82M82 18 18 82' stroke='%232a0a04' stroke-width='22'/%3E%3Cpath d='M18 18 82 82M82 18 18 82' stroke='%23e2452f' stroke-width='14'/%3E%3C/svg%3E"); }
 .opening { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; background: radial-gradient(ellipse at 50% 45%, #1a120ae0, #070503d0); } .opening .done { visibility: hidden; }
 
+.start { flex-direction: row; gap: clamp(28px, 7vw, 110px); }
 .start h1 { font-size: clamp(38px, 7vw, 64px); text-shadow: 0 3px 14px #000; }
+.modes { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); }
+.modes h1 { margin-bottom: 6px; white-space: nowrap; }
+.modes .btn small { display: block; font-size: 12px; font-weight: normal; }
+.home-button { position: fixed; z-index: 3; left: 8px; top: 8px; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+@media (orientation: portrait) { .start { flex-direction: column; } }
 .fan { --w: clamp(100px, min(27vw, 26vh), 200px); display: flex; justify-content: center; filter: drop-shadow(0 12px 22px #000); }
 .fan div:first-child { transform: translate(22%, 6%) rotate(-10deg); } .fan div:nth-child(2) { z-index: 1; } .fan div:last-child { transform: translate(-22%, 6%) rotate(10deg); }
 
@@ -314,7 +320,8 @@ button.pick:hover { transform: translateY(-6px); }
   .offer.draft { --w: var(--pick); flex-wrap: nowrap; } .draft .pick { --w: inherit; }
   .curve, .summary { --bar: 26px; } .curve { width: min(100%, 250px); }
   .mulligan { flex-wrap: nowrap; } .mulligan .pick { --w: min(16vw, (100dvh - 170px) * .72); }
-  .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 34px; }
+  .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 28px; line-height: 1.1; }
+  .modes { gap: 4px; } .modes h1 { margin-bottom: 2px; } .modes .btn { padding: 4px 12px; min-height: 36px; font-size: 14px; line-height: 1.15; } .modes .btn small { font-size: 11px; }
   .done { --rest: 118px; } .done h1 { font-size: clamp(26px, 4.4vw, 38px); line-height: 1; } .done .score { font-size: 16px; } .pips i { width: 15px; height: 15px; }
   .popup { padding: 8px 56px 8px 8px; } .popup .menu-panel { gap: 5px; padding-block: 10px; } .popup hr { margin: 1px 0; } .popup label { gap: 1px; } .popup select, .popup > * > .btn { min-height: 36px; padding-block: 4px; }
   .result { gap: 6px; --p: 74px; } .result .btn { padding-block: 7px; }
