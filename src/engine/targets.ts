@@ -11,6 +11,8 @@ export interface TargetSpec {
   filter?: (m: Minion) => boolean;
   choices?: Record<number, TargetSpec | null>;
   comboOnly?: boolean;
+  // Offered only while this holds, such as holding a Dragon.
+  when?: (state: GameState, p: PlayerId) => boolean;
 }
 
 const S = (domain: Domain, filter?: (m: Minion) => boolean): TargetSpec => ({ domain, filter });
@@ -19,6 +21,7 @@ const damaged = (m: Minion) => m.damage > 0;
 const atkAtMost = (n: number) => (m: Minion) => m.attack <= n;
 const atkAtLeast = (n: number) => (m: Minion) => m.attack >= n;
 const race = (r: string) => (m: Minion) => cardDef(m.cardId).race === r;
+export const holdsDragon = (s: GameState, p: PlayerId) => s.players[p].hand.some((c) => cardDef(c.cardId).race === 'DRAGON');
 const hasTaunt = (m: Minion) => m.taunt;
 
 export const TARGET_SPECS: Record<string, TargetSpec> = {
@@ -159,6 +162,13 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   GVG_083: S('friendlyMinion', race('MECHANICAL')),
   GVG_108: S('friendlyMinion'),
   GVG_120: S('anyMinion', race('BEAST')),
+  BRM_003: S('anyCharacter'),
+  BRM_007: S('anyMinion'),
+  BRM_011: S('anyCharacter'),
+  BRM_013: S('anyCharacter'),
+  BRM_029: { domain: 'anyMinion', filter: (m) => cardDef(m.cardId).rarity === 'LEGENDARY', when: holdsDragon },
+  BRM_030t: S('anyCharacter'),
+  BRM_034: { domain: 'anyCharacter', when: holdsDragon },
   PART_001: S('anyMinion'),
   PART_002: S('friendlyMinion'),
   PART_003: S('anyMinion'),
@@ -200,6 +210,7 @@ export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) =
   GVG_047: (s, p) => s.players[other(p)].board.length >= 1,
   GVG_050: (s) => s.players[0].board.length + s.players[1].board.length >= 1,
   GVG_061: hasRoom,
+  BRM_017: (s, p) => hasRoom(s, p) && !!s.players[p].graveyard?.length,
 };
 
 export function isElusive(m: Minion): boolean {
@@ -220,6 +231,7 @@ export function validTargets(
   const spec = specForChoice(cardId, opts.choice);
   if (!spec) return [];
   if (spec.comboOnly && !opts.combo) return [];
+  if (spec.when && !spec.when(state, player)) return [];
   const boards: Minion[][] =
     spec.domain === 'anyMinion' || spec.domain === 'anyCharacter'
       ? [state.players[0].board, state.players[1].board]

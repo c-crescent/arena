@@ -6,6 +6,9 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- Blackrock Mountain is shown on the pool screen. Its cards are built, and it opens once they have been rated.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

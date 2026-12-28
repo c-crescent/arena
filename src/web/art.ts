@@ -12,7 +12,7 @@ const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hex
 
 // Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
 // the earlier upload, filed by when it was replaced.
-const EARLIER: Record<string, string> = Object.fromEntries(Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]));
+const EARLIER: Record<string, string> = Object.fromEntries([...Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]), ...Object.entries({ '008': '20230913150548', '016': '20230913150552', '028': '20230913150557', '034': '20230913150601' }).map(([n, at]) => [`BRM_${n}`, at])]);
 // For these it has no earlier one, so what has changed since is painted over the picture: the cost, the Attack, or the text,
 // given here line by line.
 export const PATCHES: Record<string, { cost?: true; attack?: true; text?: string[] }> = {
@@ -50,6 +50,7 @@ export function preloadArt(id: string): void {
   if (cardDef(id).type === 'SPELL' || requested.has(url) || loaded.has(url) || failed.has(url)) return;
   requested.add(url);
   if (id === 'VAN_EX1_323') new Image().src = heroFile(HERO_ART.JARAXXUS); // the hero he becomes
+  if (id === 'BRM_027') new Image().src = heroFile(HERO_ART.RAGNAROS);
   const img = new Image();
   img.referrerPolicy = 'no-referrer';
   img.onload = () => loaded.add(url);
@@ -71,12 +72,14 @@ export const HERO_ART: Record<string, HeroArt> = {
   MAGE: { card: 'HERO_08', file: 'Jaina', x: 0.47, y: 0.38, size: 0.72 },
   PRIEST: { card: 'HERO_09a', file: 'Tyrande_Whisperwind', px: 1700, x: 0.645, y: 0.18, size: 0.24 },
   JARAXXUS: { card: 'EX1_323h', file: 'Lord_Jaraxxus', x: 0.5, y: 0.25, size: 0.46 },
+  RAGNAROS: { card: 'BRM_027h', file: 'Ragnaros_the_Firelord', x: 0.57, y: 0.53, size: 0.55 },
 };
 const IMAGES = 'https://hearthstone.wiki.gg/images/';
 const heroFile = ({ file, px }: HeroArt) => `${IMAGES}${px ? `thumb/${file}_full.jpg/${px}px-` : ''}${file}_full.jpg`;
 
 export function heroArt(cls: CardClass, heroPowerId?: string): { cls: string; img: string } {
-  const art = HERO_ART[heroPowerId === 'VAN_EX1_tk33' ? 'JARAXXUS' : cls]; // Lord Jaraxxus has replaced the hero
+  // Lord Jaraxxus or Ragnaros may have replaced the hero.
+  const art = HERO_ART[heroPowerId === 'VAN_EX1_tk33' ? 'JARAXXUS' : heroPowerId === 'BRM_027p' ? 'RAGNAROS' : cls];
   const card = art.card ? `${IMAGES}${art.card}.png` : '';
   const full = heroFile(art);
   if (failed.has(full)) return { cls: card && artClass(card), img: card && artImg(card) };

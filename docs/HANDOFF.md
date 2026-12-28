@@ -9,25 +9,18 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
-## Next step: Blackrock Mountain (0.7)
+## Next step: finish Blackrock Mountain (0.7)
 
-31 collectible cards, all `set: 'BRM'` in HearthstoneJSON. The oldest build that serves them is 8311; take name, cost,
-stats and wording from it, in a `data/build-brm.mjs` shaped like the GvG one. It differs from today's cards in:
-Emperor Thaurissan (6 mana 5/5), Dark Iron Skulker (5 mana), Axe Flinger (2/5), Blackwing Corruptor (3 damage), and
-Fireguard Destroyer has no race. Tokens: `BRM_004t`, `006t`, `010t`, `010t2`, `022t`, Nefarian's `030t`, and
-Majordomo's Ragnaros (`027h`) with its hero power (`027p`).
+The 31 cards play (`engine/effects/brm.ts`, tests in `test/brm.test.ts`), but the pool is `ready: false` in
+`draft/cardPool.ts` until the owner has rated them: the drafter throws on a card with no rating. Then:
 
-New to the engine:
-- Costs that fall with each minion that died this turn, on either side (`PlayerState.diedThisTurn` has each side's).
-- "If you're holding a Dragon", and Dragon Consort's discount on the next Dragon.
-- Triggers after a spell (Flamewaker), on damage survived (Grim Patron), and on being targeted by a spell
-  (Dragonkin Sorcerer).
-- Chromaggus copying each draw, Majordomo replacing the hero, Resurrect (needs every friendly death of the game),
-  Gang Up, and Lava Shock clearing Overload.
+1. Copy the ratings into `data/ratings.json`, with `"with": "dragon"` and a `dragon` entry in `SYNERGIES`.
+2. Set the pool `ready`.
+3. Spell and hero power sounds (`web/effectFiles.ts`), and the play or attack lines `data/build-voices.mjs` found no
+   file for (Majordomo, Thaurissan, Rend, Nefarian, the Imp).
 
-Then, as for the last pool: `POOL_SETS` and `POOLS`, ratings (the owner rates them; a `dragon` entry in `SYNERGIES`),
-`ai/knowledge.ts` (including `DEATHRATTLE_STATS`), card pictures (check them for later reworks), sounds
-(`data/build-voices.mjs`, `web/effectFiles.ts`), help text and tests.
+Data comes from `data/build-brm.mjs` with launch values from build 8311. Four pictures use the wiki's earlier upload
+(`EARLIER` in `web/art.ts`).
 
 ## Architecture map (`src/engine/`)
 
@@ -48,6 +41,7 @@ Then, as for the last pool: `POOL_SETS` and `POOLS`, ratings (the owner rates th
 | `effects/index.ts` | Imports all card files (side-effect registration), registers trigger + deathrattle lookups into `events.ts`. **Import this (or `game.ts`) or scripts are inert.** |
 | `secrets.ts` | All 15 secrets: `beforeAttack` (queues and resolves attack secrets, returns the final target), `counterSpell`, `redirectSpellTarget`, `afterMinionPlayed`, Ice Block hook, Eye for an Eye / Redemption via secret lookup. Self-registers on import. |
 | `effects/gvg.ts` | Goblins vs Gnomes scripts (ids `GVG_*`, Spare Parts `PART_*`). Mechs are `race: 'MECHANICAL'`. Wee Spellstopper sets `Minion.auraElusive`; Mal'Ganis is read by `heroImmune` in `state.ts`; V-07-TR-0N has `MEGA_WINDFURY` (`attacksAllowed` in `keywords.ts`). |
+| `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | Shared rules for later pools | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |

@@ -35,7 +35,7 @@ const grow = (c: Ctx, atk: number, hp = 0) => pump(c, c.source!, atk, hp);
 const onOwnTurn = (fn: (c: Ctx) => void) => (c: Ctx, ev: GameEvent) => { if (ev.player === c.player) fn(c); };
 
 // Deals 1 damage at a time to random characters that can still be hit.
-function split(c: Ctx, shots: number, targets: () => Parameters<typeof dmg>[1][]): void {
+export function split(c: Ctx, shots: number, targets: () => Parameters<typeof dmg>[1][]): void {
   for (let i = 0; i < shots; i++) {
     const ts = targets().filter((t) => (t.kind === 'hero' ? c.state.players[t.player].hp > 0 : living(findMinion(c.state, t.iid)!)));
     if (!ts.length) return;

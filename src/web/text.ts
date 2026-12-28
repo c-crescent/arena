@@ -48,7 +48,7 @@ export function cardLabel(id: string, cost?: number): string {
 }
 
 export function choiceTexts(id: string): string[] {
-  return (cardDef(id).text ?? '').replace(/^.*?<b>Choose One -<\/b>\s*/, '').split(/; or /).map(format);
+  return (cardDef(id).text ?? '').replace(/^.*?Choose One(<\/b>)? -(<\/b>)?\s*/, '').split(/; or /).map(format);
 }
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
@@ -106,6 +106,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     }
     else if (e.type === 'shuffled') lines.push({ who, text: `${start(whose(e.iid))} is shuffled into ${side(who)} deck`, cardId });
     else if (e.type === 'explode') lines.push({ who, text: `${cardName(cardId!)} explodes`, cardId });
+    else if (e.type === 'heroReplaced') lines.push({ who, text: `${you ? 'You become' : 'Opponent becomes'} Ragnaros the Firelord`, cardId });
     else if (e.type === 'secretStolen') lines.push({ who, text: `${verb('take')} the secret ${cardName(cardId!)}`, cardId });
     else if (e.type === 'burn') lines.push({ who, text: `${cardName(cardId!)} burned, hand full`, cardId });
     else if (e.type === 'fatigue') lines.push({ who, text: `${verb('take')} ${String(e.amount)} fatigue damage` });

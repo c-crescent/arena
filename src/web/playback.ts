@@ -123,6 +123,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         if (battlecry?.iid === iid) beats.push({ kind: 'aim', who, from: `m:${iid}`, to: battlecry.to, battlecry: true });
         break;
       case 'weapon': beats.push({ kind: 'weapon', who, cardId }); break;
+      case 'heroReplaced': beats.push({ kind: 'hero', who, cardId }); break;
       case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId) }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
@@ -244,7 +245,8 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       return;
     case 'hero': {
       const { heroPowerId } = after.players[beat.who];
-      Object.assign(shown.players[beat.who], { hp: 15, maxHp: 15, armor: 0, heroPowerId, heroPowerUsed: false, heroFrozen: false });
+      const hp = beat.cardId === JARAXXUS ? 15 : 8;
+      Object.assign(shown.players[beat.who], { hp, maxHp: hp, armor: 0, heroPowerId, heroPowerUsed: false, heroFrozen: false });
       return;
     }
     case 'steal': case 'transform': placeMinion(shown, after, beat.iid); return;

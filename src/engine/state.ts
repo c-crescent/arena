@@ -107,6 +107,7 @@ function clonePlayer(pl: PlayerState): PlayerState {
     weapon: pl.weapon && { ...pl.weapon },
     secrets: [...pl.secrets],
     ...(pl.diedThisTurn && { diedThisTurn: [...pl.diedThisTurn] }),
+    ...(pl.graveyard && { graveyard: [...pl.graveyard] }),
     ...(pl.ruledOut && { ruledOut: pl.ruledOut.map((r) => [...r]) }),
   };
 }
