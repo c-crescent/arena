@@ -9,12 +9,13 @@ Notable changes to Classic HS, newest first. The format follows
 ### Added
 - A minion whose Battlecry goes off shouts it in a burst of light, with Hearthstone's sound for it. What it gains for itself
   shows after that.
-- Buttons make a sound when the mouse comes to them, and your hero is heard taking any damage, louder the more it takes.
+- Buttons make a sound when the mouse comes to them, a weapon when it loses durability, and a minion when it loses Taunt.
 - A defeated hero's portrait is heard cracking before it explodes.
 
 ### Changed
 - Pointing at and choosing cards, minions landing, weapons striking and breaking, Divine Shield breaking, freezing, Overload,
   burned cards and more now use Hearthstone's own sounds.
+- Damage to your hero sounds like damage to a minion, however large it is.
 - Life Tap no longer adds the sound of a blow to its own.
 - On a wide screen the decks, the mana, and the home and settings buttons stand closer to the board, with empty space on
   both sides. On a computer the card the opponent plays shows right under Log.

@@ -40,7 +40,6 @@ The files are in `src/web/sounds/`, and `src/web/sound.ts` sets how loud each on
 | A weapon hits | `slash` | knifeSlice, [Kenney](https://opengameart.org/content/50-rpg-sound-effects) |
 | A weapon breaks | `break` | bfh1_metal_falling_02, [rubberduck](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
 | Gain armor | `armor` | sfx100v2_metal_05, [rubberduck](https://opengameart.org/content/100-cc0-sfx-2) |
-| Your hero takes a big hit | `hurt` | bfh1_hit_02, [rubberduck](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
 | A secret is set | `secret` | magical_4, [JaggedStone](https://opengameart.org/content/magic-spell-sfx) |
 | A secret triggers | `reveal` | Cure6, [Someoneman](https://opengameart.org/content/cure-magic) |
 | Fire | `fire` | spell_fire_01, [rubberduck](https://opengameart.org/content/80-cc0-rpg-sfx) |

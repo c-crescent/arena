@@ -14,7 +14,7 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { battlecrySound, buttonHover, enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { moment, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
@@ -368,8 +368,6 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   if (shields.size) sound('pop');
   if (healed.length) sound('heal');
   if (beat.hits.some((h) => h.type === 'armor')) sound('armor');
-  const wound = struck.find((h) => h.key === `h:${ME}`);
-  if (wound) sound('hurt', { volume: 0.5 + 0.5 * force(wound.amount) });
   const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
   if (!landing && damaged.length > 2) quake(1 + 12 * worst, 180 + 240 * worst);
   for (const h of beat.hits) later(shown, delays.get(h.key) ?? 0, () => showHit(h, origin && thrown.includes(h) ? origin.look : null, h.key === landing?.to, shields.get(h.key) ?? null));
@@ -414,6 +412,7 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
   if (found.some((c) => c.shielded)) sound('bubble');
   if (found.some((c) => c.bared && !c.silenced)) sound('pop');
   if (shown.players.some((pl) => pl.board.some((m) => !m.taunt && findMinion(after, m.iid)?.taunt))) sound('taunt');
+  if (shown.players.some((pl) => pl.board.some((m) => { const left = m.taunt && findMinion(after, m.iid); return left && left.cardId === m.cardId && !left.taunt; }))) moment('tauntLost');
   apply();
   for (const who of [ME, FOE]) {
     const at = heroSpot(who);
@@ -463,9 +462,15 @@ async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boo
 }
 
 // The engine does not report a weapon breaking. It has when the result no longer holds the weapon on show.
+// Also wears down one that lost durability and is still whole.
 function breakWeapon(who: number, shown: GameState, after: GameState, replaced = false): void {
   const { weapon } = shown.players[who];
-  if (!weapon || (!replaced && after.players[who].weapon?.cardId === weapon.cardId)) return;
+  if (!weapon) return;
+  const kept = after.players[who].weapon;
+  if (!replaced && kept?.cardId === weapon.cardId) {
+    if (kept.durability < weapon.durability) { weapon.durability = kept.durability; moment('weaponWorn'); }
+    return;
+  }
   const el = keyEl(`w:${who}`);
   const at = spotOf(el);
   shown.players[who].weapon = null;
@@ -521,7 +526,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       sound('reveal');
       const side = (cardId: string | null, who: 0 | 1) => cardId && { face: cardFace(cardId), back: cardBack(), deck: () => pileSpot('deck', who) };
       const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
-      await joust(side(theirs, FOE) || null, side(mine, ME) || null, !beat.won ? null : beat.who === ME ? 'me' : 'foe', joustWon);
+      await joust(side(theirs, FOE) || null, side(mine, ME) || null, !beat.won ? null : beat.who === ME ? 'me' : 'foe', () => moment('joustWon'));
       await menuClosed();
       return;
     }
@@ -627,7 +632,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
         await landed;
         await menuClosed();
         if (v.game !== shown) return;
-        battlecrySound();
+        moment('battlecry');
         await battlecry(() => keyEl(key));
       }
       return;
@@ -717,7 +722,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'turn':
       step();
       if (beat.who === ME) sound('turn');
-      if (action.type === 'END_TURN' && action.player === FOE) enemyPass();
+      if (action.type === 'END_TURN' && action.player === FOE) moment('enemyPass');
       if (beat.who === ME) void banner('Your turn', bannerSpot());
       else lightUp(() => keyEl(`h:${FOE}`));
       grow(shown, after);
@@ -1713,7 +1718,7 @@ app.addEventListener('pointerover', (e) => {
   rustled = card;
   const b = (e.target as Element).closest<HTMLElement>('.btn:enabled, .end-turn:enabled, .home-button, .menu-button');
   const at = b ? `${b.dataset.act} ${b.dataset.arg ?? ''}` : '';
-  if (at && at !== touched && !v.dragging) buttonHover();
+  if (at && at !== touched && !v.dragging) moment('buttonHover');
   touched = at;
 });
 app.addEventListener('pointerleave', () => { preview.hidden = true; });

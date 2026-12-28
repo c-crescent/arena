@@ -1546,31 +1546,57 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
     .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
 });
 
-test('a wound is heard, but Life Tap only as itself, and so are cards and buttons under the mouse', ONE_SIZE, async ({ page }) => {
+test('damage to a hero sounds like any other, but Life Tap only as itself, and cards and buttons are heard under the mouse', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.assign(window, { spoken });
     HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
   });
   const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
-  const [wound, blow] = ['Sneaky_Target_Damage_02.wav', 'FX_Minion_AttackImpact.wav'];
+  const blow = 'FX_Minion_AttackImpact.wav';
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', heroPowerUsed: false, powerUses: 0 } });
   await page.locator('.power[data-act="power"]').click();
   await expect(page.locator('.hero-row.mine .hp')).toHaveText('28');
   await settled(page);
   expect(await spoken()).toContain('Warlock_LifeTap_Cast_1.wav');
-  expect(await spoken()).not.toContain(wound);
   expect(await spoken()).not.toContain(blow);
   await page.locator('.hand-card').first().hover();
   await expect.poll(spoken).toContain('Card_mouse_over.wav');
   await page.locator('.end-turn').hover();
   await expect.poll(spoken).toContain('Small_Mouseover.wav');
-  await setUp(page, ['VAN_EX1_319'], 0); // Flame Imp deals 3 damage to its own hero
+  await setUp(page, [], 1);
   await page.locator('.menu-button').click();
   await page.locator('.menu-button').click();
-  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
-  await expect.poll(spoken).toContain(wound);
+  await drag(page, await center(page, '.board.mine button.minion'), await center(page, '.hero-row.foe .hero'));
+  await expect.poll(spoken).toContain(blow);
+});
+
+test('a weapon that wears, one that breaks and a lost Taunt each have their own sound', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  const [worn, broken, taunt] = ['Weapon_Durability_Hit_01.wav', 'Weapon_Destruction_01.wav', 'Taunt_shield_break.wav'];
+  await quickMatch(page);
+  for (const [durability, heard, silent] of [[2, worn, broken], [1, broken, worn]] as const) {
+    await setUp(page, [], 0, 10, { me: { weapon: { cardId: 'VAN_CS2_106', attack: 3, durability }, heroAttacksThisTurn: 0, heroFrozen: false } });
+    await drag(page, await center(page, '.hero-row.mine .hero'), await center(page, '.hero-row.foe .hero'));
+    await expect.poll(spoken).toContain(heard);
+    await settled(page);
+    expect(await spoken()).not.toContain(silent);
+  }
+  await setUp(page, ['VAN_EX1_332'], 1); // Silence
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(saved.game.players[1].board[0], { cardId: 'VAN_CS1_042', baseAttack: 1, baseHealth: 2, attack: 1, maxHealth: 2, taunt: true });
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, SAVE_KEY);
+  await page.reload();
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.foe button.minion'));
+  await expect.poll(spoken).toContain(taunt);
 });
 
 test('a defeated hero is heard cracking, then exploding', ONE_SIZE, async ({ page }) => {

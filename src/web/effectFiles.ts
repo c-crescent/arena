@@ -19,7 +19,6 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
   heavy: ['FX MinionSummonLarge Drop'],
   hit: ['FX Minion AttackImpact'],
   smash: ['FX Minion AttackImpactLarge'],
-  hurt: ['Sneaky Target Damage 02'],
   slash: ['Shared ClawSlash Impact 1', 'Shared ClawSlash Impact 2'],
   break: ['Weapon Destruction 01'],
   death: ['Minion Death 01', 'Minion Death 02', 'Minion Death 03', 'Minion Death 04'],
@@ -52,20 +51,16 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
 // Heard after an interface sound, this many milliseconds later: the button turning over after its click.
 export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
 
-// The mouse coming to a button.
-export const BUTTON_HOVER = 'Small Mouseover';
-
-// The opponent handing the turn back.
-export const ENEMY_PASS = 'FX EndTurn Enemy';
-
-// The cracks that run over a defeated hero before the portrait explodes.
-export const CRACK = 'Hero portrait crack 1';
-
-// A minion's Battlecry going off.
-export const BATTLECRY = 'Battlecry 1';
-
-// A Joust that works.
-export const JOUST_WON = 'Joust win stinger';
+// Moments with no recording of our own, so they are silent when the wiki does not answer.
+export const MOMENTS = {
+  buttonHover: { file: 'Small Mouseover', volume: 0.5 },
+  enemyPass: { file: 'FX EndTurn Enemy', volume: 0.7 }, // the opponent handing the turn back
+  battlecry: { file: 'Battlecry 1', volume: 0.6 }, // only when it does something
+  joustWon: { file: 'Joust win stinger', volume: 0.8 }, // whoever plays it
+  tauntLost: { file: 'Taunt shield break', volume: 0.6 }, // by Silence, for one
+  weaponWorn: { file: 'Weapon Durability Hit 01', volume: 0.6 }, // loses durability without breaking
+  portraitCracks: { file: 'Hero portrait crack 1', volume: 0.9 }, // a defeated hero, before the explosion
+};
 
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.
 export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
