@@ -63,6 +63,13 @@ export function applyMulligan(state: GameState, player: PlayerId, replace: numbe
 export function startTurn(state: GameState, p: PlayerId): void {
   state.active = p;
   state.turn += 1;
+  // A game that reaches its 90th turn is a tie, before anything happens in it.
+  if (state.turn >= 90) {
+    state.phase = 'ENDED';
+    state.winner = null;
+    log(state, 'gameOver', { winner: null });
+    return;
+  }
   const pl = state.players[p];
   pl.maxMana = Math.min(10, pl.maxMana + 1);
   pl.overloadLocked = pl.overloadPending;

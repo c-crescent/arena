@@ -80,7 +80,13 @@ reg('VAN_EX1_319', { battlecry: (c) => P.damageHero(c.state, c.player, 3, { play
 reg('VAN_EX1_320', { spell: (c) => { if (!c.target) return; const t = c.target; dmg(c, t, 3 + c.sd); processDeaths(c.state); const dead = t.kind === 'minion' ? !findMinion(c.state, t.iid) : c.state.players[t.player].hp <= 0; if (dead) P.summon(c.state, c.player, pick(c.state, BANE_OF_DOOM_DEMONS)); } });
 reg('VAN_EX1_323', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.hp = 15; pl.maxHp = 15; pl.armor = 0; pl.heroPowerUsed = false; pl.heroPowerId = 'VAN_EX1_tk33'; pl.heroFrozen = false; pl.board.splice(pl.board.indexOf(c.source!), 1); P.equipWeapon(c.state, c.player, 'EX1_323w'); refreshAll(c.state); } });
 reg('VAN_EX1_596', { spell: (c) => { const m = tm(c); if (!m) return; if (m.owner === c.player && cardDef(m.cardId).race === 'DEMON') { P.buff(m, 2, 2); refreshAll(c.state); } else dmg(c, c.target!, 2 + c.sd); } });
-reg('VAN_NEW1_003', { spell: (c) => { const m = tm(c); if (m && cardDef(m.cardId).race === 'DEMON') P.destroy(m); P.healHero(c.state, c.player, 5); } });
+// Destroying your own Jaraxxus loses the game, so nothing is left to heal.
+reg('VAN_NEW1_003', { spell: (c) => {
+  const m = tm(c);
+  if (m && cardDef(m.cardId).race === 'DEMON') P.destroy(m);
+  if (c.target?.kind === 'hero') { c.state.players[c.target.player].hp = 0; if (c.target.player === c.player) return; }
+  P.healHero(c.state, c.player, 5);
+} });
 
 // ---------------- Warrior ----------------
 reg('VAN_CS2_103', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 2, 0); m.charge = true; refreshAll(c.state); } } });
@@ -136,8 +142,8 @@ reg('VAN_DREAM_04', { spell: (c) => { const m = tm(c); if (m) P.returnToHand(c.s
 reg('VAN_DREAM_05', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 5, 5); m.corruption = true; m.corruptionBy = c.player; refreshAll(c.state); } } });
 reg('PRO_001a', { spell: (c) => { const n = 3 + randInt(c.state, 3); for (let i = 0; i < n; i++) P.summon(c.state, c.player, 'PRO_001at'); } });
 reg('PRO_001b', { spell: (c) => { if (c.target) dmg(c, c.target, 4 + c.sd); P.drawCards(c.state, c.player, 1); } });
-// Horde Warrior tokens are absent from the data; approximate with Horde-themed neutrals.
-reg('VAN_PRO_001c', { spell: (c) => P.summon(c.state, c.player, pick(c.state, ['VAN_CS2_121', 'VAN_CS2_179', 'VAN_EX1_390', 'VAN_CS2_122', 'VAN_NEW1_011'])) });
+const HORDE = ['VAN_CS2_121', 'VAN_CS2_179', 'VAN_EX1_021', 'VAN_EX1_023', 'VAN_EX1_110', 'VAN_EX1_390'];
+reg('VAN_PRO_001c', { spell: (c) => P.summon(c.state, c.player, pick(c.state, HORDE)) });
 
 // ---------------- Hero powers ----------------
 reg('VAN_HERO_01bp', { heroPower: (c) => P.gainArmor(c.state, c.player, 2) });

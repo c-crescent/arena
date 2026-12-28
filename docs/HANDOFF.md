@@ -156,15 +156,12 @@ Decisions:
 
 - Trigger ordering is simplified vs real HS (e.g. `spellCast` before spell text; battlecry
   damage not spell-boosted). Edge cases may differ from 2014 HS.
-- Velen doubles via transient `spellMult` around spell/power execution — affects all
-  damage/heal primitives in that window, including fatigue from Life Tap (rare edge).
+- Velen doubles via transient `spellMult` around spell/power execution, so it reaches every damage/heal primitive in
+  that window unless the caller passes `raw`, as fatigue and Life Tap's own damage do.
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
-- `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
-- Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
 - Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, Blackrock Mountain cards in `test/brm.test.ts`, and the rest
   by random-game stress.
-- The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 
 ## Project taste (requirements, not suggestions)
 

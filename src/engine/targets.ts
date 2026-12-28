@@ -10,6 +10,7 @@ export interface TargetSpec {
   domain: Domain;
   filter?: (m: Minion) => boolean;
   choices?: Record<number, TargetSpec | null>;
+  demonHeroes?: boolean; // Lord Jaraxxus, once he has become a hero
   comboOnly?: boolean;
   // Offered only while this holds, such as holding a Dragon.
   when?: (state: GameState, p: PlayerId) => boolean;
@@ -133,7 +134,7 @@ export const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_EX1_316: S('friendlyMinion'),
   VAN_EX1_320: S('anyCharacter'),
   VAN_EX1_596: S('anyMinion'),
-  VAN_NEW1_003: S('anyMinion', race('DEMON')),
+  VAN_NEW1_003: { ...S('anyMinion', race('DEMON')), demonHeroes: true },
 
   VAN_CS2_103: S('friendlyMinion'),
   VAN_CS2_104: S('anyMinion', damaged),
@@ -252,5 +253,6 @@ export function validTargets(
     if (spec.domain === 'anyCharacter' || spec.domain === 'enemyCharacter') ts.push({ kind: 'hero', player: other(player) });
     if (spec.domain === 'anyCharacter' || spec.domain === 'friendlyCharacter') ts.push({ kind: 'hero', player });
   }
+  if (spec.demonHeroes) for (const p of [0, 1] as PlayerId[]) if (state.players[p].heroPowerId === 'VAN_EX1_tk33') ts.push({ kind: 'hero', player: p });
   return ts;
 }

@@ -15,6 +15,11 @@ Notable changes to Classic HS, newest first. The format follows
 - The game is now called Classic HS.
 
 ### Fixed
+- Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.
+- A game that reaches its 90th turn ends in a tie.
+- Power of the Horde summons the six Horde warriors, not stand-ins.
+
+### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was
   swapped without a sign.
 

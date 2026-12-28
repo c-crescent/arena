@@ -10,8 +10,7 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 - A main menu for the modes to come, under the name Classic HS.
 - Give every card the expansions added its own test, as every Classic card with card text already has.
 - Bring trigger ordering closer to 2014, including battlecries and spell triggers.
-- Close the known rule gaps: Nozdormu's 15-second turns, Sacrificial Pact on Lord Jaraxxus, the
-  turn-90 tie, Power of the Horde's own minions, and Velen doubling Life Tap fatigue.
+- Close the last known rule gap: Nozdormu's 15-second turns.
 
 ## 0.9: a light constructed mode
 
