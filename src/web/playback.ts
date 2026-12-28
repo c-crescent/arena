@@ -26,6 +26,7 @@ export type Beat =
   | { kind: 'summon'; who: PlayerId; iid: number; cardId: string }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
   | { kind: 'draw'; who: PlayerId; cardId: string | null }
+  | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
   | { kind: 'turn'; who: PlayerId };
 
 // How heavily a minion lands, from 0 for a cost of 1 or less to 1 for a cost of 9 or more.
@@ -125,6 +126,8 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'weapon': beats.push({ kind: 'weapon', who, cardId }); break;
       case 'heroReplaced': beats.push({ kind: 'hero', who, cardId }); break;
       case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId) }); break;
+      // The opponent's stays face down, so there is nothing to see.
+      case 'handTransform': if (who === human) beats.push({ kind: 'recast', iid, into: e.into as string }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
   }
@@ -265,6 +268,11 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       const drawn = after.players[beat.who].hand.find((h) => (beat.cardId === null || h.cardId === beat.cardId) && !pl.hand.some((x) => x.iid === h.iid));
       const next = pl.deck.shift();
       if (drawn ?? next) pl.hand.push({ ...(drawn ?? next)! });
+      return;
+    }
+    case 'recast': {
+      const card = shown.players.flatMap((pl) => pl.hand).find((h) => h.iid === beat.iid);
+      if (card) Object.assign(card, { cardId: beat.into, costMod: 0 });
       return;
     }
     case 'turn': {

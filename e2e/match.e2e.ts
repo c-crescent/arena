@@ -494,6 +494,20 @@ test('the opponent\'s spell is shown, aimed and logged', REAL_SPEED, async ({ pa
   await expect(page.locator('.result')).toContainText('Defeat');
 });
 
+test('Gnomish Experimenter shows the card it drew turning into a Chicken', ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['GVG_092'], 0, 10, { me: { deck: [{ iid: 9800, cardId: YETI, costMod: 0 }] } });
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    new MutationObserver(() => {
+      const card = document.querySelector<HTMLElement>('.hand-card[data-key="c:9800"]')?.dataset.card;
+      if (card && seen.at(-1) !== card) seen.push(card);
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([YETI, 'GVG_092t']);
+});
+
 test('a triggered secret is shown and explains the stopped attack', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 1, 0, { foe: { board: [], secrets: ['VAN_EX1_611'] } });

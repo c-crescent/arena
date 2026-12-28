@@ -636,6 +636,17 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       await pause(slow ? 350 : 120);
       return;
     }
+    case 'recast': {
+      const key = `c:${beat.iid}`;
+      await pause(slow ? 800 : 600); // the card drawn is read before it changes
+      await whirl(keyEl(key));
+      step();
+      if (tempo.calm) fadeIn(() => keyEl(key));
+      dropIn(() => keyEl(key));
+      voice(beat.into, 'play');
+      await pause(slow ? 500 : 250);
+      return;
+    }
     case 'steal': {
       const key = `m:${beat.iid}`;
       const from = spotOf(keyEl(key));

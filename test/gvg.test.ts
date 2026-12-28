@@ -276,6 +276,7 @@ describe('neutral minions', () => {
     const t = gvg();
     stack(t, 0, FIREBALL);
     expect(handIds(play(t, 'GVG_092'), 0)).toEqual([FIREBALL]);
+    expect(play(s, 'GVG_092').log.filter((e) => e.type === 'handTransform')).toMatchObject([{ player: 0, cardId: YETI, into: 'GVG_092t' }]);
   });
   it('Jeeves fills the hand of whoever ends their turn to three cards', () => {
     let s = gvg();
