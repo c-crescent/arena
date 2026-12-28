@@ -117,12 +117,12 @@ export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Windfury': { cast: 'Shaman Windfury Impact' },
 
   // Blackrock Mountain. The wiki has a recording only for Dragon's Breath, and Ragnaros's own words for his hero power;
-  // the rest borrow a related card's.
+  // the rest borrow a related card's (Lava Shock sounds like Fireblast, as the owner asked).
   "Dragon's Breath": { cast: 'DragonBreath DragonRoars Generic Sound01' },
   'DIE, INSECT!': { cast: 'VO EX1 298 Attack 02' },
   'Demonwrath': { cast: 'Warlock Hellfire Cast 1' },
   'Gang Up': { cast: 'Rogue Vanish Impact 1' },
-  'Lava Shock': { hit: 'Shaman EarthShock Impact' },
+  'Lava Shock': { cast: 'Fireblast Missile Blue', hit: 'Fireblast Impact Blue' },
   'Quick Shot': { cast: 'Card Play HeroPower SteadyShotCanTarget Sound' },
   'Resurrect': { cast: 'Spell Redemption target 1' },
   'Revenge': { cast: 'Shared Rage InnerRage Impact 1' },
