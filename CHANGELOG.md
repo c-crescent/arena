@@ -46,6 +46,8 @@ Notable changes to Classic HS, newest first. The format follows
 ### Fixed
 - Silver Hand Regent's Inspire summons its Silver Hand Recruit. Until now it did nothing.
 - Hero powers are round again on tall screens, where the larger mana crystals had squeezed them.
+- Flamewaker, Blackwing Corruptor, Dragon's Breath, Lava Shock and Ragnaros's DIE, INSECT! throw fire, where they showed a
+  plain slash. Demonwrath burns fel green, Quick Shot looses an arrow and Axe Flinger throws a blade.
 
 ## [0.9.0] - 2026-12-28
 

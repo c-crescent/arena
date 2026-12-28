@@ -18,6 +18,10 @@ describe('how damage looks', () => {
   it('gives cards without a school a physical or fitting look', () => {
     expect(['VAN_EX1_238', 'VAN_EX1_617', 'VAN_EX1_129', 'VAN_CS2_108', 'VAN_HERO_08bp', 'VAN_HERO_05bp', 'SHADOWFORM_1'].map(lookOf)).toEqual(['lightning', 'arrow', 'knife', 'slash', 'fire', 'arrow', 'shadow']);
   });
+  it('gives Blackrock Mountain its fire', () => {
+    // Flamewaker, Dragon's Breath, Lava Shock, DIE, INSECT!, Blackwing Corruptor, then Demonwrath, Quick Shot, Axe Flinger and Revenge.
+    expect(['BRM_002', 'BRM_003', 'BRM_011', 'BRM_027p', 'BRM_034', 'BRM_005', 'BRM_013', 'BRM_016', 'BRM_015'].map(lookOf)).toEqual(['fire', 'fire', 'fire', 'fire', 'fire', 'fel', 'arrow', 'knife', 'slash']);
+  });
   it('reads from the text what a card does', () => {
     expect(['VAN_HERO_07bp', 'VAN_CS2_092', FIREBALL].map(dealsDamage)).toEqual([false, false, true]);
     expect(['VAN_CS2_032', 'VAN_CS2_093', FIREBALL].map(hitsAll)).toEqual([true, true, false]);
@@ -41,6 +45,14 @@ describe('what caused a hit', () => {
     const s = mine();
     const juggler = putMinion(s, 0, JUGGLER);
     expect(hits(cast(s, YETI).beats)[0].cause).toEqual({ who: 0, cardId: null, from: `m:${juggler.iid}` });
+  });
+  it('is Flamewaker for its missiles, not the spell that set it off', () => {
+    const s = mine();
+    const waker = putMinion(s, 0, 'BRM_002');
+    const [spell, ...missiles] = hits(cast(s, 'VAN_CS2_024', putMinion(s, 1, YETI).iid).beats);
+    expect(spell.cause).toMatchObject({ cardId: 'VAN_CS2_024' });
+    expect(missiles.length).toBeGreaterThan(0);
+    for (const m of missiles) expect(m.cause).toEqual({ who: 0, cardId: null, from: `m:${waker.iid}` });
   });
   it('is nothing in an attack, but the Deathrattle that follows has its own', () => {
     const s = mine();
