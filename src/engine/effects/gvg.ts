@@ -49,11 +49,12 @@ function hitRandomEnemy(c: Ctx, n: number): void {
 }
 
 // The cards a draw added to the hand.
+// The card drawn, and not what drawing it added: Chromaggus copies it before this effect changes it.
 function drawn(c: Ctx): CardInstance[] {
   const pl = c.state.players[c.player];
   const held = new Set(pl.hand.map((h) => h.iid));
   P.drawCards(c.state, c.player, 1);
-  return pl.hand.filter((h) => !held.has(h.iid));
+  return pl.hand.filter((h) => !held.has(h.iid)).slice(0, 1);
 }
 
 // ---------------- Spare Parts ----------------

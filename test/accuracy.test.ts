@@ -94,6 +94,16 @@ describe('trigger order', () => {
   });
 });
 
+describe('draw triggers', () => {
+  it('has Chromaggus copy a card before Gnomish Experimenter turns it into a Chicken', () => {
+    const s = fresh();
+    putMinion(s, 0, 'BRM_031');
+    s.players[0].deck.unshift({ iid: 9999, cardId: YETI, costMod: 0 });
+    const hand = play(s, 'GVG_092').players[0].hand;
+    expect(hand.map((h) => h.cardId)).toEqual(['GVG_092t', YETI]);
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();

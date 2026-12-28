@@ -19,6 +19,7 @@ Notable changes to Classic HS, newest first. The format follows
 - A game that reaches its 90th turn ends in a tie.
 - Power of the Horde summons the six Horde warriors, not stand-ins.
 - Knife Juggler, Starving Buzzard and other answers to a summon now wait for the played minion's Battlecry.
+- Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
 
 ### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was

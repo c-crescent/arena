@@ -25,7 +25,7 @@ export type Beat =
   | { kind: 'leave' | 'steal' | 'transform'; iid: number }
   | { kind: 'summon'; who: PlayerId; iid: number; cardId: string }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
-  | { kind: 'draw'; who: PlayerId; cardId: string | null }
+  | { kind: 'draw'; who: PlayerId; cardId: string | null; iid: number }
   | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
   | { kind: 'turn'; who: PlayerId };
 
@@ -125,7 +125,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         break;
       case 'weapon': beats.push({ kind: 'weapon', who, cardId }); break;
       case 'heroReplaced': beats.push({ kind: 'hero', who, cardId }); break;
-      case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId) }); break;
+      case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId), iid }); break;
       // The opponent's stays face down, so there is nothing to see.
       case 'handTransform': if (who === human) beats.push({ kind: 'recast', iid, into: e.into as string }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
@@ -265,9 +265,10 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     }
     case 'draw': {
       const pl = shown.players[beat.who];
-      const drawn = after.players[beat.who].hand.find((h) => (beat.cardId === null || h.cardId === beat.cardId) && !pl.hand.some((x) => x.iid === h.iid));
+      const drawn = after.players[beat.who].hand.find((h) => h.iid === beat.iid);
       const next = pl.deck.shift();
-      if (drawn ?? next) pl.hand.push({ ...(drawn ?? next)! });
+      // Under its own name, even if it changes a beat later.
+      if (drawn ?? next) pl.hand.push({ ...(drawn ?? next)!, ...(beat.cardId && { cardId: beat.cardId }) });
       return;
     }
     case 'recast': {
