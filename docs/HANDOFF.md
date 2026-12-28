@@ -16,8 +16,6 @@ The 31 cards play (`engine/effects/brm.ts`, tests in `test/brm.test.ts`), but th
 
 1. Copy the ratings into `data/ratings.json`, with `"with": "dragon"` and a `dragon` entry in `SYNERGIES`.
 2. Set the pool `ready`.
-3. Spell and hero power sounds (`web/effectFiles.ts`), and the play or attack lines `data/build-voices.mjs` found no
-   file for (Majordomo, Thaurissan, Rend, Nefarian, the Imp).
 
 Data comes from `data/build-brm.mjs` with launch values from build 8311. Four pictures use the wiki's earlier upload
 (`EARLIER` in `web/art.ts`).
