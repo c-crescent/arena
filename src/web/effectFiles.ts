@@ -37,6 +37,9 @@ export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { e
 // The opponent handing the turn back.
 export const ENEMY_PASS = 'FX EndTurn Enemy';
 
+// You winning a Joust.
+export const JOUST_WON = 'Joust win stinger';
+
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.
 export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Ancestral Healing': { cast: 'Shaman AncestralHealing Impact' },
@@ -135,4 +138,35 @@ export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Revenge': { cast: 'Shared Rage InnerRage Impact 1' },
   'Solemn Vigil': { cast: 'Spell HolyLight cast 1' },
   'Tail Swipe': { cast: 'DragonBreath DragonRoars Generic Sound02' },
+
+  // The Grand Tournament. Its own recordings are above, with Lock and Load's, the Nerubian's and Fireblast's here; the rest
+  // borrow a related card's.
+  'Lock and Load': { cast: 'Lock And Load Start Sound' },
+  'Ambush!': { cast: 'Nerubian custom spawn' },
+  'Fireblast Rank 2': { cast: 'Fireblast Missile Blue', hit: 'Fireblast Impact Blue' },
+  'Ancestral Knowledge': { cast: 'Shaman FarSight PreCast' },
+  'Arcane Blast': { hit: 'Mage ArcaneMissiles Impact 2' },
+  'Ball of Spiders': { cast: 'Hunter Animal Companion' },
+  'Ballista Shot': { cast: 'Card Play HeroPower SteadyShotCanTarget Sound' },
+  'Bash': { hit: 'Shared Physical Impact 01' },
+  'Bear Trap': { cast: 'Snake trap spread' },
+  'Beneath the Grounds': { cast: 'Rogue Vanish Impact 1' },
+  'Bolster': { cast: 'Rage CommandingShout Cast Horn Sound' },
+  'Burgle': { cast: 'GadgetzanAuctioneer card spawn coins No Delay' },
+  'Competitive Spirit': { cast: 'Spell BlessingOfKings target 1' },
+  'Convert': { cast: 'Priest MindControl Impact 1' },
+  'Demonfuse': { cast: 'Warlock PowerOverwhelming Impact 1' },
+  'Dire Shapeshift': { cast: 'Druid Shapeshift Cast 1' },
+  'Effigy': { cast: 'Mirror entity cast' },
+  'Flash Heal': { cast: 'Holy Heal Cast 01' },
+  'Healing Wave': { cast: 'Shaman AncestralHealing Impact' },
+  'Lightning Jolt': { cast: 'Lightning Targeted Whoosh 01', hit: 'Shared Lightning Impact 1' },
+  'Living Roots': { cast: 'Nature Impact Leaves 01 Sound' },
+  'Mulch': { cast: 'Nature Impact Assasinate Sound' },
+  'Polymorph: Boar': { cast: 'Shared PolymorphHex Impact' },
+  'Power Word: Glory': { cast: 'Spell BlessingOfWisdom target 1' },
+  'Powershot': { cast: 'Arrow Targeted Fire 01', hit: 'Arrow Targeted Impact 01' },
+  'Seal of Champions': { cast: 'Spell BlessingOfMight target 1' },
+  'Soul Tap': { cast: 'Warlock LifeTap Cast 1' },
+  'Totemic Slam': { cast: 'Shaman TotemicCall Cast 1' },
 };

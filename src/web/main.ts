@@ -14,7 +14,7 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { enemyPass, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
@@ -511,6 +511,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
       const result = beat.won === (beat.who === ME) ? 'You win the Joust' : 'You lose the Joust';
       if (mine) await showCard(mine, `Your Joust card. ${result}`, 900);
+      if (beat.won === (beat.who === ME)) joustWon();
       if (theirs) await showCard(theirs, `Enemy Joust card. ${result}`, 900);
       await menuClosed();
       if (v.game === shown) draw();

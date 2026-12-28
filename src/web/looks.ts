@@ -28,6 +28,12 @@ const GVG: Partial<Record<Look, string>> = {
 };
 for (const [look, ids] of Object.entries(GVG)) for (const id of ids.split(' ')) LOOKS.set(`GVG_${id}`, look as Look);
 
+const TGT: Partial<Record<Look, string>> = {
+  fire: '001 094 132_MAGE', frost: '123', arcane: '004', nature: '037 044 063 063t', lightning: '050t 051', fel: '022', shadow: '012 023 025 131',
+  arrow: '056 059 132_HUNTER', knife: '030',
+};
+for (const [look, ids] of Object.entries(TGT)) for (const id of ids.split(' ')) LOOKS.set(`AT_${id}`, look as Look);
+
 const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 const LIFE_TAP = 'VAN_HERO_07bp';
 

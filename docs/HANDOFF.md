@@ -130,8 +130,9 @@ The cards, the three formats and the screen support are in. Still to do:
 
 - **Opponent.** It plays every legal move, and knows the damage of the new powers and the new secrets. It does not yet
   hold its Hero Power for an Inspire minion, draft for Joust or Dragons, or value the upgraded powers.
-- **Sounds.** Only seven of the new spells have their own; the wiki's card pages list none, and file searches found no
-  others.
+
+Spell sounds: the wiki's card pages list none, so `effectFiles.ts` was picked from a listing of every audio file there
+(`list=allimages`). About ten of the new cards have a recording of their own; the rest borrow a related card's.
 
 How it works: the Hero Power's cost and uses are in `engine/power.ts`; `inspire`, `discard` and `equip` are triggers;
 Joust and the card scripts are in `engine/effects/tgt.ts`. `data/build-tgt.mjs` takes shape from the latest data and

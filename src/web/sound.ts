@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
-import { ENEMY_PASS, INTERFACE, SPELLS, THEN } from './effectFiles';
+import { ENEMY_PASS, INTERFACE, JOUST_WON, SPELLS, THEN } from './effectFiles';
 import { effect, setVoiceLevel, wakeVoices } from './voice';
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -62,6 +62,10 @@ export function sound(name: Sound, { volume = 1, delay = 0 } = {}): void {
 
 export function enemyPass(): void {
   effect(ENEMY_PASS, { volume: LEVEL.turn });
+}
+
+export function joustWon(): void {
+  effect(JOUST_WON, { volume: 0.8 });
 }
 
 // A spell or hero power's own effect. Where the wiki has none, or it does not come in time, `fallback` is heard.

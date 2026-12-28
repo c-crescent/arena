@@ -11,7 +11,7 @@ Notable changes to Classic HS, newest first. The format follows
   A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
   resumes by itself.
 - The Grand Tournament: its 132 cards as they launched in August 2015, with Inspire, Joust, the upgraded Hero Powers,
-  their pictures, minion sounds and a few of their spell sounds.
+  their pictures, and sounds for the minions, spells and Joust.
 
 ### Changed
 - The game is now called Classic HS.

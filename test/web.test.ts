@@ -202,6 +202,8 @@ describe('sounds', () => {
   it('give spell effects to cards that exist', () => {
     const names = new Set(cards.map((c) => c.name));
     expect(Object.keys(SPELLS).filter((name) => !names.has(name))).toEqual([]);
+    // Every spell of The Grand Tournament has one.
+    expect(cards.filter((c) => c.set === 'TGT' && c.collectible && c.type === 'SPELL' && !SPELLS[c.name]).map((c) => c.name)).toEqual([]);
     expect(effectUrl('Holy Nova cast')).toBe('https://hearthstone.wiki.gg/images/Holy_Nova_cast.wav');
   });
 
