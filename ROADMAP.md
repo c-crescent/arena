@@ -12,6 +12,12 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 - Close the known rule gaps: Nozdormu's 15-second turns, Sacrificial Pact on Lord Jaraxxus, the
   turn-90 tie, Power of the Horde's own minions, and Velen doubling Life Tap fatigue.
 
+## 0.9: a light constructed mode
+
+*Done when you can build a deck of your own and play it against the opponent.*
+
+- One format, Blackrock Mountain: every card from Classic to Blackrock Mountain.
+
 ## 1.0: finished recreation
 
 *Done when there are no known rule errors and the balance has held up through real play.*
