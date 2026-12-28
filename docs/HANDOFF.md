@@ -9,13 +9,6 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
-## Blackrock Mountain (0.7)
-
-The 31 cards (`engine/effects/brm.ts`, tests in `test/brm.test.ts`) and the owner's ratings are in. Data comes from
-`data/build-brm.mjs` with launch values from build 8311. Four pictures use the wiki's earlier upload (`EARLIER` in
-`web/art.ts`). Several spell sounds are borrowed (`web/effectFiles.ts`), and Nefarian's class lines are `VERSUS` in
-`web/voice.ts`. Still to do: the 0.7.0 release (changelog, version, roadmap).
-
 ## Architecture map (`src/engine/`)
 
 | File | Role |
@@ -47,7 +40,7 @@ The 31 cards (`engine/effects/brm.ts`, tests in `test/brm.test.ts`) and the owne
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic + Naxxramas, Classic to Goblins vs Gnomes) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic + Naxxramas, Classic to Goblins vs Gnomes, Classic to Blackrock Mountain) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
@@ -143,7 +136,13 @@ Decisions:
   the Classic Mechs. The wiki's pictures show later versions of some cards: `web/art.ts` links the earlier
   upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
   (`PATCHES`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
-- The Goblins vs Gnomes entries in `data/ratings.json` are the owner's ratings. The sheet's notes on deck synergies
+- Blackrock Mountain cards come from `data/build-brm.mjs` the same way, with launch values from build 8311. Four
+  pictures use the wiki's earlier upload.
+- Sounds: `data/build-voices.mjs` writes each minion's lines to `data/voices.json` (`BORROWED` overrides what a card's
+  page does not give by id); spell and interface sounds are `web/effectFiles.ts`, where several Blackrock Mountain
+  spells borrow another card's, and Nefarian's line for each class is `VERSUS` in `web/voice.ts`. The wiki lists a
+  card's sounds in its page's Sounds section, not in the page source; the spell pages checked had none.
+- The Goblins vs Gnomes and Blackrock Mountain entries in `data/ratings.json` are the owner's ratings. The sheet's notes on deck synergies
   ("Better with Mechs" and so on) are the `with` field: `SYNERGIES` in `draft/judge.ts` says what each counts and
   when it adds +1 or +2, up to 5. A second weapon rates one less unless the entry has its own `repeat`.
 - A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
@@ -163,7 +162,7 @@ Decisions:
 - `VAN_PRO_001c` (Power of the Horde) summons Horde-themed neutrals — real tokens absent.
 - Sacrificial Pact cannot target a Lord Jaraxxus hero, which it could in 2014.
 - Mulligan is sequential-apply but both players act independently; no timer (Nozdormu no-op).
-- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, and the rest
+- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, Blackrock Mountain cards in `test/brm.test.ts`, and the rest
   by random-game stress.
 - The turn-90 tie (wiki, Gameplay page) is not implemented; fatigue ends games first in practice.
 

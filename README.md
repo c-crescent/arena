@@ -17,8 +17,8 @@ press and hold to read a card.
 Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights
-- **Faithful June 2014 pool**: the 380 Classic (`VAN_`) cards with their launch stats, with Curse of Naxxramas
-  and Goblins vs Gnomes as further pools to choose before a run.
+- **Faithful June 2014 pool**: the 380 Classic (`VAN_`) cards with their launch stats, with Curse of Naxxramas,
+  Goblins vs Gnomes and Blackrock Mountain as further pools to choose before a run.
 - **TypeScript, one engine** shared by a browser GUI and a headless Node simulator.
 - **Static GitHub Pages deploy**: no backend; card art hotlinked from the Hearthstone wiki.
 - **Tunable AI**: strategy changes are default-off experiment switches, compared in batch
