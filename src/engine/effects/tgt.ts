@@ -1,5 +1,5 @@
 import { cardDef } from '../data';
-import { log, registerHeroDamageHook } from '../events';
+import { log, registerHeroDamageHook, trigger } from '../events';
 import { setPower, TOTEM_CHOICES } from '../power';
 import { pick, randInt } from '../rng';
 import { allMinions, findMinion, health, refreshAll } from '../state';
@@ -82,7 +82,7 @@ reg('AT_113', { triggers: inspire((c) => P.addCardToHand(c.state, c.player, 'VAN
 registerHeroDamageHook((state, p, amount) => {
   const bolf = state.players[p].board.find((m) => m.cardId === 'AT_124' && !m.silenced && !m.pendingDestroy && health(m) > 0);
   if (!bolf) return amount;
-  P.damageMinion(state, bolf, amount, undefined, true);
+  trigger(state, p, bolf.cardId, bolf.iid, () => { P.damageMinion(state, bolf, amount, undefined, true); });
   return 0;
 }, true);
 reg('AT_124', {});
@@ -92,6 +92,7 @@ reg('AT_132', { battlecry: (c) => {
   const better = BASIC_POWER[pl.heroPowerId];
   if (better) setPower(pl, better);
 } });
+reg('AT_100', { triggers: inspire((c) => { besides(c, RECRUIT); }) });
 reg('AT_099', { triggers: inspire((c) => { besides(c, 'AT_099t'); }) });
 reg('AT_112', { battlecry: whenWon((c) => { c.source!.taunt = true; c.source!.divineShield = true; }) });
 reg('AT_098', { battlecry: (c) => { setPower(c.state.players[c.player], c.state.players[foe(c)].heroPowerId); } });

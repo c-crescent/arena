@@ -24,6 +24,9 @@ Notable changes to Classic HS, newest first. The format follows
   shows after that.
 - Buttons make a sound when the mouse comes to them, a weapon when it loses durability, and a minion when it loses Taunt.
 - A defeated hero's portrait is heard cracking before it explodes.
+- A lightning bolt marks minions and weapons with a trigger, such as Knife Juggler, Emperor Thaurissan and Ysera. It lights
+  up each time the trigger does something.
+- Violet light and rising sparks surround a minion with Spell Damage, with more sparks for a larger bonus. Silence puts them out.
 
 ### Changed
 - Arena opponents' decks are weaker on average and vary more: slightly worse at 11-0 and a lot worse at 0-2.
@@ -41,6 +44,7 @@ Notable changes to Classic HS, newest first. The format follows
 - Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
 
 ### Fixed
+- Silver Hand Regent's Inspire summons its Silver Hand Recruit. Until now it did nothing.
 - Hero powers are round again on tall screens, where the larger mana crystals had squeezed them.
 
 ## [0.9.0] - 2026-12-28

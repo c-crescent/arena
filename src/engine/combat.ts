@@ -1,7 +1,7 @@
 import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
-import { destroyWeapon, emit, processDeaths } from './events';
+import { destroyWeapon, emit, processDeaths, trigger } from './events';
 import { attacksAllowed, hasMechanic } from './keywords';
 import { afterHeroAttacked, beforeAttack } from './secrets';
 import { allMinions, findMinion, neighbours, other, sameTarget, weaponAttack } from './state';
@@ -63,7 +63,10 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
   const weaponId = state.players[p].weapon?.cardId;
   for (const caster of attacker?.glory ?? []) P.healHero(state, caster, 4);
   if (attacker) for (const drawer of attacker.wisdom) P.drawCards(state, drawer, 1);
-  else if (weaponId) getScript(weaponId)?.onAttack?.({ state, player: p, sd: 0 });
+  else if (weaponId) {
+    const { onAttack } = getScript(weaponId) ?? {};
+    if (onAttack) trigger(state, p, weaponId, undefined, () => onAttack({ state, player: p, sd: 0 }));
+  }
 
   processDeaths(state);
   const defMinion = target.kind === 'minion' ? findMinion(state, target.iid) : undefined;

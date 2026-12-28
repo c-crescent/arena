@@ -2,6 +2,7 @@ import { TOTEM_CHOICES } from './power';
 import { attackTargets, canHeroAttack, canMinionAttack, resolveAttack } from './combat';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
+import { report } from './events';
 import { applyMulligan, createGame, endTurn, type NewGameOptions } from './rules';
 import { canPlayCard, canUsePower, playCard, powerTargets, usePower } from './resolve';
 import { cloneState } from './state';
@@ -11,7 +12,7 @@ import type { Action, ApplyResult, GameState, PlayerId } from './types';
 export { type NewGameOptions } from './rules';
 export { effectiveCost, canPlayCard, canUsePower } from './resolve';
 export { canMinionAttack, canHeroAttack, attackTargets, heroAttackValue } from './combat';
-export { getScript } from './effects/index';
+export { getScript, hasTrigger, partOfHit } from './effects/index';
 export { cardDef, allCards, PLAYABLE_CLASSES, HERO_POWER_BY_CLASS } from './data';
 export { health, findMinion, other, weaponAttack } from './state';
 export type * from './types';
@@ -86,9 +87,15 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
   return out;
 }
 
-export function apply(state: GameState, action: Action): ApplyResult {
+// With `showTriggers` the events also say whose triggers did something.
+export function apply(state: GameState, action: Action, { showTriggers = false } = {}): ApplyResult {
   const next = cloneState(state);
   const before = next.log.length;
+  report(showTriggers, () => carryOut(next, action));
+  return { state: next, events: next.log.slice(before) };
+}
+
+function carryOut(next: GameState, action: Action): void {
   switch (action.type) {
     case 'MULLIGAN':
       applyMulligan(next, action.player, action.replace);
@@ -107,5 +114,4 @@ export function apply(state: GameState, action: Action): ApplyResult {
       endTurn(next, action.player);
       break;
   }
-  return { state: next, events: next.log.slice(before) };
 }

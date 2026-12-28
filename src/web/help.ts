@@ -82,7 +82,9 @@ export function helpHtml(settings: Settings): string {
       <li>Drag a minion, or your hero with a weapon, onto an enemy. You can also ${touch('tap', 'click')} one, then the other.</li>
       <li>A green glow means it can act. A new minion waits a turn unless it has Charge.</li>
       <li>Minions with Taunt, shown on a grey shield, must be attacked first.</li>
-      <li>A skull marks a Deathrattle: something happens when it dies.</li></ul></section>
+      <li>A skull marks a Deathrattle: something happens when it dies.</li>
+      <li>A lightning bolt marks a minion or weapon that acts by itself when something happens. It lights up each time it does.</li>
+      <li>Violet light and sparks mark Spell Damage: your spells deal more damage while that minion is in play.</li></ul></section>
     <section><h2>Your turn</h2><ul>
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>

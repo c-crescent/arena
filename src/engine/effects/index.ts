@@ -1,4 +1,5 @@
 import { registerDeathrattleLookup, registerHandTriggerLookup, registerTriggerLookup, registerWeaponDeathrattleLookup } from '../events';
+import { cardDef } from '../data';
 import type { CardScript, Ctx } from './cards';
 import { SCRIPTS } from './cards';
 import './cards2';
@@ -13,6 +14,17 @@ export { HERO_POWER_TARGETS } from './cards3';
 
 export function getScript(cardId: string): CardScript | undefined {
   return SCRIPTS[cardId];
+}
+
+// Bolf Ramshield's is a hook on the damage his hero takes.
+const HOOKED = new Set(['AT_124']);
+// Whether a minion or weapon in play acts by itself when something happens. "Destroy" and "Freeze any minion damaged by this"
+// are written as triggers too, but they are part of how it hits.
+const PART_OF_HIT = /(Destroy|Freeze) any (minion|character) damaged by/i;
+export const partOfHit = (cardId: string) => PART_OF_HIT.test((cardDef(cardId).text ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '));
+export function hasTrigger(cardId: string): boolean {
+  const script = SCRIPTS[cardId];
+  return HOOKED.has(cardId) || (!!(script?.triggers || script?.onAttack) && !partOfHit(cardId));
 }
 
 registerTriggerLookup((cardId, event) => {

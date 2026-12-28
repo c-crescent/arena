@@ -1,5 +1,5 @@
 import { HERO_POWER_BY_CLASS } from './data';
-import { checkGameOver, emit, log, processDeaths } from './events';
+import { checkGameOver, emit, log, processDeaths, trigger } from './events';
 import { randInt, seedFromString, shuffle } from './rng';
 import { allMinions, createPlayer, other, refreshAll } from './state';
 import type { CardClass, GameState, PlayerId, PoolId } from './types';
@@ -114,7 +114,7 @@ export function endTurn(state: GameState, p: PlayerId): void {
     if (m.pendingDestroy) continue;
     P.summon(state, m.owner, m.cardId, state.players[m.owner].board.indexOf(m) + 1, m);
   }
-  for (const m of pl.board) if (m.dieAtTurnEnd) P.destroy(m);
+  for (const m of pl.board) if (m.dieAtTurnEnd) trigger(state, p, m.cardId, m.iid, () => P.destroy(m));
   for (const m of [...pl.board]) {
     if (m.borrowedFrom < 0) continue;
     const to = m.borrowedFrom as PlayerId;
