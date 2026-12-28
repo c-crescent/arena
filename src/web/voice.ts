@@ -2,6 +2,7 @@
 // a legendary's entrance music, and spell and interface effects.
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
+import type { CardClass } from '../engine/types';
 import { ENEMY_PASS, INTERFACE, SPELLS, THEN } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
@@ -13,8 +14,9 @@ const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+A
 const wikiUrl = (file: string) => `https://hearthstone.wiki.gg/images/${encodeURIComponent(file.replace(/ /g, '_'))}`;
 export const effectUrl = (file: string) => wikiUrl(`${file}.wav`);
 
-export function voiceUrl(id: string, kind: Voice): string | undefined {
-  const file = (VOICES as Record<string, string[]>)[id]?.[KINDS.indexOf(kind)];
+export function voiceUrl(id: string, kind: Voice, against?: CardClass): string | undefined {
+  const versus = kind === 'play' && against ? VERSUS[id]?.[against] : undefined;
+  const file = versus ?? (VOICES as Record<string, string[]>)[id]?.[KINDS.indexOf(kind)];
   return file ? wikiUrl(file) : undefined;
 }
 
@@ -48,6 +50,21 @@ export function wakeVoices(): void {
   }
 }
 
+// Nefarian arrives with a line for the class he faces. His plain one, in voices.json, is for a replaced hero.
+const VERSUS: Record<string, Partial<Record<CardClass, string>>> = {
+  BRM_030: {
+    DRUID: 'VO_BRMA13_1_HP_DRUID_14.wav',
+    HUNTER: 'VO_BRMA13_1_HP_HUNTER_12.wav',
+    MAGE: 'VO_BRMA13_1_HP_MAGE_11.wav',
+    PALADIN: 'VO_BRMA13_1_HP_PALADIN_07.wav',
+    PRIEST: 'VO_BRMA13_1_HP_PRIEST_08.wav',
+    ROGUE: 'VO_BRMA13_1_HP_ROGUE_15.wav',
+    SHAMAN: 'VO_BRMA13_1_HP_SHAMAN_13.wav',
+    WARLOCK: 'VO_BRMA13_1_HP_WARLOCK_10.wav',
+    WARRIOR: 'VO_BRMA13_1_HP_WARRIOR_09.wav',
+  },
+};
+
 // Fetched ahead into the browser's cache, so that it starts on time.
 const fetched = new Set<string>();
 function preload(urls: (string | undefined)[]): void {
@@ -59,11 +76,11 @@ function preload(urls: (string | undefined)[]): void {
 }
 // Everything a card can be heard doing.
 export function preloadSounds(id: string, name: string): void {
-  preload([...KINDS.map((kind) => voiceUrl(id, kind)), ...Object.values(SPELLS[name] ?? {}).map(effectUrl)]);
+  preload([...KINDS.map((kind) => voiceUrl(id, kind)), ...Object.values(VERSUS[id] ?? {}).map(wikiUrl), ...Object.values(SPELLS[name] ?? {}).map(effectUrl)]);
 }
 
-export function voice(id: string, kind: Voice, delay = 0): void {
-  const url = voiceUrl(id, kind);
+export function voice(id: string, kind: Voice, delay = 0, against?: CardClass): void {
+  const url = voiceUrl(id, kind, against);
   if (!url || !level || !players.length || document.hidden) return;
   const due = performance.now() + delay;
   if (due - (recent.get(url) ?? -1e9) < 1000) return;

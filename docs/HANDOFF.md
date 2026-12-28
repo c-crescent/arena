@@ -9,16 +9,12 @@ that falls behind must merge `main` in and pass again. Nobody can push to `main`
 builds and deploys the live site without testing again (`.github/workflows/pages.yml`), so ask before merging.
 Record user-visible changes in `CHANGELOG.md`.
 
-## Next step: finish Blackrock Mountain (0.7)
+## Blackrock Mountain (0.7)
 
-The 31 cards play (`engine/effects/brm.ts`, tests in `test/brm.test.ts`), but the pool is `ready: false` in
-`draft/cardPool.ts` until the owner has rated them: the drafter throws on a card with no rating. Then:
-
-1. Copy the ratings into `data/ratings.json`, with `"with": "dragon"` and a `dragon` entry in `SYNERGIES`.
-2. Set the pool `ready`.
-
-Data comes from `data/build-brm.mjs` with launch values from build 8311. Four pictures use the wiki's earlier upload
-(`EARLIER` in `web/art.ts`).
+The 31 cards (`engine/effects/brm.ts`, tests in `test/brm.test.ts`) and the owner's ratings are in. Data comes from
+`data/build-brm.mjs` with launch values from build 8311. Four pictures use the wiki's earlier upload (`EARLIER` in
+`web/art.ts`). Several spell sounds are borrowed (`web/effectFiles.ts`), and Nefarian's class lines are `VERSUS` in
+`web/voice.ts`. Still to do: the 0.7.0 release (changelog, version, roadmap).
 
 ## Architecture map (`src/engine/`)
 

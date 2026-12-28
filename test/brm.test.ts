@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardPool, poolInfo } from '../src/draft/cardPool';
+import { cardRating } from '../src/draft/judge';
 import { allCards, cardDef, PLAYABLE_CLASSES } from '../src/engine/data';
 import { apply, effectiveCost, legalActions, newGame } from '../src/engine/game';
 import { processDeaths } from '../src/engine/events';
@@ -32,12 +33,20 @@ const stats = (s: GameState, i = 0) => { const m = s.players[0].board[i]; return
 const hit = (s: GameState, iid: number, n: number) => { damageMinion(s, s.players.flatMap((p) => p.board).find((m) => m.iid === iid)!, n); processDeaths(s); };
 
 describe('Blackrock Mountain', () => {
-  it('has 31 cards at their launch stats, and is not yet offered', () => {
+  it('has 31 cards at their launch stats, all rated', () => {
     expect(allCards().filter((c) => c.set === 'BRM' && c.collectible)).toHaveLength(31);
     expect(cardDef('BRM_028')).toMatchObject({ cost: 6, attack: 5, health: 5 });
     expect(cardDef('BRM_016').health).toBe(5);
     expect(cardPool('MAGE', 'GVG').some((c) => c.set === 'BRM')).toBe(false);
-    expect(poolInfo('BRM').ready).toBe(false);
+    expect(poolInfo('BRM').ready).toBe(true);
+    for (const c of cardPool('NEUTRAL', 'BRM')) expect(() => cardRating(c.id)).not.toThrow();
+  });
+
+  it('rates its cards higher in the decks the sheet names', () => {
+    const held = (id: string, n: number) => Array<string>(n).fill(id);
+    expect([0, 2, 4].map((n) => cardRating('BRM_034', held(DRAKE, n)))).toEqual([3, 5, 5]);
+    expect([0, 1, 2, 3].map((n) => cardRating('BRM_019', held('VAN_EX1_400', n)))).toEqual([1, 3, 4, 5]);
+    expect([5, 6, 9].map((n) => cardRating('BRM_002', held('VAN_CS2_029', n)))).toEqual([3, 4, 5]);
   });
 
   it('discounts cards for each minion that died this turn, on either side', () => {

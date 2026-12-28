@@ -7,7 +7,8 @@ Notable changes to Classic Arena, newest first. The format follows
 ## [Unreleased]
 
 ### Added
-- Blackrock Mountain is shown on the pool screen. Its cards are built, and it opens once they have been rated.
+- A fourth card pool, Classic to Blackrock Mountain, with the 31 cards of April 2015 at their launch stats and wording,
+  and their sounds. Your opponent drafts from it too.
 
 ## [0.6.0] - 2026-12-27
 

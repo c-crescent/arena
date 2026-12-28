@@ -193,6 +193,12 @@ describe('sounds', () => {
     expect(voiceUrl('VAN_CS2_182', 'music')).toBeUndefined();
   });
 
+  it('give Nefarian a line for the class he faces', () => {
+    expect(voiceUrl('BRM_030', 'play', 'MAGE')).toContain('HP_MAGE');
+    expect(voiceUrl('BRM_030', 'play')).toContain('HP_GENERIC');
+    expect(voiceUrl('BRM_030', 'attack', 'MAGE')).toContain('BRM_030_Attack');
+  });
+
   it('give spell effects to cards that exist', () => {
     const names = new Set(cards.map((c) => c.name));
     expect(Object.keys(SPELLS).filter((name) => !names.has(name))).toEqual([]);
