@@ -11,7 +11,14 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 - Decks of 30 cards, with at most two copies of a card and one of a Legendary.
 - Save your decks and come back to them.
 - A collection, to browse every card.
-- The opponent brings decks of its own, and plays each one to its plan.
+- One opponent with one deck, chosen by the owner, which it plays to that deck's plan.
+- Open deck lists: you can see the opponent's deck, and it knows yours. Hands and draw order stay hidden on both sides.
+
+## 0.10: more opponents
+
+*Done when there is a choice of opponents, each playing its own deck to its plan.*
+
+- More opponents' decks, all chosen by the owner.
 
 ## 1.0: finished recreation
 
