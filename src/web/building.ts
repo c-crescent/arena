@@ -1,6 +1,6 @@
 import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, TOP_COST, type Filters } from '../decks/browse';
 import { copyLimit, DECK_SIZE, isPlayable, NAME_LENGTH, recordOf, refusal, withResult, type Deck, type Refusal } from '../decks/deck';
-import { OPPONENTS } from '../decks/opponents';
+import { OPPONENTS, tierOf } from '../decks/opponents';
 import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
 import type { CardClass, PlayerId } from '../engine/types';
 import { button, cardFace, cardKind, count, deckTiles, manaCurve, portrait, tally } from './pieces';
@@ -40,8 +40,8 @@ export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'ed
 // A deck that either side can play: one of the player's own, or an AI deck.
 export type Playable = Pick<Deck, 'id' | 'name' | 'heroClass' | 'cards'>;
 // "totem-shaman" is the Totem Shaman.
-const AI_DECKS: readonly Playable[] = OPPONENTS.map(({ id, heroClass, cards }) =>
-  ({ id, name: id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' '), heroClass, cards: [...cards] }));
+const AI_DECKS: readonly (Playable & { winRate?: number })[] = OPPONENTS.map(({ id, heroClass, winRate, cards }) =>
+  ({ id, name: id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' '), heroClass, winRate, cards: [...cards] }));
 
 const ownReady = (v: View): Deck[] => v.building.decks.filter(isPlayable);
 export const playable = (v: View, id: string | undefined): Playable | undefined => [...ownReady(v), ...AI_DECKS].find((d) => d.id === id);
@@ -128,6 +128,12 @@ const SIDES = [
   { title: 'Your opponent', act: 'opponent', list: "View the opponent's deck" },
 ] as const;
 
+// A shield with the letter of the deck's tier.
+function tierBadge(winRate: number): string {
+  const tier = tierOf(winRate);
+  return `<svg class="tier tier-${tier}" viewBox="0 0 28 32" role="img" aria-label="${tier} tier"><path d="M14 1 27 4.5V16c0 8-6 13-13 15C7 29 1 24 1 16V4.5Z"/><path class="rim" d="M14 3.6 24.6 6.4V16c0 6.6-4.8 10.7-10.6 12.5C8.2 26.7 3.4 22.6 3.4 16V6.4Z"/><text x="14" y="21.4">${tier}</text></svg>`;
+}
+
 // The player's own decks, a line, and then the AI decks. Both sides offer the same ones.
 function choices(v: View, side: PlayerId): string {
   const { decks } = v.building;
@@ -138,7 +144,7 @@ function choices(v: View, side: PlayerId): string {
   const own = decks.map((d) => (isPlayable(d) ? row(d, side === 0 ? record(d) : className(d.heroClass))
     : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('');
   return `<div class="choices" tabindex="0" role="group" aria-label="${title}">${own ? `<ul aria-label="Your own decks">${own}</ul><hr>` : ''}
-    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, HERO_NAMES[d.heroClass])).join('')}</ul></div>`;
+    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, HERO_NAMES[d.heroClass] + (d.winRate === undefined ? '' : tierBadge(d.winRate)))).join('')}</ul></div>`;
 }
 
 function constructedScreen(v: View, tip: string): string {

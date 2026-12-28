@@ -202,6 +202,8 @@ test('Constructed offers only AI decks until you have built one', async ({ page 
   await go(page, 'constructed');
   await expect(act(page, 'use')).toHaveCount(OPPONENTS.length);
   await expect(page.locator('.choices hr')).toHaveCount(0);
+  await expect(page.locator('.rival .tier')).toHaveCount(OPPONENTS.filter((o) => o.winRate !== undefined).length);
+  await expect(act(page, 'opponent', 'dragon-priest').getByRole('img', { name: 'S tier' })).toBeVisible();
   await go(page, 'decks');
   await expect(page.getByRole('heading', { name: 'Your decks' })).toBeVisible();
   await withDecks(page, HALF);
@@ -219,6 +221,7 @@ test('both sides list your own decks, a line and the AI decks, and either can pl
   for (const side of ['.own', '.rival']) {
     expect(await page.locator(`${side} .choose`).evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.arg))).toEqual(ids);
     await expect(page.locator(`${side} ul + hr + ul`)).toHaveCount(1);
+    await expect(page.locator(`${side} ul:first-child .tier`)).toHaveCount(0); // your own decks have no tier
   }
   await expect(act(page, 'opponent', SHAMAN.id)).toHaveAttribute('aria-pressed', 'true');
   await act(page, 'use', ai.id).click();
