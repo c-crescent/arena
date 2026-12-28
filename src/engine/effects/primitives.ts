@@ -105,13 +105,16 @@ export function copyMinion(m: Minion, from: Minion): void {
   Object.assign(m, structuredClone(from), { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom, echo: false });
 }
 
-export function summon(state: GameState, p: PlayerId, cardId: string, position?: number, copyOf?: Minion): Minion | null {
+// A minion played from hand is logged at once, but `held` leaves what answers its arrival to the caller.
+export function summon(state: GameState, p: PlayerId, cardId: string, position?: number, copyOf?: Minion, held = false): Minion | null {
   const pl = state.players[p];
   if (pl.board.length >= 7) return null;
   const m = createMinion(state, cardId, p, position);
   if (copyOf) copyMinion(m, copyOf);
   refreshAll(state);
-  emit(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId });
+  const arrival = { type: 'minionSummoned', player: p, iid: m.iid, cardId };
+  if (held) state.log.push(arrival);
+  else emit(state, arrival);
   return m;
 }
 

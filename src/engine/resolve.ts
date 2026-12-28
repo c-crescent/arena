@@ -2,7 +2,7 @@ import { costAuraDelta } from './aura';
 import { cardDef } from './data';
 import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
-import { emit, log, processDeaths } from './events';
+import { emit, log, processDeaths, react } from './events';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
@@ -59,7 +59,7 @@ export function playCard(
   pl.hand.splice(hi, 1);
 
   if (def.type === 'MINION') {
-    const m = P.summon(state, p, hand.cardId, position);
+    const m = P.summon(state, p, hand.cardId, position, undefined, true);
     if (!m) throw new Error('board full');
     // Spent before the battlecry, so a Dragon Consort leaves its own discount for the next one.
     if (def.race === 'DRAGON') delete pl.dragonDiscount;
@@ -72,6 +72,9 @@ export function playCard(
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
     processDeaths(state);
     afterMinionPlayed(state, p, m);
+    // "Whenever" and "after you summon" come once the Battlecry is done, if the minion is still there.
+    const arrived = findMinion(state, m.iid);
+    if (arrived) react(state, { type: 'minionSummoned', player: arrived.owner, iid: m.iid, cardId: arrived.cardId });
   } else if (def.type === 'SPELL') {
     if (pl.preparationActive) pl.preparationActive = false;
     if (isSecret(def)) pl.nextSecretCostZero = false;

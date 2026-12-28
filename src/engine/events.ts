@@ -61,6 +61,11 @@ export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number
 
 export function emit(state: GameState, ev: GameEvent): void {
   state.log.push(ev);
+  react(state, ev);
+}
+
+// Everything that answers an event, for one already in the log.
+export function react(state: GameState, ev: GameEvent): void {
   if (emitDepth >= 12) return;
   emitDepth++;
   try {

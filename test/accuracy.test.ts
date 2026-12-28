@@ -73,6 +73,27 @@ describe('rule gaps', () => {
   });
 });
 
+describe('trigger order', () => {
+  it('lets a Battlecry resolve before Knife Juggler answers the summon', () => {
+    const s = fresh();
+    putMinion(s, 0, 'VAN_NEW1_019');
+    const t = play(s, 'VAN_CS2_189', face(1));
+    const hits = t.log.filter((e) => e.type === 'damage').map((e) => e.sourceIid);
+    const [juggler, archer] = t.players[0].board.map((m) => m.iid);
+    expect(hits).toHaveLength(2);
+    expect(hits[1]).toBe(juggler);
+    expect(hits[0]).not.toBe(juggler);
+    expect(archer).not.toBe(juggler);
+  });
+
+  it('has Starving Buzzard draw for a Beast after its Battlecry', () => {
+    const s = fresh();
+    putMinion(s, 0, 'VAN_CS2_237');
+    const t = play(s, 'VAN_CS2_171');
+    expect(t.players[0].hand).toHaveLength(1);
+  });
+});
+
 describe('cards that had no test of their own', () => {
   it('Excess Mana draws a card', () => {
     expect(play(fresh(), 'CS2_013t').players[0].hand).toHaveLength(1);
