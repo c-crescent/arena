@@ -90,17 +90,17 @@ describe('card pools', () => {
     for (const id of [...run.deck, ...nextMatch(run).decks[1]]) expect(cardDef(id).set).toBe('VANILLA');
   });
 
-  it('drafts Naxxramas cards only in a Naxxramas run, and the match knows its pool', () => {
+  it('drafts Naxxramas and Goblins vs Gnomes cards in the second format, and the match knows its pool', () => {
     const sets = new Set<string>();
     for (let i = 0; i < 20; i++) {
-      let run = newRun(`naxx${i}`, 'NAXX');
+      let run = newRun(`gvg${i}`, 'GVG');
       run = chooseClass(run, run.classOffer[0]);
       while (run.phase === 'DRAFT') run = pickCard(run, 0);
       const match = nextMatch(run);
-      expect(match.pool).toBe('NAXX');
+      expect(match.pool).toBe('GVG');
       for (const id of [...run.deck, ...match.decks[1]]) sets.add(cardDef(id).set!);
     }
-    expect([...sets].sort()).toEqual(['NAXX', 'VANILLA']);
+    expect([...sets].sort()).toEqual(['GVG', 'NAXX', 'VANILLA']);
   });
 
   it('treats runs saved before pools as Classic runs', () => {

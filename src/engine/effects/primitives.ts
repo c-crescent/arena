@@ -1,5 +1,5 @@
 import { cardDef, poolCards } from '../data';
-import { destroyWeapon, emit, log, runHeroDamageHooks, arrived, together } from '../events';
+import { destroyWeapon, emit, log, runHeroDamageHooks, arrived, together, discarded, react } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
@@ -98,6 +98,7 @@ function clearEnchantments(m: Minion): void {
   m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0;
   m.soulOfForest = 0; m.ancestralSpirit = 0; m.wisdom = [];
   m.corruption = false; m.dieAtTurnEnd = false; m.tempStealth = false;
+  delete m.glory; delete m.tempWindfury;
 }
 
 export function copyMinion(m: Minion, from: Minion): void {
@@ -162,7 +163,8 @@ export function discardRandom(state: GameState, p: PlayerId, n: number): void {
   for (let i = 0; i < n && pl.hand.length > 0; i++) {
     const idx = randInt(state, pl.hand.length);
     const [c] = pl.hand.splice(idx, 1);
-    log(state, 'discard', { player: p, cardId: c.cardId });
+    emit(state, { type: 'discard', player: p, cardId: c.cardId });
+    discarded(state, p, c);
   }
 }
 
@@ -176,6 +178,7 @@ export function equipWeapon(state: GameState, p: PlayerId, cardId: string): void
   destroyWeapon(state, p);
   state.players[p].weapon = { cardId, attack: def.attack ?? 0, durability: def.durability ?? 0 };
   log(state, 'weapon', { player: p, cardId });
+  react(state, { type: 'equip', player: p, cardId });
 }
 
 export function freeze(state: GameState, t: Target): void {
@@ -265,6 +268,10 @@ export function shuffleIntoDeck(state: GameState, p: PlayerId, cardId: string): 
 }
 
 // A random collectible card from the match's pool, so a Classic match never makes a card from a later set.
+export function poolIds(state: GameState, filter: (d: CardDef) => boolean): string[] {
+  return poolCards(state.pool).filter(filter).map((d) => d.id);
+}
+
 export function randomPoolCard(state: GameState, filter: (d: CardDef) => boolean): string | undefined {
   const ids = poolCards(state.pool).filter(filter);
   return ids.length ? pick(state, ids).id : undefined;

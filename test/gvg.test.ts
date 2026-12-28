@@ -38,7 +38,7 @@ describe('the Goblins vs Gnomes data', () => {
     expect(cardDef('GVG_109')).toMatchObject({ cost: 4, attack: 4, health: 1, spellDamage: 1 });
   });
   it('joins only its own pool', () => {
-    expect(cardPool('MAGE', 'NAXX').some((c) => c.set === 'GVG')).toBe(false);
+    expect(cardPool('MAGE', 'CLASSIC').some((c) => c.set === 'GVG')).toBe(false);
     expect(cardPool('MAGE', 'GVG').filter((c) => c.set === 'GVG')).toHaveLength(cardPool('NEUTRAL', 'GVG').filter((c) => c.set === 'GVG').length + 8);
   });
 });

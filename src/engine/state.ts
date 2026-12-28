@@ -1,3 +1,4 @@
+import { powerUsesAllowed } from './power';
 import { refreshAuras } from './aura';
 import { cardDef } from './data';
 import { applyPrintedKeywords, enrageActive } from './keywords';
@@ -60,6 +61,8 @@ export function refreshAll(state: GameState): void {
   refreshAuras(state);
   for (const p of state.players) {
     for (const m of p.board) refreshStats(state, m);
+    // Garrison Commander or Coldarra Drake arriving or leaving changes whether a used power is ready again.
+    if (p.powerUses) p.heroPowerUsed = p.powerUses >= powerUsesAllowed(p);
     p.spellDamageTotal = p.board.reduce((s, m) => s + m.spellDamage, 0);
   }
 }
@@ -103,7 +106,7 @@ function clonePlayer(pl: PlayerState): PlayerState {
     ...pl,
     hand: pl.hand.map((c) => ({ ...c })),
     deck: pl.deck.map((c) => ({ ...c })),
-    board: pl.board.map((m) => ({ ...m, wisdom: [...m.wisdom] })),
+    board: pl.board.map((m) => ({ ...m, wisdom: [...m.wisdom], ...(m.glory && { glory: [...m.glory] }) })),
     weapon: pl.weapon && { ...pl.weapon },
     secrets: [...pl.secrets],
     ...(pl.diedThisTurn && { diedThisTurn: [...pl.diedThisTurn] }),

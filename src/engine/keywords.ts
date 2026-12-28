@@ -11,7 +11,7 @@ export const ENRAGE: Record<string, EnrageSpec> = {
   GVG_051: { attack: 1 },
 };
 
-export const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298']);
+export const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298', 'AT_109']);
 
 export function hasMechanic(def: CardDef, m: string): boolean {
   return (def.mechanics ?? []).includes(m);

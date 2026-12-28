@@ -76,7 +76,7 @@ describe('random cards come from the match pool', () => {
     const s = startGame('pool');
     const sets = (st: GameState) => new Set(Array.from({ length: 300 }, () => cardDef(randomPoolCard(st, (d) => d.type === 'MINION')!).set));
     expect([...sets(s)]).toEqual(['VANILLA']);
-    s.pool = 'NAXX';
+    s.pool = 'GVG';
     expect(sets(s).has('NAXX')).toBe(true);
   });
 

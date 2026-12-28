@@ -6,9 +6,9 @@ import type { CardClass, PoolId } from '../engine/types';
 export const COIN = 'VAN_GAME_002';
 
 export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
-  MAGE: ['FP1_018', 'VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010'],
-  HUNTER: ['VAN_EX1_533', 'VAN_EX1_554', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611'],
-  PALADIN: ['FP1_020', 'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379'],
+  MAGE: ['FP1_018', 'VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010', 'AT_002'],
+  HUNTER: ['VAN_EX1_533', 'VAN_EX1_554', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'AT_060'],
+  PALADIN: ['FP1_020', 'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379', 'AT_073'],
 };
 
 export const HARD_REMOVAL = new Set([
@@ -52,6 +52,7 @@ export const CLASS_BURST: Record<string, [mana: number, damage: number][]> = {
 };
 
 export const POWER_DAMAGE: Record<string, number> = {
+  AT_050t: 2, AT_132_DRUID: 2, AT_132_HUNTER: 3, AT_132_MAGE: 2, AT_132_ROGUE: 2,
   BRM_027p: 8, VAN_HERO_03bp: 1, VAN_HERO_05bp: 2, VAN_HERO_06bp: 1, VAN_HERO_08bp: 1, SHADOWFORM_1: 2, SHADOWFORM_2: 3,
 };
 
@@ -72,11 +73,14 @@ export const ENGINES: Record<string, number> = {
   GVG_072: 1, GVG_075: 2, GVG_087: 2, GVG_089: 1, GVG_094: 1, GVG_103: 2, GVG_104: 2, GVG_106: 2, GVG_111: 3, GVG_116: 4,
   GVG_117: 3, GVG_118: 6, GVG_122: 2,
   BRM_002: 2, BRM_006: 2, BRM_016: 1, BRM_019: 3, BRM_020: 1, BRM_022: 2, BRM_028: 5, BRM_031: 5,
+  AT_012: 4, AT_018: 6, AT_029: 1, AT_045: 4, AT_049: 3, AT_063: 3, AT_063t: 3, AT_075: 2, AT_076: 4, AT_080: 2,
+  AT_082: 1, AT_085: 3, AT_089: 1, AT_090: 4, AT_099: 4, AT_113: 3, AT_119: 2, AT_127: 3,
 };
 
 // What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
 export const DEATHRATTLES: Record<string, number> = {
   BRM_027: -3,
+  AT_009: 3, AT_019: 3, AT_036: 6, AT_036t: 0, AT_038: -1, AT_050: 2, AT_123: 0, AT_128: 2,
   VAN_EX1_012: 1.5, VAN_EX1_016: 5, VAN_EX1_029: 1, VAN_EX1_096: 1.5, VAN_EX1_097: 1, VAN_EX1_110: 7, VAN_EX1_383: 5,
   VAN_EX1_534: 5, VAN_EX1_556: 2.5, VAN_EX1_577: -2, FP1_024: 0.5, FP1_026: -0.5, GVG_076: 0.5, GVG_078: 0.5,
   FP1_002: 4, FP1_007: 6, FP1_012: 3, FP1_011: 1.5, FP1_023: 2, FP1_022: 2, FP1_004: 1.5, FP1_014: 2, FP1_015: 2,

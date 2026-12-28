@@ -1,3 +1,4 @@
+import { TOTEM_CHOICES } from './power';
 import { attackTargets, canHeroAttack, canMinionAttack, resolveAttack } from './combat';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
@@ -65,7 +66,7 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
   const targets = attackTargets(state, player);
   for (const m of pl.board) {
     if (!canMinionAttack(state, m)) continue;
-    for (const t of targets) out.push({ type: 'ATTACK', player, attacker: m.iid, target: t });
+    for (const t of attackTargets(state, player, m)) out.push({ type: 'ATTACK', player, attacker: m.iid, target: t });
   }
   if (canHeroAttack(state, player)) {
     for (const t of targets) out.push({ type: 'ATTACK', player, attacker: HERO_ATTACKER, target: t });
@@ -73,7 +74,9 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
 
   if (canUsePower(state, player)) {
     const pts = powerTargets(state, player);
-    if (pts) {
+    if (pl.heroPowerId === 'AT_132_SHAMAN') {
+      TOTEM_CHOICES.forEach((_, choice) => out.push({ type: 'POWER', player, choice }));
+    } else if (pts) {
       for (const t of pts) out.push({ type: 'POWER', player, target: t });
     } else {
       out.push({ type: 'POWER', player });
@@ -97,7 +100,7 @@ export function apply(state: GameState, action: Action): ApplyResult {
       resolveAttack(next, action.player, action.attacker === HERO_ATTACKER ? 'hero' : action.attacker, action.target);
       break;
     case 'POWER':
-      usePower(next, action.player, action.target);
+      usePower(next, action.player, action.target, action.choice);
       break;
     case 'END_TURN':
       if (next.phase !== 'PLAY' || next.active !== action.player) throw new Error('not your turn');

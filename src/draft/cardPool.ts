@@ -16,10 +16,13 @@ export interface PoolInfo {
 // Each pool builds on the last. A pool that is not ready is shown but cannot be chosen.
 export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: POOL_SETS.CLASSIC, ready: true },
-  { id: 'NAXX', name: 'Classic + Naxxramas', about: 'Adds the 30 cards of July 2014.', sets: POOL_SETS.NAXX, ready: true },
-  { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds the 123 cards of December 2014, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, ready: true },
-  { id: 'BRM', name: 'Classic to Blackrock Mountain', about: 'Adds the 31 cards of April 2015, many of them Dragons.', sets: POOL_SETS.BRM, ready: true },
+  { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds Naxxramas and Goblins vs Gnomes, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, ready: true },
+  { id: 'TGT', name: 'Classic to The Grand Tournament', about: 'Everything to August 2015, with Dragons, Inspire and Joust.', sets: POOL_SETS.TGT, ready: true },
 ];
+
+// Saves from when Naxxramas and Blackrock Mountain had formats of their own move to the next one up.
+const RETIRED: Record<string, PoolId> = { NAXX: 'GVG', BRM: 'TGT' };
+export const upgradePool = (id: string): PoolId => RETIRED[id] ?? (id as PoolId);
 
 export const DEFAULT_POOL: PoolId = 'CLASSIC';
 

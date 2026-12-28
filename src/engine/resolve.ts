@@ -4,6 +4,7 @@ import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
 import { emit, log, processDeaths, arrived, react } from './events';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
+import { powerCost, powerUsesAllowed } from './power';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
 import type { CardDef, CardInstance, GameState, PlayerId, Target } from './types';
@@ -16,6 +17,7 @@ export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance)
   const pl = state.players[p];
   let cost = def.cost + hand.costMod + costAuraDelta(state, p, hand.cardId);
   if (def.type === 'MINION') {
+    if (pl.board.some((m) => m.cardId === 'AT_045' && !m.silenced)) cost = 1; // Aviana
     const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced).length;
     if (portals > 0 && def.cost > 0) cost = Math.max(1, cost);
   } else if (def.type === 'SPELL') {
@@ -82,6 +84,10 @@ export function playCard(
     if (isSecret(def)) pl.nextSecretCostZero = false;
     pl.cardsPlayedThisTurn += 1;
     pl.spellsCastThisTurn += 1;
+    for (let i = pl.lockAndLoad ?? 0; i > 0; i--) {
+      const id = P.randomPoolCard(state, (d) => d.cardClass === 'HUNTER');
+      if (id) P.addCardToHand(state, p, id);
+    }
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
     emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target });
     if (isSecret(def)) secretPlayed(state, p, hand.cardId);
@@ -118,7 +124,7 @@ export function playCard(
 export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
   const { heroPowerId, board } = state.players[p];
   // Steamwheedle Sniper lets Steady Shot pick a minion or the enemy hero.
-  const sniper = heroPowerId === 'VAN_HERO_05bp' && board.some((m) => m.cardId === 'GVG_087' && !m.silenced);
+  const sniper = (heroPowerId === 'VAN_HERO_05bp' || heroPowerId === 'AT_132_HUNTER') && board.some((m) => m.cardId === 'GVG_087' && !m.silenced);
   if (!HERO_POWER_TARGETS[heroPowerId] && !sniper) return null;
   const ts: Target[] = [];
   for (const pl of state.players) {
@@ -136,34 +142,49 @@ export function powerTargets(state: GameState, p: PlayerId): Target[] | null {
 export function canUsePower(state: GameState, p: PlayerId): boolean {
   if (state.phase !== 'PLAY' || state.active !== p) return false;
   const pl = state.players[p];
-  if (pl.heroPowerUsed || pl.mana < 2) return false;
+  if (pl.heroPowerUsed || pl.mana < powerCost(pl)) return false;
   const id = pl.heroPowerId;
   if (id === 'VAN_HERO_02bp') {
     if (pl.board.length >= 7) return false;
     const totems = ['VAN_CS2_050', 'VAN_CS2_051', 'VAN_CS2_052', 'VAN_NEW1_009'];
     if (totems.every((t) => pl.board.some((m) => m.cardId === t))) return false;
   }
-  if ((id === 'VAN_HERO_04bp' || id === 'VAN_EX1_tk33') && pl.board.length >= 7) return false;
+  if (['VAN_HERO_04bp', 'VAN_EX1_tk33', 'AT_132_PALADIN', 'AT_132_SHAMAN'].includes(id) && pl.board.length >= 7) return false;
   return true;
 }
 
-export function usePower(state: GameState, p: PlayerId, target?: Target): void {
+export function usePower(state: GameState, p: PlayerId, target?: Target, choice?: number): void {
   if (!canUsePower(state, p)) throw new Error('hero power unusable');
   const pl = state.players[p];
   const pts = powerTargets(state, p);
   if (pts) {
     if (!target || !pts.some((t) => sameTarget(t, target))) throw new Error('illegal power target');
   }
-  pl.mana -= 2;
-  pl.heroPowerUsed = true;
-  const ctx: Ctx = { state, player: p, target, sd: 0 };
+  pl.mana -= powerCost(pl);
+  delete pl.powerDiscount;
+  pl.powerUses = (pl.powerUses ?? 0) + 1;
+  pl.powerUsesGame = (pl.powerUsesGame ?? 0) + 1;
+  pl.heroPowerUsed = pl.powerUses >= powerUsesAllowed(pl);
+  const used = pl.heroPowerId;
+  const held = new Set(pl.hand.map((h) => h.iid));
+  // Fallen Hero adds to what a power deals.
+  const ctx: Ctx = { state, player: p, target, choice, sd: pl.board.filter((m) => m.cardId === 'AT_003' && !m.silenced).length };
   state.spellMult = velenMult(state, p);
   try {
-    getScript(pl.heroPowerId)?.heroPower?.(ctx);
+    getScript(used)?.heroPower?.(ctx);
   } finally {
     state.spellMult = 1;
   }
-  log(state, 'heroPower', { player: p, cardId: pl.heroPowerId });
+  // Wilfred Fizzlebang makes what the power draws free.
+  if (pl.board.some((m) => m.cardId === 'AT_027' && !m.silenced)) {
+    for (const h of pl.hand) if (!held.has(h.iid)) h.costMod = -cardDef(h.cardId).cost;
+  }
+  log(state, 'heroPower', { player: p, cardId: used });
+  refreshAll(state);
+  processDeaths(state);
+  // Inspire answers once the power and its deaths are done.
+  if (state.phase !== 'PLAY') return;
+  emit(state, { type: 'inspire', player: p });
   refreshAll(state);
   processDeaths(state);
 }

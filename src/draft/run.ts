@@ -3,7 +3,7 @@ import { pick, seedFromString } from '../engine/rng';
 import type { NewGameOptions } from '../engine/rules';
 import type { CardClass, PlayerId } from '../engine/types';
 import { DECK_SIZE, offerCards, offerClasses } from './arena';
-import { DEFAULT_POOL, poolInfo, type PoolId } from './cardPool';
+import { DEFAULT_POOL, poolInfo, upgradePool, type PoolId } from './cardPool';
 import { draftDeck } from './drafter';
 
 export const MAX_WINS = 12;
@@ -78,5 +78,5 @@ export function recordResult(run: RunState, winner: PlayerId | null): RunState {
 
 // Runs saved before pools existed are Classic runs.
 export function upgradeRun(run: RunState | null): RunState | null {
-  return run && { ...run, pool: run.pool ?? DEFAULT_POOL };
+  return run && { ...run, pool: upgradePool(run.pool ?? DEFAULT_POOL) };
 }

@@ -1,3 +1,4 @@
+import { cardDef } from './data';
 import { emit, noteUntriggered, registerAfterDeathHook, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
 import { allMinions, findMinion, health, heroImmune, other, refreshAll, sameTarget, velenMult } from './state';
@@ -8,7 +9,7 @@ export const SECRET_IDS = new Set([
   'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_287', 'VAN_EX1_289',
   'VAN_EX1_294', 'VAN_EX1_295', 'VAN_EX1_379', 'VAN_EX1_533', 'VAN_EX1_554',
   'VAN_EX1_594', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'VAN_tt_010',
-  'FP1_018', 'FP1_020',
+  'FP1_018', 'FP1_020', 'AT_002', 'AT_060', 'AT_073',
 ]);
 
 const doomed = (m: Minion) => m.pendingDestroy || health(m) <= 0;
@@ -99,6 +100,15 @@ export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacke
     }
   }
   return target;
+}
+
+// Bear Trap answers once the attack on the hero is over.
+export function afterHeroAttacked(state: GameState, p: PlayerId): void {
+  if (state.phase !== 'PLAY' || p === state.active || !hasRoom(state, p)) return;
+  noteUntriggered(state, p, ['AT_060']);
+  if (!state.players[p].secrets.includes('AT_060')) return;
+  revealSecret(state, p, 'AT_060');
+  P.summon(state, p, 'VAN_CS2_125');
 }
 
 export function counterSpell(state: GameState, caster: PlayerId): boolean {
@@ -201,6 +211,25 @@ registerSecretLookup((secretId, event) => {
       const m = P.randomFriendlyMinion(state, owner, (x) => !doomed(x));
       if (!m) return false;
       P.buff(m, 3, 2);
+      refreshAll(state);
+      return true;
+    };
+  }
+  if (secretId === 'AT_002' && event === 'minionDies') {
+    return (state, owner, ev) => {
+      if (owner === state.active || ev.player !== owner || !hasRoom(state, owner)) return false;
+      const cost = cardDef(ev.cardId as string).cost;
+      const id = P.randomPoolCard(state, (d) => d.type === 'MINION' && d.cost === cost);
+      if (!id) return false;
+      P.summon(state, owner, id);
+      return true;
+    };
+  }
+  if (secretId === 'AT_073' && event === 'turnStart') {
+    return (state, owner) => {
+      const mine = state.players[owner].board;
+      if (owner !== state.active || !mine.length) return false;
+      for (const m of mine) P.buff(m, 1, 1);
       refreshAll(state);
       return true;
     };
