@@ -252,4 +252,8 @@ rule. A change to what the bot does should keep them passing.
 
 The bot takes about 22 ms per decision on average in Node, 155 ms at the 99th percentile and 803 ms at worst.
 
+Tried for 0.9 with `--pool CONSTRUCTED`, 500 games each, and removed as no better: guessing the enemy's hand from its open
+list (48.8% ± 3.1, and half as slow again), fearing only the area damage and burst on that list (49.8% ± 2.8), and holding
+Totemic Might for two Totems (49.6% ± 1.8). Commit `2b56f00` has the code.
+
 Compare a change only against the bot on `main`, never against earlier versions.

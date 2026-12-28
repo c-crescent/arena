@@ -1,8 +1,8 @@
 import { apply, legalActions } from '../engine/game';
-import { cloneState, countRace, health } from '../engine/state';
+import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
-import { basic, danger, DOOMED, evaluate, stanceOf, tempo, threatsOf, WIN, type Stance } from './evaluate';
+import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
 import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, BURN, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
 import { findLethal, run } from './lethal';
@@ -46,12 +46,6 @@ function copiedStats(m: Minion): number {
   return m.attack + health(m) + (m.divineShield ? SHIELD_STATS : 0) + left + granted;
 }
 
-const TOTEMIC_MIGHT = 'VAN_EX1_244';
-
-// Totemic Might for a single Totem.
-const hasty = (s: GameState, p: PlayerId, a: Action): boolean => a.type === 'PLAY'
-  && s.players[p].hand.find((h) => h.iid === a.iid)?.cardId === TOTEMIC_MIGHT && countRace(s, p, 'TOTEM') < 2;
-
 // Faceless Manipulator played on nothing, or on a minion too small to be worth it.
 function wasted(s: GameState, p: PlayerId, a: Action): boolean {
   if (a.type !== 'PLAY' || s.players[p].hand.find((h) => h.iid === a.iid)?.cardId !== FACELESS) return false;
@@ -61,7 +55,7 @@ function wasted(s: GameState, p: PlayerId, a: Action): boolean {
 }
 
 function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan[] {
-  return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN' && !(stance.mightTwo && hasty(from.state, p, a)) && (anyCopy || !wasted(from.state, p, a))).flatMap((a) => placed(from.state, p, a)).map((action) => {
+  return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN' && (anyCopy || !wasted(from.state, p, a))).flatMap((a) => placed(from.state, p, a)).map((action) => {
     const state = apply(from.state, action).state;
     state.log = [];
     return { actions: [...from.actions, action], state, value: judge(state, p, stance) };
@@ -133,7 +127,7 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
         s.log = [];
       } catch { continue; }
     }
-    let turn = tempo(s, p) - 5 * burned + (s.phase === 'PLAY' ? danger(s, p, stance.threats) : 0);
+    let turn = tempo(s, p) - 5 * burned + (s.phase === 'PLAY' ? danger(s, p) : 0);
     let before = s.phase === 'PLAY' || s.winner === p ? 0 : -1000;
     if (s.phase === 'PLAY') {
       s = apply(s, { type: 'END_TURN', player: p }).state;
@@ -238,17 +232,13 @@ function candidates(found: Plan[]): Action[][] {
   return picked.map((plan) => plan.actions);
 }
 
-export function createPolicy(sw: Switches = {}): Policy {
+export function createPolicy(_sw: Switches = {}): Policy {
   return (state, rng) => {
     const p = state.active;
-    const worlds = Array.from({ length: WORLDS }, () => imagine(state, rng, sw['known-cards']));
+    const worlds = Array.from({ length: WORLDS }, () => imagine(state, rng));
     const lethal = findLethal(worlds, p);
     if (lethal.sure) return lethal.sure[0];
-    const stance: Stance = {
-      ...stanceOf(state, p),
-      ...(sw['known-threats'] && state.openLists && { threats: threatsOf(imagine(state, rng, true).players[1 - p]) }),
-      ...(sw['might-two'] && { mightTwo: true }),
-    };
+    const stance = stanceOf(state, p);
     const start: Plan = { actions: [], state: worlds[0], value: judge(worlds[0], p, stance) };
     let plans = [...candidates(searchTurn(start, p, stance)), ...lethal.gambles, []];
     if (state.players[1 - p].secrets.length) {

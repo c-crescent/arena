@@ -33,7 +33,7 @@ Since 0.8 there are three: Classic, Classic to Goblins vs Gnomes and Classic to 
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
-  opponent holds to the same limit.
+  opponent holds to the same limit. It uses your list to choose its opening hand, and plays the match itself as it does in Arena.
 - **Opponents:** all their decks are chosen by the owner. The first is StrifeCro's Totem Shaman of August 2015. Its plan is to
   play the strongest card every turn, fill the curve, and answer with area damage when needed.
 - **Records:** each deck counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the

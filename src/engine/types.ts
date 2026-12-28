@@ -36,8 +36,6 @@ export interface CardInstance {
   // Stats a minion card gained while in hand, added when it is played.
   handAttack?: number;
   handHealth?: number;
-  // Went back to the hand from the board, so both players know what it is.
-  shown?: true;
 }
 
 export interface Weapon {
