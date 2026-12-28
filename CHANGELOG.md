@@ -13,7 +13,7 @@ Notable changes to Classic HS, newest first. The format follows
 - A defeated hero's portrait is heard cracking before it explodes.
 
 ### Changed
-- Pointing at and choosing cards, minions landing, weapons striking and breaking, Divine Shield breaking, freezing, Overload,
+- Pointing at and choosing cards, minions landing, weapons striking and breaking, freezing, Overload,
   burned cards and more now use Hearthstone's own sounds.
 - Damage to your hero sounds like damage to a minion, however large it is.
 - Life Tap no longer adds the sound of a blow to its own.
