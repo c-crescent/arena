@@ -24,7 +24,6 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
   death: ['Minion Death 01', 'Minion Death 02', 'Minion Death 03', 'Minion Death 04'],
   taunt: ['Taunt shield up'],
   bubble: ['Spell DivineShield target 1'],
-  pop: ['BloodKnight DispelShield Cast 1'],
   equip: ['Hero weapon draw'],
   armor: ['Shared Armor Equip 1'],
   secret: ['FX Secret Birth'],
