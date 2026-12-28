@@ -10,9 +10,13 @@ Notable changes to Classic HS, newest first. The format follows
 - A main menu, with Arena and Settings on it, and Constructed, Deck Building and Collection marked as coming soon.
   A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
   resumes by itself.
+- The Grand Tournament: its 132 cards as they launched in August 2015, with Inspire, Joust, the upgraded Hero Powers,
+  their pictures, minion sounds and a few of their spell sounds. Their draft ratings are placeholders for now.
 
 ### Changed
 - The game is now called Classic HS.
+- Arena has three formats: Classic, Classic to Goblins vs Gnomes (with Naxxramas), and Classic to The Grand
+  Tournament (with everything between). A run saved in one of the old formats carries on in the next one up.
 
 ### Fixed
 - Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.

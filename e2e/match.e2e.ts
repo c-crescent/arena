@@ -1495,7 +1495,7 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
 test('a Classic to Goblins vs Gnomes run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');
-  await page.locator('[data-act="pool"][data-arg="NAXX"]').click();
+  await page.locator('[data-act="pool"][data-arg="GVG"]').click();
   await page.evaluate(() => {
     const click = (act: string) => document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
     click('class');
