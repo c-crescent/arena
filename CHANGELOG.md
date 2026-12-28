@@ -6,6 +6,10 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was
+  swapped without a sign.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

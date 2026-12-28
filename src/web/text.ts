@@ -94,7 +94,9 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
       lines.push({ who, text: `${cardName(cardId!)} comes ${where}`, cardId });
     } else if (e.type === 'return') lines.push({ who, text: `${start(whose(e.iid))} returns to hand` });
     else if (e.type === 'steal') lines.push({ who: e.to as PlayerId, text: `${e.to === human ? 'You take' : 'Opponent takes'} ${whose(e.iid)}` });
-    else if (e.type === 'transform') {
+    else if (e.type === 'handTransform') {
+      if (you) lines.push({ who, text: `${cardName(cardId!)} becomes ${cardName(e.into as string)} in your hand`, cardId: e.into as string });
+    } else if (e.type === 'transform') {
       lines.push({ who: owners.get(e.iid as number) ?? null, text: `${start(whose(e.iid))} becomes ${cardName(e.into as string)}`, cardId: e.into as string });
       names.set(e.iid as number, e.into as string);
     } else if (e.type === 'discard') lines.push({ who, text: `${verb('discard')} ${cardName(cardId!)}`, cardId });

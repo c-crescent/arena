@@ -105,7 +105,11 @@ reg('GVG_089', { triggers: { turnEnd: onOwnTurn((c) => { if (c.state.players[c.p
 reg('GVG_090', { battlecry: (c) => split(c, 6, () => P.allCharacters(c.state).filter((t) => t.kind === 'hero' || t.iid !== c.source!.iid)) });
 reg('GVG_091', {});
 reg('GVG_092', { battlecry: (c) => {
-  for (const card of drawn(c)) if (cardDef(card.cardId).type === 'MINION') Object.assign(card, { cardId: 'GVG_092t', costMod: 0 });
+  for (const card of drawn(c)) {
+    if (cardDef(card.cardId).type !== 'MINION') continue;
+    log(c.state, 'handTransform', { player: c.player, iid: card.iid, cardId: card.cardId, into: 'GVG_092t' });
+    Object.assign(card, { cardId: 'GVG_092t', costMod: 0 });
+  }
 } });
 reg('GVG_093', {});
 reg('GVG_094', { triggers: { turnEnd: (c, ev) => {
