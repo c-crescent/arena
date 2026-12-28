@@ -23,6 +23,10 @@ for (const [look, ids] of Object.entries(OWN)) for (const id of ids.split(' ')) 
 const NAXX: Partial<Record<Look, string>> = { nature: 'FP1_019', shadow: 'FP1_025 FP1_021 FP1_024' };
 for (const [look, ids] of Object.entries(NAXX)) for (const id of ids.split(' ')) LOOKS.set(id, look as Look);
 
+// Blackrock Mountain. Its spells follow their official school.
+const BRM: Partial<Record<Look, string>> = { fire: '002 003 011 027p 034', fel: '005', arrow: '013', knife: '016' };
+for (const [look, ids] of Object.entries(BRM)) for (const id of ids.split(' ')) LOOKS.set(`BRM_${id}`, look as Look);
+
 const GVG: Partial<Record<Look, string>> = {
   fire: '001 004 007 056t 075 076 090 099 110t', shadow: '009 015 072', fel: '019 020 045', holy: '008 101', lightning: '038', arrow: '073',
 };
