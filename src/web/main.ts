@@ -1,6 +1,6 @@
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
-import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeRun, type RunState } from '../draft/run';
+import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeMatch, upgradeRun, type RunState } from '../draft/run';
 import type { PoolId } from '../draft/cardPool';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
@@ -51,7 +51,7 @@ function load(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { run: RunState | null; game: GameState | null; log: LogLine[] } | null;
     // A match under way comes straight back. Anything else waits behind the main menu.
-    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: saved.game, home: !saved.game, log: saved.log });
+    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: upgradeMatch(saved.game), home: !saved.game, log: saved.log });
     render(v);
   } catch {
     Object.assign(v, { run: null, game: null, home: true, log: [] });

@@ -1,23 +1,7 @@
 # Roadmap
 
-Where Classic HS goes after **0.7**. Versions show order, not dates, and may change with
+Where Classic HS goes after **0.8**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 0.8: The Grand Tournament and three Arena formats
-
-*Done when all three formats can be drafted and played, and every card with an effect has its own test.*
-
-- The Grand Tournament (August 2015): its cards, with Inspire and Joust, their sounds and draft ratings, and an
-  opponent that can draft and play them.
-- Three Arena formats:
-  - Classic
-  - Classic to Goblins vs Gnomes, which includes Naxxramas
-  - Classic to The Grand Tournament, which includes everything in between
-- They replace the Classic + Naxxramas and Classic to Blackrock Mountain formats. Blackrock Mountain's cards stay, in
-  the last format.
-- A main menu for the modes to come, under the name Classic HS.
-- Give every card the expansions added its own test, as every Classic card with card text already has.
-- Bring trigger ordering closer to 2014, including battlecries and spell triggers.
 
 ## 0.9: a light constructed mode
 

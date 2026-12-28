@@ -41,7 +41,7 @@ Record user-visible changes in `CHANGELOG.md`.
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic + Naxxramas, Classic to Goblins vs Gnomes, Classic to Blackrock Mountain) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
 | `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card. |
@@ -124,14 +124,13 @@ Decisions:
 - **Freeze thaw:** at end of owner's turn if the character did not attack.
 - **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
 
-## 0.8, The Grand Tournament
-
-The cards, the three formats and the screen support are in. Still to do:
+## The Grand Tournament
 
 - **Opponent.** It uses the Hero Power again after an Inspire minion or with extra uses (a Hero Power that draws was dropped
   once mana was spent), values an upgraded Hero Power by its owner's Health (`POWER_VALUE`), and knows the roles of the new
   cards. An Inspire minion played this turn counts only for its stats and what it has already done, by the owner's
-  choice: stats on the board come first. The ratings already draft for Joust and Dragons.
+  choice: stats on the board come first. The ratings already draft for Joust and Dragons. Against the opponent before this it wins
+  about 55% with a Warlock on Inspire-heavy decks, and 50.0% ± 1.7 on drafted decks, where those cards are rare.
 
 Spell sounds: the wiki's card pages list none, so `effectFiles.ts` was picked from a listing of every audio file there
 (`list=allimages`). About ten of the new cards have a recording of their own; the rest borrow a related card's.
@@ -161,7 +160,7 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
   page does not give by id); spell and interface sounds are `web/effectFiles.ts`, where several Blackrock Mountain
   spells borrow another card's, and Nefarian's line for each class is `VERSUS` in `web/voice.ts`. The wiki lists a
   card's sounds in its page's Sounds section, not in the page source; the spell pages checked had none.
-- The Goblins vs Gnomes and Blackrock Mountain entries in `data/ratings.json` are the owner's ratings. The sheet's notes on deck synergies
+- The Goblins vs Gnomes, Blackrock Mountain and The Grand Tournament entries in `data/ratings.json` are the owner's ratings. The sheet's notes on deck synergies
   ("Better with Mechs" and so on) are the `with` field: `SYNERGIES` in `draft/judge.ts` says what each counts and
   when it adds +1 or +2, up to 5. A second weapon rates one less unless the entry has its own `repeat`.
 - A weapon leaves play only through `destroyWeapon` in `events.ts`, so Death's Bite's Deathrattle always runs.
@@ -179,8 +178,7 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
   that window unless the caller passes `raw`, as fatigue and Life Tap's own damage do.
 - Summoning Portal floor clamps final minion cost to ≥1 when base cost > 0 (approximation).
 - Mulligan is sequential-apply but both players act independently; no timer, so Nozdormu does nothing (the owner decided not to build one).
-- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, Blackrock Mountain cards in `test/brm.test.ts`, and the rest
-  by random-game stress.
+- Every Classic card with card text has a targeted test; Naxxramas cards are covered in `test/naxx.test.ts` and Goblins vs Gnomes cards in `test/gvg.test.ts`, Blackrock Mountain cards in `test/brm.test.ts` and The Grand Tournament cards in `test/tgt.test.ts`. Random games stress them together.
 
 ## Project taste (requirements, not suggestions)
 
