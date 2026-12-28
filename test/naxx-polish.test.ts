@@ -1,3 +1,4 @@
+import { newBuilding } from '../src/web/building';
 import { describe, expect, it } from 'vitest';
 import { apply } from '../src/engine/game';
 import { cloneState } from '../src/engine/state';
@@ -93,7 +94,7 @@ describe('Naxxramas in the log', () => {
 });
 
 describe('the pool screen', () => {
-  const view = (settings: string | null): View => ({ run: null, choosingPool: true, home: false, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: parseSettings(settings) });
+  const view = (settings: string | null): View => ({ run: null, place: 'arena', duel: null, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, foeOpen: false, building: newBuilding(), reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: parseSettings(settings) });
   it('remembers the last pool, and ignores one it does not know', () => {
     expect(parseSettings(JSON.stringify({ pool: 'GVG' })).pool).toBe('GVG');
     expect(parseSettings(JSON.stringify({ pool: 'NAXX' })).pool).toBe('GVG');

@@ -153,7 +153,7 @@ export function returnToHand(state: GameState, m: Minion, costMod = 0): void {
   if (pl.hand.length >= 10) { destroy(m); return; }
   const i = pl.board.indexOf(m);
   if (i >= 0) pl.board.splice(i, 1);
-  pl.hand.push({ iid: state.nextIid++, cardId: m.cardId, costMod });
+  pl.hand.push({ iid: state.nextIid++, cardId: m.cardId, costMod, shown: true });
   refreshAll(state);
   log(state, 'return', { iid: m.iid, player: m.owner });
 }

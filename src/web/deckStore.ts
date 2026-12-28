@@ -72,3 +72,6 @@ export function loadDecks(store?: Store): Deck[] {
 export const saveDeck = (deck: Deck, store?: Store): boolean => change((decks) => [deck, ...decks.filter((d) => d.id !== deck.id)], store);
 
 export const deleteDeck = (id: string, store?: Store): boolean => change((decks) => decks.filter((d) => d.id !== id), store);
+
+// Changes a deck where it stands, for a match's result. A deck deleted since stays deleted.
+export const updateDeck = (id: string, edit: (deck: Deck) => Deck, store?: Store): boolean => change((decks) => decks.map((d) => (d.id === id ? edit(d) : d)), store);

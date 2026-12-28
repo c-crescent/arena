@@ -5,7 +5,7 @@ import type { PoolId } from '../draft/cardPool';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
 import type { Action, CardClass, CardInstance, GameEvent, GameState } from '../engine/types';
-import { preloadArt, watchArt } from './art';
+import { cardUrl, preloadArt, watchArt } from './art';
 import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
@@ -21,7 +21,12 @@ import { setUpInstall, updateIfSafe } from './install';
 import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
-import { cardBack, cardFace, COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, portrait, render, resultKind, type View } from './render';
+import { cardsOf, chosenDeck, newBuilding, newShelf, OPPONENT, shelfOf, WHY, type Duel } from './building';
+import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
+import { addCard as withCard, isPlayable, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
+import { pageAt } from '../decks/browse';
+import { cardBack, cardFace, portrait } from './pieces';
+import { COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
 import { paceOf, parseSettings, type Settings, type Speed, type Tip } from './settings';
 import { className, narrate, type LogLine } from './text';
 
@@ -37,24 +42,25 @@ function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
 }
 
-const v: View = { run: null, choosingPool: false, home: true, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings() };
+const v: View = { run: null, place: 'menu', game: null, duel: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, foeOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings(), building: newBuilding() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const keyEl = (key: string) => app.querySelector<HTMLElement>(`[data-key="${key}"]`);
 
 function save(game = v.game, log = v.log): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ run: v.run, game, log: log.slice(-60) })); } catch { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ run: v.run, game, duel: v.duel, log: log.slice(-60) })); } catch { /* storage unavailable: play on without saving */ }
 }
 
 function load(): void {
+  v.building.decks = loadDecks();
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { run: RunState | null; game: GameState | null; log: LogLine[] } | null;
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { run: RunState | null; game: GameState | null; duel?: Duel | null; log: LogLine[] } | null;
     // A match under way comes straight back. Anything else waits behind the main menu.
-    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: upgradeMatch(saved.game), home: !saved.game, log: saved.log });
+    if (saved) Object.assign(v, { run: upgradeRun(saved.run), game: upgradeMatch(saved.game), duel: saved.duel ?? null, place: !saved.game ? 'menu' : saved.duel ? 'constructed' : 'arena', log: saved.log });
     render(v);
   } catch {
-    Object.assign(v, { run: null, game: null, home: true, log: [] });
+    Object.assign(v, { run: null, game: null, duel: null, place: 'menu', log: [] });
   }
 }
 
@@ -133,6 +139,7 @@ function draw(): void {
   const before = tempo.calm ? null : places();
   const scroll = app.querySelector('.deck ul')?.scrollTop ?? 0;
   const menuScroll = app.querySelector('.menu-panel')?.scrollTop ?? 0;
+  v.building.size = pageSize();
   app.innerHTML = render(v);
   hold?.();
   v.game?.players[ME].hand.forEach((card) => { preloadArt(card.cardId); preloadSounds(card.cardId, cardDef(card.cardId).name); });
@@ -148,6 +155,7 @@ function draw(): void {
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
+  loadNextPage();
   updateIfSafe();
 }
 
@@ -1169,8 +1177,16 @@ function matchClick(name: string, arg: string): void {
   } else if (name === 'end') { sound('end'); act({ type: 'END_TURN', player: ME }); }
 }
 
+// The match gives its result to where it came from: the run, or the deck it was played with.
 function finish(winner: 0 | 1 | null): void {
-  Object.assign(v, { run: recordResult(v.run!, winner), game: null, sel: null, peek: null, log: [], reveal: null, busy: false });
+  const { duel } = v;
+  if (duel) {
+    const edit = (d: Deck) => withResult(d, duel.lists[ME], ME, winner);
+    v.building.unsaved = !updateDeck(duel.deckId, edit);
+    if (v.building.unsaved) v.building.decks = v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d));
+    refreshDecks();
+  }
+  Object.assign(v, { run: duel ? v.run : recordResult(v.run!, winner), game: null, duel: null, foeOpen: false, sel: null, peek: null, log: [], reveal: null, busy: false });
   clearTable();
 }
 
@@ -1185,7 +1201,7 @@ function markSeen(tip: Tip): void {
 
 // The gear closes whatever is open.
 function openMenu(kind: string): void {
-  v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' || kind === 'redraft' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
+  v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' || kind === 'redraft' || kind === 'delete' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
   draw();
   if (v.menu) move(one('.menu-panel'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 140);
   else resume?.();
@@ -1193,7 +1209,7 @@ function openMenu(kind: string): void {
 
 // Buttons that change the page around the game, never the run itself.
 function clickPage(name: string, arg: string): boolean {
-  if (name === 'log') toggleLog();
+  if (name === 'log' || name === 'foe') toggleLog(name);
   else if (name === 'menu') openMenu(arg);
   else {
     if (name === 'tips-again') v.settings.seen = [];
@@ -1205,15 +1221,223 @@ function clickPage(name: string, arg: string): boolean {
   return true;
 }
 
-function toggleLog(): void {
-  v.logOpen = !v.logOpen;
+function toggleLog(kind: 'log' | 'foe'): void {
+  Object.assign(v, { logOpen: kind === 'log' && !v.logOpen, foeOpen: kind === 'foe' && !v.foeOpen });
   draw();
   if (!tempo.calm) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
+function beginMatch(game: GameState, duel: Duel | null): void {
+  Object.assign(v, { game: { ...game, log: [] }, duel, log: [], logOpen: false, foeOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
+}
+
+// ---- the Collection, Deck Building and Constructed
+
+// As many cards as fit: one row on a phone, two elsewhere.
+function pageSize(): number {
+  const editing = v.place === 'editor';
+  if (innerHeight <= 500) return editing ? (innerWidth < 760 ? 3 : 4) : 5;
+  if (innerWidth <= 860) return 8;
+  return editing ? 8 : 10;
+}
+
+// While the browser refuses to save, what is on screen is the only copy.
+function refreshDecks(): void {
+  if (!v.building.unsaved) v.building.decks = loadDecks();
+}
+
+function keepDeck(deck: Deck): void {
+  const b = v.building;
+  b.deck = deck;
+  b.decks = [deck, ...b.decks.filter((d) => d.id !== deck.id)];
+  // After a failure every deck is saved again, so nothing changed meanwhile is lost.
+  b.unsaved = !(b.unsaved ? [...b.decks].reverse() : [deck]).map((d) => saveDeck(d)).every(Boolean);
+}
+
+let noticeTimer = 0;
+function notify(text: string): void {
+  v.building.notice = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => { v.building.notice = ''; const el = one('.notice'); if (el) el.innerHTML = ''; }, 2200);
+}
+
+function go(place: Place): void {
+  Object.assign(v, { place });
+  Object.assign(v.building, { deck: place === 'editor' ? v.building.deck : null, zoom: null, listOpen: false, curveOpen: false, notice: '' });
+  refreshDecks();
+}
+
+function editDeck(deck: Deck): void {
+  v.building.deck = deck;
+  v.building.picks = newShelf();
+  go('editor');
+}
+
+function startDuel(deck: Deck): void {
+  const lists: Duel['lists'] = [[...deck.cards], [...OPPONENT.cards]];
+  v.settings.deck = deck.id;
+  saveSettings();
+  v.place = 'constructed';
+  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, classes: [deck.heroClass, OPPONENT.heroClass], decks: [[...deck.cards], [...OPPONENT.cards]] }), { deckId: deck.id, lists });
+  save();
+  draw();
+  openMatch();
+}
+
+function turnPage(by: number): void {
+  const shelf = shelfOf(v);
+  const { from, page, pages } = pageAt(cardsOf(v).length, shelf.at, v.building.size);
+  if (page + by >= 0 && page + by < pages) shelf.at = from + by * v.building.size;
+}
+
+// Shows the card on its way to its line, which is already there.
+function flyToDeck(id: string, from: Shown | null): void {
+  tempo.pace = paceOf(v.settings.mySpeed);
+  const row = () => deckRow(id);
+  const list = one('.deck ul')!;
+  const [line, frame] = [row()!.getBoundingClientRect(), list.getBoundingClientRect()];
+  if (line.top < frame.top || line.bottom > frame.bottom) list.scrollTop += line.top - frame.top - frame.height / 2;
+  if (tempo.calm || !from) { fadeIn(row); return; }
+  void takeCard(from.html, id, from.at, () => deckSpot(id)).then(() => { if (row()) lightRow(row, id, deckSpot(id)); });
+}
+
+const BUILDING = new Set(['go', 'tab', 'cost', 'filters', 'clear', 'page', 'zoom', 'unzoom', 'step', 'hear', 'deck-class', 'edit', 'copy', 'delete', 'add', 'remove', 'curve', 'done', 'use', 'list', 'duel', 'again']);
+// False for a button that belongs to the rest of the game.
+function clickBuilding(name: string, arg: string): boolean {
+  if (!BUILDING.has(name)) return false;
+  const b = v.building;
+  if (name === 'hear') { voice(arg, 'play'); return true; }
+  if (name !== 'add') sound(['use', 'deck-class', 'zoom', 'step'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button');
+  if (name === 'duel' || name === 'again') {
+    const id = v.duel?.deckId;
+    if (name === 'again') finish(v.game!.winner);
+    const deck = name === 'again' ? b.decks.find((d) => d.id === id) : chosenDeck(v);
+    if (deck && isPlayable(deck)) { startDuel(deck); return true; }
+    save();
+  } else if (name === 'go') {
+    stopDraft();
+    go(arg as Place);
+  } else if (name === 'done') go('decks');
+  else if (name === 'use') { v.settings.deck = arg; saveSettings(); }
+  else if (name === 'list') b.listOpen = !b.listOpen;
+  else if (name === 'deck-class') editDeck(newDeck(crypto.randomUUID(), arg as CardClass, b.decks));
+  else if (name === 'edit') editDeck(b.decks.find((d) => d.id === arg)!);
+  else if (name === 'copy') {
+    const { name: title, heroClass, cards } = b.decks.find((d) => d.id === arg)!;
+    keepDeck({ id: crypto.randomUUID(), name: trimName(`${title.slice(0, 19)} copy`), heroClass, cards });
+    b.deck = null;
+  } else if (name === 'delete') {
+    if (arg !== 'yes') { b.doomed = arg; openMenu('delete'); return true; }
+    v.menu = '';
+    b.decks = b.decks.filter((d) => d.id !== b.doomed);
+    b.unsaved = !deleteDeck(b.doomed!);
+  } else if (name === 'add') {
+    const reason = refusal(b.deck!, arg);
+    sound(reason ? 'unselect' : 'select');
+    if (reason) { notify(WHY[reason]); draw(); return true; }
+    const face = one(`.shelved[data-arg="${arg}"] .face`);
+    const from = face && shownAt(face);
+    b.notice = '';
+    keepDeck(withCard(b.deck!, arg));
+    draw();
+    flyToDeck(arg, from);
+    return true;
+  } else if (name === 'remove') { b.notice = ''; keepDeck(removeCard(b.deck!, arg)); }
+  else if (name === 'curve') b.curveOpen = !b.curveOpen;
+  else if (name === 'zoom') b.zoom = arg;
+  else if (name === 'unzoom') b.zoom = null;
+  else if (name === 'step') {
+    const ids = cardsOf(v);
+    const at = ids.indexOf(b.zoom!) + Number(arg);
+    if (ids[at]) { b.zoom = ids[at]; shelfOf(v).at = at; }
+  } else browseBy(name, arg);
+  draw();
+  return true;
+}
+
+function browseBy(name: string, arg: string): void {
+  const shelf = shelfOf(v);
+  if (name === 'page') { turnPage(Number(arg)); return; }
+  if (name === 'filters') { shelf.open = !shelf.open; return; }
+  shelf.at = 0;
+  if (name === 'clear') Object.assign(shelf, { ...newShelf(), open: shelf.open });
+  else if (name === 'tab') shelf.cls = arg as CardClass | '';
+  else shelf.costs = shelf.costs.includes(Number(arg)) ? shelf.costs.filter((n) => n !== Number(arg)) : [...shelf.costs, Number(arg)];
+}
+
+// Typing changes only the cards, so the box keeps its place and an open phone keyboard stays.
+app.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.dataset.filter !== 'search') return;
+  Object.assign(shelfOf(v), { search: el.value, at: 0 });
+  const page = document.createElement('template');
+  page.innerHTML = render(v);
+  for (const part of ['.shelf', '.pager']) one(part)!.replaceWith(page.content.querySelector(part)!);
+  loadNextPage();
+});
+
+function filterBy(el: HTMLSelectElement | HTMLInputElement): void {
+  const kind = el.dataset.filter!;
+  if (kind === 'search') return;
+  if (kind === 'name') {
+    // No redraw: it would swallow the click that took the focus away.
+    const deck = renameDeck(v.building.deck!, el.value);
+    el.value = deck.name;
+    if (deck.name === v.building.deck!.name) return;
+    if (deck.cards.length || v.building.decks.some((d) => d.id === deck.id)) keepDeck(deck);
+    else v.building.deck = deck; // saved with its first card
+    return;
+  }
+  Object.assign(shelfOf(v), { [kind]: el.value, at: 0 });
+  sound('select');
+  draw();
+}
+
+// The next page's pictures are fetched ahead, and no others.
+const fetched = new Set<string>();
+function loadNextPage(): void {
+  if (v.game || (v.place !== 'collection' && v.place !== 'editor')) return;
+  const ids = cardsOf(v);
+  const { from } = pageAt(ids.length, shelfOf(v).at, v.building.size);
+  for (const id of ids.slice(from + v.building.size, from + 2 * v.building.size)) {
+    if (fetched.has(id)) continue;
+    fetched.add(id);
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.src = cardUrl(id);
+  }
+}
+
+// Another tab changed the decks. The one being edited stays as it is here.
+addEventListener('storage', (e) => {
+  if (e.key !== DECKS_KEY) return;
+  refreshDecks();
+  if (!v.game && !v.menu && (v.place === 'decks' || v.place === 'constructed')) draw();
+});
+
+addEventListener('resize', () => {
+  if (!v.game && (v.place === 'collection' || v.place === 'editor') && pageSize() !== v.building.size) draw();
+});
+
+// A sideways swipe turns the page.
+let swipe: { x: number; y: number } | null = null;
+app.addEventListener('pointerdown', (e) => { swipe = e.pointerType === 'touch' && (e.target as Element).closest('.shelf') ? { x: e.clientX, y: e.clientY } : null; });
+addEventListener('pointerup', (e) => {
+  if (!swipe) return;
+  const [x, y] = [e.clientX - swipe.x, e.clientY - swipe.y];
+  swipe = null;
+  if (Math.abs(x) < 50 || Math.abs(x) < 2 * Math.abs(y)) return;
+  held = true; // the click some browsers send after it is not a tap
+  setTimeout(() => { held = false; }, 50);
+  sound('button');
+  turnPage(x < 0 ? 1 : -1);
+  draw();
+});
+
 function click(name: string, arg: string): void {
   v.peek = null;
   if (clickPage(name, arg)) { sound('button'); return; }
+  if (clickBuilding(name, arg)) return;
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
@@ -1221,15 +1445,15 @@ function click(name: string, arg: string): void {
   else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);
   if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon', 'redraft'].includes(name)) stopDraft();
-  if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true, home: false });
-  else if (name === 'resume') v.home = false;
-  else if (name === 'home') Object.assign(v, { choosingPool: false, home: true });
+  if (name === 'new-run') Object.assign(v, { run: null, place: 'arena' });
+  else if (name === 'resume') v.place = 'arena';
+  else if (name === 'home') v.place = 'menu';
   else if (name === 'pool') {
-    Object.assign(v, { run: newRun(crypto.randomUUID(), arg as PoolId), choosingPool: false });
+    v.run = newRun(crypto.randomUUID(), arg as PoolId);
     v.settings.pool = arg as PoolId;
     saveSettings();
   }
-  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.home = true; }
+  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.place = 'menu'; }
   else if (name === 'redraft') {
     // Picks alone go without a question, for a quick new start. A record is asked about first.
     if (v.run!.phase === 'PLAY' && arg !== 'yes') { openMenu('redraft'); return; }
@@ -1237,7 +1461,7 @@ function click(name: string, arg: string): void {
   }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
-  else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], logOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
+  else if (name === 'fight') beginMatch(newGame(nextMatch(v.run!)), null);
   else if (name === 'toggle') v.mulligan = v.mulligan.includes(Number(arg)) ? v.mulligan.filter((i) => i !== Number(arg)) : [...v.mulligan, Number(arg)];
   else if (name === 'mulligan') {
     const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: chooseMulligan(v.game!, FOE) }).state;
@@ -1251,7 +1475,7 @@ function click(name: string, arg: string): void {
   save();
   draw();
   animate?.();
-  if (v.run?.phase === 'DONE' && !v.home) { tempo.pace = paceOf(v.settings.mySpeed); void celebrate(one('.progress')!, v.run.wins); }
+  if (v.run?.phase === 'DONE' && v.place === 'arena' && !v.game) { tempo.pace = paceOf(v.settings.mySpeed); void celebrate(one('.progress')!, v.run.wins); }
   if (name === 'fight') openMatch();
   if (name === 'toggle' && !tempo.calm) keyEl(`o:${v.game!.players[ME].hand[Number(arg)].iid}`)?.animate([{ scale: 2, opacity: 0 }, { scale: 0.9, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 200, pseudoElement: '::after' });
 }
@@ -1489,6 +1713,7 @@ app.addEventListener('contextmenu', (e) => { if (cardAt(e)) e.preventDefault(); 
 
 app.addEventListener('change', (e) => {
   const { dataset, value } = e.target as HTMLSelectElement;
+  if (dataset.filter) { filterBy(e.target as HTMLSelectElement); return; }
   if (dataset.setting === 'volume') setVolume(v.settings.volume = Number(value));
   else if (dataset.setting === 'speed' || dataset.setting === 'mySpeed') v.settings[dataset.setting] = value as Speed;
   else return;
@@ -1503,6 +1728,6 @@ watchArt(preview);
 watchArt(fx);
 load();
 // Reloading for an update is safe outside a match, with nothing animating and no menu open.
-setUpInstall(() => (!v.game || v.game.phase === 'ENDED') && !v.busy && !v.menu);
+setUpInstall(() => (!v.game || v.game.phase === 'ENDED') && !v.busy && !v.menu && v.place !== 'editor' && !v.building.unsaved);
 draw();
 if (v.game?.phase === 'PLAY' && v.game.active === FOE) void playOut();

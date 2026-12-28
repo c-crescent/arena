@@ -24,6 +24,16 @@ export const AREA_DAMAGE = new Set([
   'BRM_005', 'BRM_015', 'AT_051', 'AT_078',
 ]);
 
+// The damage area cards do to each minion, those that destroy counting as more than any minion has.
+export const SWEEPS: Record<string, number> = {
+  VAN_CS2_032: 4, VAN_CS2_028: 2, VAN_CS2_025: 1, VAN_CS2_093: 2, VAN_CS1_112: 2, VAN_CS2_062: 3, VAN_EX1_259: 2, VAN_CS2_012: 1,
+  VAN_NEW1_007: 2, VAN_EX1_129: 1, VAN_EX1_400: 1, VAN_CS2_233: 2, VAN_EX1_407: 20, VAN_EX1_312: 20, VAN_EX1_303: 4, GVG_008: 3,
+  BRM_005: 2, BRM_015: 1, AT_051: 4, AT_078: 20,
+};
+
+// Spells whose worth is the minions they summon, so an opening hand counts them as minions of their cost.
+export const SPELL_BODIES = new Set(['VAN_EX1_160', 'VAN_EX1_248', 'VAN_NEW1_031', 'GVG_061']);
+
 // Buffs for one turn that only pay off with a board ready to attack.
 export const TEAM_BUFFS = new Set(['VAN_CS2_011', 'VAN_CS2_046']);
 

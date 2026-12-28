@@ -17,6 +17,10 @@ const TIP_TEXT: Record<Tip, { title: string; lines: string[] }> = {
     'Opponents draft better decks as you win. Your 12th win or 3rd loss ends the run.',
     'The run saves in this browser, so you can stop at any time.',
   ] },
+  constructed: { title: 'Constructed', lines: [
+    'Play a deck of your own against a deck built to win.',
+    'Both players can read each other\'s deck list, before and during the match. Hands and the order of the cards stay hidden.',
+  ] },
   match: { title: 'Your first turn', lines: [
     'Drag a card onto the board to play it, or onto a target if it needs one.',
     'Drag a minion onto an enemy to attack. Minions usually wait a turn first. A green glow means ready.',
@@ -54,6 +58,7 @@ const ASKS = {
   concede: ['Concede this match?', 'It counts as a loss.', 'Concede'],
   abandon: ['Abandon this run?', 'Your deck and record will be lost.', 'Abandon run'],
   redraft: ['Start a new draft?', 'Your deck and record will be lost.', 'New draft'],
+  delete: ['Delete this deck?', 'It cannot be brought back.', 'Delete deck'],
 } as const;
 export function askHtml(kind: keyof typeof ASKS): string {
   const [question, detail, yes] = ASKS[kind];

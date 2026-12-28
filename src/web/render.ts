@@ -1,35 +1,41 @@
 import { MAX_LOSSES, MAX_WINS, type RunState } from '../draft/run';
 import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { canUsePower, cardDef, effectiveCost, heroAttackValue, legalActions } from '../engine/game';
-import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
-import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, fit, heroArt, PATCHES, SKULL, wind } from './art';
+import type { Action, GameState, Minion, PlayerId } from '../engine/types';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, boardArt, cardUrl, SKULL, wind } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
 import { powerCost, TOTEM_CHOICES } from '../engine/power';
+import { button, cardBack, cardFace, cardKind, deckTiles, manaCurve, portrait, tally } from './pieces';
+import { buildingOverlay, buildingScreen, foePanel, duelResult, type Building, type Duel } from './building';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
+
+// Where the player is when no match is on. Whatever run waits stays behind the Arena button.
+export type Place = 'menu' | 'arena' | 'collection' | 'decks' | 'hero' | 'editor' | 'constructed';
 
 export interface View {
   run: RunState | null;
-  choosingPool: boolean;
-  home: boolean; // the main menu is up, whatever run waits behind it
+  place: Place;
   game: GameState | null;
+  duel: Duel | null; // set while the match is a constructed one; any other belongs to the run
   sel: Selection | null;
   peek: number | null;
   dragging: boolean;
   mulligan: number[];
   log: LogLine[];
   logOpen: boolean;
+  foeOpen: boolean; // the opponent's deck list, where the log goes
   reveal: { cardId: string | null; label: string } | null;
   hint: string;
   busy: boolean;
   next: GameState | null; // the match once everything that is still playing out is over
   waiting: number[]; // cards already played whose turn to move has not come
-  menu: '' | 'settings' | 'help' | 'concede' | 'abandon' | 'redraft';
+  menu: '' | 'settings' | 'help' | 'concede' | 'abandon' | 'redraft' | 'delete';
   settings: Settings;
+  building: Building;
 }
 
 export const ME: PlayerId = 0;
@@ -40,40 +46,6 @@ export const resultKind = (winner: PlayerId | null) => (winner === null ? 'tie' 
 // While the player's own action plays out the board stays lit, and more can be played.
 const waiting = (v: View) => v.busy && v.game?.active === FOE;
 
-const button = (act: string, label: string, cls = '', arg = '') =>
-  `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
-
-// Drawn in the picture's own measure (235 by 306), so that it stays in place at every size.
-export function patch(id: string): string {
-  const parts = PATCHES[id];
-  if (!parts) return '';
-  const def = cardDef(id);
-  const number = (x: number, y: number, rim: string, fill: string, value: number) =>
-    `<ellipse cx="${x}" cy="${y - 1}" rx="16" ry="18" fill="${rim}" opacity=".6"/><ellipse cx="${x}" cy="${y - 1}" rx="14" ry="17" fill="${fill}"/><text class="num" x="${x}" y="${y + 11}">${value}</text>`;
-  const lines = parts.text ?? [];
-  const text = lines.length ? `<rect x="47" y="208" width="145" height="50" rx="12" fill="#a8917c"/>${lines.map((line, i) =>
-    `<text class="words" x="118" y="${236 + (i - (lines.length - 1) / 2) * 13}">${line}</text>`).join('')}` : '';
-  return `<svg class="patch" viewBox="0 0 235 306" aria-hidden="true">${text}${parts.cost ? number(48, 55, '#376de7', '#2f62c4', def.cost) : ''}${parts.attack ? number(52, 270, '#debc4b', '#b8901f', def.attack!) : ''}${parts.health ? number(190, 270, '#c0362c', '#9c241c', def.health!) : ''}</svg>`;
-}
-
-// `grown` is what a card gained while in hand.
-export function cardFace(id: string, cost?: number, grown?: { handAttack?: number; handHealth?: number }): string {
-  const def = hasDef(id) ? cardDef(id) : null;
-  const url = cardUrl(id);
-  const printed = def?.cost ?? 2;
-  const shown = cost ?? printed;
-  const last = def?.type === 'WEAPON' ? def.durability : def?.health;
-  const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
-  const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
-  return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
-    <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${artImg(url).replace('<img', `<img${fit(id)}`)}${patch(id)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
-}
-
-export function cardBack(style = ''): string {
-  return `<span class="back art ${artClass(BACK_URL)}" ${style && `style="${style}"`}>${artImg(BACK_URL)}</span>`;
-}
-
 // A deck gets thinner as it empties, one layer for every five cards. A hidden hand is a small fan.
 function pile(kind: 'deck' | 'fan', p: PlayerId, count: number): string {
   const layers = kind === 'deck' ? Math.ceil(count / 5) : Math.min(3, count);
@@ -81,35 +53,12 @@ function pile(kind: 'deck' | 'fan', p: PlayerId, count: number): string {
     <span class="layers">${Array.from({ length: layers }, (_, i) => cardBack(`--i:${i}`)).join('')}</span><b>${count}</b></div>`;
 }
 
-function manaCurve(deck: string[]): string {
-  const curve = Array<number>(8).fill(0);
-  for (const id of deck) curve[Math.min(7, cardDef(id).cost)]++;
-  const max = Math.max(1, ...curve);
-  return `<div class="curve" role="img" aria-label="Mana curve: ${curve.map((n, i) => `${n} at ${i}${i === 7 ? '+' : ''}`).join(', ')}">
-    ${curve.map((n, i) => `<div><em>${n || ''}</em><i style="height:calc(var(--bar) * ${(n / max).toFixed(3)})"></i><span>${i}${i === 7 ? '+' : ''}</span></div>`).join('')}</div>`;
-}
-
 // The hero and the mana curve keep their place from the first pick to the end of the run.
 const summary = ({ deck, heroClass }: RunState) => `<div class="summary"><i aria-hidden="true">${portrait(heroClass!)}</i>${manaCurve(deck)}</div>`;
 
-function deckTile(id: string, n: number): string {
-  const { cost, rarity = 'FREE' } = cardDef(id);
-  const art = boardArt(id);
-  const mark = n > 1 ? `<em><span class="sr-only">times </span>${n}</em>` : rarity === 'LEGENDARY' ? '<em aria-hidden="true">★</em>' : '';
-  return `<li data-card="${id}" class="rarity-${rarity.toLowerCase()}"><b>${cost}</b><strong>${cardName(id)}</strong><span class="strip art ${art.cls}" aria-hidden="true">${art.img}</span>${mark}</li>`;
-}
-
 function deckList({ deck }: RunState): string {
-  const counts = new Map<string, number>();
-  for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const rows = [...counts].sort(([a], [b]) => cardDef(a).cost - cardDef(b).cost || cardName(a).localeCompare(cardName(b)));
   return `<aside class="deck"><h2>Your deck <span class="count">${deck.length}/30</span></h2>
-    <ul tabindex="0" aria-label="Cards in your deck">${rows.map(([id, n]) => deckTile(id, n)).join('')}</ul></aside>`;
-}
-
-export function portrait(cls: CardClass, heroPowerId?: string): string {
-  const art = heroArt(cls, heroPowerId);
-  return `<span class="portrait art cls-${cls} ${art.cls}"><span class="plain">${HERO_NAMES[cls][0]}</span>${art.img}</span>`;
+    <ul tabindex="0" aria-label="Cards in your deck">${deckTiles(deck)}</ul></aside>`;
 }
 
 // What the Arena button leads back to.
@@ -119,13 +68,12 @@ function waitingRun({ phase, deck, wins, losses, ties }: RunState): string {
   return `${phase === 'DONE' ? 'Run over' : 'Continue run'}: ${tally(wins, losses, ties)}`;
 }
 
-const SOON = ['Constructed', 'Deck Building', 'Collection'];
 
 function menuScreen(run: RunState | null): string {
   const fan = ['VAN_EX1_561', 'VAN_EX1_298', 'VAN_EX1_572'].map((id) => `<div>${cardFace(id)}</div>`).join('');
   return `<main class="screen start"><div class="fan" aria-hidden="true">${fan}</div><nav class="modes" aria-label="Main menu"><h1>Classic HS</h1>
     ${button(run ? 'resume' : 'new-run', `Arena${run ? `<small>${waitingRun(run)}</small>` : ''}`, 'primary')}
-    ${SOON.map((name) => `<button class="btn" disabled>${name}<small>Coming soon</small></button>`).join('')}
+    ${button('go', 'Constructed', '', 'constructed')}${button('go', 'Deck Building', '', 'decks')}${button('go', 'Collection', '', 'collection')}
     ${button('menu', 'How to play', '', 'help')}${button('menu', 'Settings', '', 'settings')}</nav></main>`;
 }
 
@@ -143,12 +91,6 @@ function classScreen(run: RunState, tip: string): string {
     </div></main>`;
 }
 
-function cardKind(id: string): string {
-  const def = cardDef(id);
-  const kind = [(def.rarity ?? 'FREE') === 'FREE' ? 'COMMON' : def.rarity!, def.type].join(' ').toLowerCase();
-  return kind[0].toUpperCase() + kind.slice(1);
-}
-
 // Starts with the words shown beside the card, so voice control matches what people see.
 function pickLabel(id: string): string {
   const { cost, attack = 0, health = 0, durability = 0, type } = cardDef(id);
@@ -162,24 +104,23 @@ function draftScreen(run: RunState, tip: string): string {
     </div>${summary(run)}</section>${deckList(run)}</main>`;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-const tally = (wins: number, losses: number, ties: number) => `${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}${ties ? `, ${ties} tied` : ''}`;
-
 function recordHtml(wins: number, losses: number, ties: number, latest = ''): string {
   const pips = (n: number, max: number, cls: string) => Array.from({ length: max }, (_, i) => `<i class="${cls} ${i < n ? 'on' : ''} ${latest === (cls === 'win' ? 'won' : 'lost') && i === n - 1 ? 'fresh' : ''}"></i>`).join('');
   return `<p class="score">${tally(wins, losses, ties)}</p>
     <div class="marks" aria-hidden="true"><div class="pips">${pips(wins, MAX_WINS, 'win')}</div><div class="pips">${pips(losses, MAX_LOSSES, 'loss')}</div></div>`;
 }
 
+const arenaResult = ({ wins, losses, ties }: RunState, winner: PlayerId | null, cls: string) =>
+  `${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null), cls)}
+    ${button('finish', 'Continue', 'primary')}`;
+
 function resultModal(v: View): string {
   const { winner } = v.game!;
-  const { wins, losses, ties, heroClass } = v.run!;
+  const heroClass = v.game!.players[ME].heroClass;
   const cls = resultKind(winner);
+  const body = v.duel ? duelResult(v, winner) : arenaResult(v.run!, winner, cls);
   const title = { tie: 'Tie', won: 'Victory', lost: 'Defeat' }[cls];
-  return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${cls === 'won' ? '<div class="rays"></div>' : ''}${portrait(heroClass!)}<h1>${title}</h1>
-    ${winner === null ? '<p>This match does not count.</p>' : ''}${recordHtml(wins + Number(winner === ME), losses + Number(winner === FOE), ties + Number(winner === null), cls)}
-    ${button('finish', 'Continue', 'primary')}</div>`;
+  return `<div class="modal result ${cls}" role="dialog" aria-modal="true" aria-label="${title}">${cls === 'won' ? '<div class="rays"></div>' : ''}${portrait(heroClass)}<h1>${title}</h1>${body}</div>`;
 }
 
 // Two branches of gold leaves around the number of wins, with a star between their tips for a full run.
@@ -354,7 +295,7 @@ function openingHand(v: View): string {
     <div class="offer cards mulligan">${g.players[ME].hand.map((h, i) => (h.cardId === COIN
       ? v.busy ? `<div class="pick" data-key="o:${h.iid}">${cardFace(h.cardId)}</div>` : ''
       : `<button class="pick ${v.mulligan.includes(i) ? 'rejected' : ''}" data-key="o:${h.iid}" data-act="toggle" data-arg="${i}" aria-pressed="${v.mulligan.includes(i)}" aria-label="Replace ${cardLabel(h.cardId)}">${cardFace(h.cardId)}</button>`)).join('')}</div>
-    <button class="btn primary ${v.busy ? 'done' : ''}" data-act="mulligan" data-arg="">${v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all'}</button></div>`;
+    <button class="btn primary ${v.busy ? 'done' : ''}" data-act="mulligan" data-arg="">${v.mulligan.length ? `Replace ${v.mulligan.length}` : 'Keep all'}</button>${v.duel ? foeButton(v) : ''}</div>`;
 }
 
 export function hiddenFace(): string {
@@ -370,6 +311,8 @@ function logPanel(v: View): string {
     <ol class="log">${v.log.slice(-60).reverse().map((l) => `<li class="${l.who === ME ? 'mine' : 'foe'} ${/ turn$/.test(l.text) ? 'turn' : ''}" ${l.cardId ? `data-card="${l.cardId}"` : ''}>${l.text}</li>`).join('')}</ol></aside>`;
 }
 
+const foeButton = (v: View) => `<button class="btn foe-toggle" data-act="foe" data-arg="" aria-expanded="${v.foeOpen}">Enemy deck</button>`;
+
 function matchScreen(v: View): string {
   const g = v.game!;
   const ahead = v.next ?? g;
@@ -382,9 +325,9 @@ function matchScreen(v: View): string {
   const idle = myTurn && !v.busy && legal.length === 1;
   const canEnd = myTurn && !waiting(v) && ahead.active === ME && ahead.phase === 'PLAY';
   const opening = g.phase === 'MULLIGAN';
-  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : ''}<section class="table" ${over || opening || step?.need === 'choice' ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen || v.foeOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : v.foeOpen && v.duel ? foePanel(v.duel) : ''}<section class="table" ${over || opening || step?.need === 'choice' ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
     ${heroRow(v, FOE, legal, step)}
-    <div class="middle-row"><button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button>
+    <div class="middle-row"><div class="toggles">${v.duel ? foeButton(v) : ''}<button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button></div>
     <div class="field">${boardRow(v, FOE, legal, step)}<div class="middle"><div class="prompt">${promptBar(v, step)}</div></div>${boardRow(v, ME, legal, step)}</div>
     <button class="end-turn" data-act="end" data-arg="" ${canEnd ? '' : 'disabled'}><span class="lid ${idle ? 'idle' : canEnd ? '' : 'off'}">${myTurn ? 'End turn' : 'Enemy turn'}</span></button></div>
     ${heroRow(v, ME, legal, step)}${opening ? '<div class="hand"></div>' : handRow(v, legal, step)}${reader(v, step)}
@@ -398,7 +341,8 @@ const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 
 function screen(v: View): string {
   if (v.game) return matchScreen(v);
-  if (v.home) return menuScreen(v.run);
+  if (v.place === 'menu') return menuScreen(v.run);
+  if (v.place !== 'arena') return buildingScreen(v, tip(v));
   if (!v.run) return poolScreen(tip(v), v.settings.pool);
   if (v.run.phase === 'CLASS') return classScreen(v.run, tip(v));
   if (v.run.phase === 'DRAFT') return draftScreen(v.run, tip(v));
@@ -407,7 +351,7 @@ function screen(v: View): string {
 
 export function currentTip(v: View): Tip | null {
   const here = v.game ? (v.game.phase === 'PLAY' && v.game.active === ME && !v.busy && !v.sel ? 'match' : null)
-    : v.home ? null : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
+    : v.place === 'constructed' ? 'constructed' : v.place !== 'arena' ? null : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
   return here && !v.settings.seen.includes(here) ? here : null;
 }
 
@@ -417,7 +361,8 @@ function tip(v: View): string {
 }
 
 export function render(v: View): string {
-  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' || v.menu === 'redraft' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED', !v.game && !v.home && v.run !== null && v.run.phase !== 'CLASS') : ''}
-    ${!v.game && !v.home ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}
-    ${v.home && !v.game && !v.menu ? '' : `<button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`}`;
+  const overlay = v.game ? '' : buildingOverlay(v);
+  return `<div class="page" ${v.menu || overlay ? 'inert' : ''}>${screen(v)}</div>${overlay}${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' || v.menu === 'redraft' || v.menu === 'delete' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED', !v.game && v.place === 'arena' && v.run !== null && v.run.phase !== 'CLASS') : ''}
+    ${!v.game && v.place !== 'menu' ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}
+    ${v.place === 'menu' && !v.game && !v.menu ? '' : `<button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`}`;
 }

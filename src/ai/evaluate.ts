@@ -5,7 +5,7 @@ import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES,
+  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, SWEEPS, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
 
 export const WIN = 1e6;
@@ -41,6 +41,19 @@ export function reach(attacker: PlayerState, defender: PlayerState): number {
 
 const lifeValue = (life: number) => 0.3 * life - 0.06 * Math.max(0, 15 - life) ** 2;
 
+type Table = [mana: number, damage: number][];
+export interface Threats { sweeps: Table; burst: Table; }
+
+// Read from an imagined world, whose hand and deck together are the cards the enemy has left.
+export function threatsOf(foe: PlayerState): Threats {
+  const cards = [...new Set([...foe.hand, ...foe.deck].map((c) => c.cardId))].map(cardDef);
+  const charge = (id: string) => ((cardDef(id).mechanics ?? []).includes('CHARGE') ? cardDef(id).attack ?? 0 : 0);
+  return {
+    sweeps: cards.filter((c) => SWEEPS[c.id]).map((c) => [c.cost, SWEEPS[c.id]]),
+    burst: cards.filter((c) => BURN[c.id] || charge(c.id)).map((c) => [c.cost, Math.max(BURN[c.id] ?? 0, charge(c.id))]),
+  };
+}
+
 // The plan for the turn, set once from the real position before searching: who pushes damage, whether to play for
 // the board or for cards, and how much a drawn card is worth right now.
 export interface Stance {
@@ -54,6 +67,9 @@ export interface Stance {
   hand: number;
   // The turn being planned.
   turn: number;
+  // What the enemy's open list has left, instead of what its class usually has.
+  threats?: Threats;
+  mightTwo?: boolean;
 }
 
 export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, hand: 0, turn: -1 };
@@ -138,14 +154,14 @@ export function secretWorth(state: GameState, p: PlayerId, id: string): number {
 
 // What the enemy could kill with on its next turn. With that turn already played out, the bot moves first and can still
 // answer, so the threat counts for much less.
-export function danger(state: GameState, p: PlayerId): number {
+export function danger(state: GameState, p: PlayerId, threats?: Threats): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const life = me.hp + me.armor;
   if (me.secrets.includes('VAN_EX1_295')) return 0;
   const board = reach(foe, me);
   const mana = Math.min(10, foe.maxMana + 1);
-  const hand = foe.hand.length ? best(CLASS_BURST[foe.heroClass], mana) : 0;
+  const hand = foe.hand.length ? best(threats?.burst ?? CLASS_BURST[foe.heroClass], mana) : 0;
   const power = mana >= 2 ? POWER_DAMAGE[foe.heroPowerId] ?? 0 : 0;
   if (state.active !== p) return -8 * Math.max(0, Math.min(1, (board + power) / life * 1.6 - 0.6));
   if (board + power >= life) return -DOOMED;
@@ -153,10 +169,10 @@ export function danger(state: GameState, p: PlayerId): number {
 }
 
 // Extra minions on an already winning board only feed the enemy's area damage.
-export function exposure(state: GameState, p: PlayerId): number {
+export function exposure(state: GameState, p: PlayerId, threats?: Threats): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
-  const sweep = best(CLASS_SWEEPS[foe.heroClass], Math.min(10, foe.maxMana + 1));
+  const sweep = best(threats?.sweeps ?? CLASS_SWEEPS[foe.heroClass], Math.min(10, foe.maxMana + 1));
   if (!sweep || foe.hand.length < 2 || me.board.length < 5 || boardValue(me) < 1.5 * boardValue(foe) + 6) return 0;
   return [...me.board].sort((a, b) => minionValue(b) - minionValue(a)).slice(4)
     .filter((m) => health(m) <= sweep && !m.divineShield)
@@ -187,7 +203,7 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   v -= 2 * foe.secrets.length;
   if (me.hand.length >= 10) v -= 2;
   if (me.deck.length < 4) v -= (4 - me.deck.length) * (1 + 0.5 * me.fatigue);
-  v += danger(state, p) - exposure(state, p);
+  v += danger(state, p, stance.threats) - exposure(state, p, stance.threats);
   const burn = me.hand.reduce((sum, h) => sum + (cardDef(h.cardId).type === 'SPELL' && cardDef(h.cardId).cost <= me.maxMana + 1 ? BURN[h.cardId] ?? 0 : 0), 0);
   if (!foe.board.some((m) => m.taunt) && reach(me, foe) + burn >= foe.hp + foe.armor) v += 8;
   return v;

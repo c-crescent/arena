@@ -1,0 +1,10 @@
+import { list, type Opponent } from '../decks/opponents';
+
+// Decks to test the constructed opponent against. They never appear in the game.
+export const SPARRING: readonly Opponent[] = [
+  { id: 'zoo', heroClass: 'WARLOCK', cards: list(['VAN_CS2_188', 2], ['VAN_EX1_319', 2], ['VAN_CS2_065', 2], ['VAN_EX1_316', 2], ['VAN_EX1_302', 1], ['VAN_EX1_162', 2], ['FP1_002', 2], ['VAN_NEW1_019', 2], ['FP1_007', 2], ['BRM_006', 2], ['GVG_045', 2], ['VAN_EX1_093', 2], ['GVG_096', 2], ['FP1_022', 1], ['VAN_EX1_310', 2], ['GVG_110', 1], ['FP1_030', 1]) },
+  { id: 'mech', heroClass: 'MAGE', cards: list(['GVG_082', 2], ['GVG_013', 2], ['GVG_085', 2], ['GVG_006', 2], ['GVG_002', 2], ['VAN_CS2_024', 2], ['GVG_003', 2], ['GVG_044', 2], ['VAN_EX1_556', 2], ['GVG_102', 2], ['GVG_004', 2], ['GVG_096', 2], ['VAN_CS2_029', 2], ['VAN_EX1_284', 1], ['FP1_030', 1], ['VAN_EX1_559', 1], ['GVG_110', 1]) },
+  { id: 'hunter', heroClass: 'HUNTER', cards: list(['FP1_011', 2], ['VAN_CS2_084', 1], ['FP1_002', 2], ['FP1_004', 2], ['VAN_NEW1_019', 2], ['VAN_EX1_611', 2], ['VAN_EX1_610', 1], ['BRM_013', 2], ['VAN_EX1_539', 2], ['VAN_NEW1_031', 2], ['VAN_EX1_536', 2], ['VAN_EX1_538', 1], ['VAN_DS1_070', 2], ['GVG_096', 2], ['FP1_030', 1], ['VAN_EX1_534', 2], ['GVG_110', 1], ['BRM_028', 1]) },
+  { id: 'warrior', heroClass: 'WARRIOR', cards: list(['VAN_CS2_108', 2], ['VAN_EX1_410', 2], ['VAN_EX1_400', 1], ['VAN_CS2_106', 2], ['VAN_EX1_402', 2], ['VAN_EX1_603', 2], ['VAN_EX1_391', 1], ['AT_064', 2], ['VAN_EX1_007', 2], ['VAN_EX1_606', 2], ['FP1_021', 2], ['VAN_EX1_407', 2], ['GVG_053', 2], ['FP1_030', 1], ['VAN_EX1_016', 1], ['AT_132', 1], ['GVG_110', 1], ['VAN_EX1_298', 1], ['VAN_EX1_414', 1]) },
+  { id: 'paladin', heroClass: 'PALADIN', cards: list(['FP1_001', 2], ['VAN_EX1_619', 1], ['FP1_002', 2], ['VAN_NEW1_019', 2], ['GVG_058', 2], ['VAN_EX1_382', 2], ['GVG_061', 2], ['GVG_059', 1], ['VAN_CS2_097', 2], ['VAN_CS2_093', 2], ['GVG_096', 2], ['AT_076', 2], ['FP1_012', 2], ['GVG_060', 2], ['FP1_030', 1], ['GVG_110', 1], ['VAN_EX1_383', 1], ['VAN_EX1_354', 1]) },
+];

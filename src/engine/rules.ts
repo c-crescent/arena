@@ -11,6 +11,7 @@ export interface NewGameOptions {
   decks: [string[], string[]];
   firstPlayer?: PlayerId;
   pool?: PoolId;
+  openLists?: true;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -28,6 +29,7 @@ export function createGame(opts: NewGameOptions): GameState {
     log: [],
     spellMult: 1,
     ...(opts.pool && { pool: opts.pool }),
+    ...(opts.openLists && { openLists: opts.openLists }),
   };
   for (const p of [0, 1] as PlayerId[]) {
     state.players[p].deck = shuffle(
