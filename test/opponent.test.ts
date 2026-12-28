@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseMulligan } from '../src/ai/mulligan';
 import { defaultPolicy } from '../src/ai/planner';
 import { isPlayable } from '../src/decks/deck';
-import { OPPONENTS } from '../src/decks/opponents';
+import { OPPONENTS, UPCOMING } from '../src/decks/opponents';
 import { apply, newGame } from '../src/engine/game';
 import { cardDef } from '../src/engine/data';
 import type { GameState } from '../src/engine/types';
@@ -22,8 +22,8 @@ function open(foe = deckOf('hunter'), seed = 'open'): GameState {
 }
 
 describe('opponent decks', () => {
-  it('are legal, and so are the ones used only for testing', () => {
-    for (const { heroClass, cards } of [...OPPONENTS, ...SPARRING]) expect(isPlayable({ heroClass, cards: [...cards] })).toBe(true);
+  it('are legal, and so are the ones still to come and the ones used only for testing', () => {
+    for (const { heroClass, cards } of [...OPPONENTS, ...UPCOMING, ...SPARRING]) expect(isPlayable({ heroClass, cards: [...cards] })).toBe(true);
   });
 });
 
