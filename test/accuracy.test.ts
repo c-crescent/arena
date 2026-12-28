@@ -94,6 +94,18 @@ describe('trigger order', () => {
   });
 });
 
+describe('spell triggers', () => {
+  it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
+    const s = fresh();
+    putMinion(s, 0, 'VAN_NEW1_026');
+    setMana(s, 0, 10);
+    const iid = giveCard(s, 0, 'VAN_EX1_160');
+    const buff = legalActions(s, 0).filter((a) => a.type === 'PLAY' && a.iid === iid)
+      .map((a) => apply(s, a).state).find((t) => t.players[0].board.length === 2 && t.players[0].board[0].attack > s.players[0].board[0].attack)!;
+    expect(buff.players[0].board.map((m) => [m.cardId, m.attack, m.maxHealth])).toContainEqual(['VAN_NEW1_026t', 2, 2]);
+  });
+});
+
 describe('cards that had no test of their own', () => {
   it('Excess Mana draws a card', () => {
     expect(play(fresh(), 'CS2_013t').players[0].hand).toHaveLength(1);
