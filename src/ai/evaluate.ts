@@ -7,6 +7,7 @@ import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } f
 import {
   AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES,
 } from './knowledge';
+import { effigyWorth, waitingEgg } from './plans';
 
 export const WIN = 1e6;
 // How badly `danger` rates a position the enemy can certainly kill from.
@@ -54,6 +55,10 @@ export interface Stance {
   hand: number;
   // The turn being planned.
   turn: number;
+  // A constructed deck, played the way the owner wants it (plans.ts).
+  plans?: boolean;
+  // What the aggressor pays for a point of the enemy's life, if not the usual 0.3.
+  push?: number;
 }
 
 export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, hand: 0, turn: -1 };
@@ -169,7 +174,7 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   const me = state.players[p];
   const foe = state.players[1 - p];
   let v = basic(state, p);
-  if (stance.aggressor) v += -0.3 * (foe.hp + foe.armor);
+  if (stance.aggressor) v -= (stance.push ?? 0.3) * (foe.hp + foe.armor);
   else v -= 0.15 * boardValue(foe);
   for (const card of me.hand) v += handValue(state, p, card) - CARD;
   // An Inspire minion played this turn counts for its stats and what it has already done, not for what it may do later.
@@ -182,7 +187,8 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   // Tempo: mana on the board asks questions the other side must answer. When behind and under attack, taking
   // the board back comes first.
   v += (stance.contest ? 0.35 : 0.12) * (boardMana(me) - boardMana(foe));
-  for (const id of me.secrets) v += secretWorth(state, p, id) - CARD;
+  for (const id of me.secrets) v += (stance.plans && id === 'AT_002' ? effigyWorth(state, p) : secretWorth(state, p, id)) - CARD;
+  if (stance.plans) for (const m of me.board) v -= waitingEgg(m);
   // A secret still face down keeps limiting what the bot can safely do, so springing it is worth something.
   v -= 2 * foe.secrets.length;
   if (me.hand.length >= 10) v -= 2;

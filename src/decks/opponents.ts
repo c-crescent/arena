@@ -47,10 +47,6 @@ export const OPPONENTS: readonly Opponent[] = [
     ['BRM_029', 1], // Rend Blackhand
     ['VAN_EX1_572', 1], // Ysera
   ) },
-];
-
-// Also chosen by the owner, but not offered in the game until the opponent knows how to play them.
-export const UPCOMING: readonly Opponent[] = [
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
   { id: 'secrets-paladin', heroClass: 'PALADIN', cards: list(
     ['FP1_020', 2], // Avenge
@@ -132,26 +128,26 @@ export const UPCOMING: readonly Opponent[] = [
     ['VAN_CS2_032', 2], // Flamestrike
     ['AT_009', 1], // Rhonin
   ) },
-  // Firebat's Spider Rogue of August 2015, hearthstonetopdecks.com/decks/firebats-grand-tournament-spider-rogue
-  { id: 'spider-rogue', heroClass: 'ROGUE', cards: list(
+  // Forsen's Pirate Rogue of August 2015, hearthstonetopdecks.com/decks/forsens-grand-tournament-pirate-rogue
+  { id: 'pirate-rogue', heroClass: 'ROGUE', cards: list(
+    ['VAN_CS2_072', 2], // Backstab
+    ['AT_029', 2], // Buccaneer
     ['VAN_CS2_074', 2], // Deadly Poison
-    ['VAN_CS2_233', 2], // Blade Flurry
+    ['VAN_CS2_146', 2], // Southsea Deckhand
+    ['VAN_CS2_233', 1], // Blade Flurry
     ['VAN_EX1_124', 2], // Eviscerate
-    ['VAN_EX1_581', 1], // Sap
-    ['VAN_EX1_012', 1], // Bloodmage Thalnos
-    ['VAN_EX1_129', 2], // Fan of Knives
-    ['AT_035', 2], // Beneath the Grounds
-    ['VAN_EX1_133', 1], // Perdition's Blade
+    ['GVG_025', 2], // One-eyed Cheat
+    ['VAN_NEW1_018', 2], // Bloodsail Raider
+    ['GVG_075', 2], // Ship's Cannon
+    ['AT_033', 1], // Burgle
+    ['AT_032', 2], // Shady Dealer
     ['VAN_EX1_134', 2], // SI:7 Agent
-    ['VAN_EX1_050', 2], // Coldlight Oracle
-    ['VAN_CS2_117', 2], // Earthen Ring Farseer
-    ['VAN_EX1_005', 1], // Big Game Hunter
-    ['FP1_026', 2], // Anub'ar Ambusher
-    ['AT_111', 2], // Refreshment Vendor
-    ['VAN_EX1_284', 2], // Azure Drake
-    ['FP1_012', 2], // Sludge Belcher
-    ['GVG_110', 1], // Dr. Boom
-    ['AT_036', 1], // Anub'arak
+    ['VAN_NEW1_027', 2], // Southsea Captain
+    ['VAN_NEW1_022', 2], // Dread Corsair
+    ['VAN_CS2_080', 1], // Assassin's Blade
+    ['VAN_NEW1_024', 1], // Captain Greenskin
+    ['VAN_CS2_077', 1], // Sprint
+    ['AT_070', 1], // Skycap'n Kragg
   ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
   { id: 'dragon-warrior', heroClass: 'WARRIOR', cards: list(

@@ -33,13 +33,25 @@ Since 0.8 there are three: Classic, Classic to Goblins vs Gnomes and Classic to 
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
-  opponent holds to the same limit. It uses your list to choose its opening hand, and plays the match itself as it does in Arena.
+  opponent holds to the same limit. It uses your list to choose its opening hand.
 - **Opponents:** all their decks are chosen by the owner. You choose which to play, and the last choice is
-  remembered. The aim is one for every class. So far:
+  remembered. There is one for every class:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
   - Reynad's Dragon Priest of August 2015. Its plan is to hold the board early with minions that grow while it holds a
     Dragon, and win late with Ysera.
+  - Rdu's Secrets Paladin of August 2015. Secrets go down early only with mana nothing else needs; Mysterious Challenger is
+    for turn 6.
+  - Amnesiac's Midrange Druid of August 2015. Force of Nature and Savage Roar are for the kill.
+  - Orange's Midrange Hunter of August 2015. It fights for the board, goes for the face from turn 6, and saves Kill Command
+    for the kill.
+  - Amaz's Tempo Mage of August 2015. It fills the curve first. Effigy waits for a minion of 4 mana or more, and nothing is
+    saved for Antonidas.
+  - Forsen's Pirate Rogue of August 2015. It fills the curve.
+  - Orange's Dragon Warrior of August 2015. It removes threats and wins late. Alexstrasza is for the enemy hero, or its own
+    when low, and Grommash for the kill.
+  - The owner's Zoo Warlock. Its many buffs go on Nerubian Egg, and Doomguard waits until at most two other cards are in hand.
+  - In every deck Big Game Hunter waits for a target. Any card saved may be used when the board is being lost.
 - **Records:** each deck counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.
 

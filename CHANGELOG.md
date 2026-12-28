@@ -7,8 +7,13 @@ Notable changes to Classic HS, newest first. The format follows
 ## [Unreleased]
 
 ### Added
-- A second opponent in Constructed: Tyrande, who plays Reynad's Dragon Priest of August 2015. Choose whom to play on the
-  Constructed screen, which remembers your last choice.
+- Eight more opponents in Constructed, so there is one of every class: Reynad's Dragon Priest, Rdu's Secrets Paladin,
+  Amnesiac's Midrange Druid, Orange's Midrange Hunter and Dragon Warrior, Amaz's Tempo Mage and Forsen's Pirate Rogue, all
+  of August 2015, and a Zoo Warlock. Choose whom to play on the Constructed screen, which remembers your last choice.
+- In Constructed the opponent plays to its deck's plan. It saves Force of Nature, Savage Roar, Kill Command and Grommash
+  for the kill, unless it is losing the board. Big Game Hunter waits for a target, Doomguard for a small hand and Effigy for
+  a minion worth bringing back. Buffs go on Nerubian Egg, the Hunter goes for your hero from turn 6, and Alexstrasza hits
+  you unless the opponent is low itself. It also keeps cheap answers such as Frostbolt in its opening hand.
 - A deck tracker in Arena and Constructed. The cards button above the gear opens it in the empty space on the right. It
   lists your deck by cost with the copies left of each card, greys out what is gone and marks cards added during the match
   with a +. It never shows the order. The game remembers whether it was open, except on small screens, where it covers
