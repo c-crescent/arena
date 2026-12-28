@@ -4,18 +4,19 @@ input { user-select: text; -webkit-user-select: text; }
 .building > h1 { font-size: 26px; }
 .tab { padding: 5px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font-size: 14px; }
 .tab:hover { border-color: var(--gold); } .tab[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #241804; font-weight: bold; }
-.browser { container-type: inline-size; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; --cols: 5; --rows: 2; --gap: 8px; --rest: 244px; }
-.editor .browser { --cols: 4; --rest: 206px; }
+.browser { container-type: inline-size; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; --cols: 5; --rows: 2; --gap: 8px; --rest: 216px; --arrows: 112px; }
+.editor .browser { --cols: 4; --rest: 178px; }
+.pages { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 44px minmax(0, 1fr) 44px; gap: 12px; } .turn { align-self: center; height: 96px; padding: 0; font-size: 28px; }
 .tabs, .sieve, .fine, .costs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .sieve, .fine { gap: 8px 12px; } .sieve > select, .more { display: none; } .costs { gap: 4px; } .costs span { margin-right: 4px; color: var(--muted); font-size: 14px; } .costs .tab { min-width: 32px; padding-inline: 6px; }
 .sieve select, .sieve input, .deck-name { min-width: 0; height: 34px; padding: 4px 10px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
 .sieve select { cursor: pointer; } .sieve input { width: 170px; } .sieve :is(select, input):hover, .deck-name:hover { border-color: var(--gold); } .sieve input::placeholder { color: var(--muted); }
-.shelf { --w: min((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100dvh - var(--rest)) / var(--rows) - var(--gap)) * .725, 235px); flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), var(--w)); gap: var(--gap); align-content: start; justify-content: center; touch-action: none; }
+.shelf { --w: min((100cqw - var(--arrows) - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100dvh - var(--rest)) / var(--rows) - var(--gap)) * .725, 235px); min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), var(--w)); gap: var(--gap); align-content: start; justify-content: center; touch-action: none; }
 .shelved { position: relative; height: max-content; border-radius: 10px; transition: transform .12s; } .shelved:hover { transform: translateY(-4px); }
 .shelved.spent .face { filter: grayscale(.6) brightness(.5); }
 .held { position: absolute; left: 50%; bottom: -2%; translate: -50%; padding: 0 9px; border: 1px solid #8a6a35; border-radius: 10px; background: #14100bee; color: #ffd45a; font-size: 13px; line-height: 19px; }
 .nothing { grid-column: 1 / -1; display: grid; justify-items: center; gap: 12px; padding: 40px 0; }
-.pager { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--muted); font-size: 15px; } .pager .btn, .step { width: 52px; padding: 4px 0; font-size: 22px; line-height: 1.2; } .pager span { min-width: 190px; }
+.building .pager { flex: none; align-self: center; font-size: 15px; line-height: 1.3; } .step { width: 52px; padding: 4px 0; font-size: 22px; line-height: 1.2; }
 
 .editor > section { align-self: stretch; min-height: 0; } .editor { align-items: stretch; }
 .editor .deck { height: 100%; min-height: 0; } .deck header { display: flex; align-items: center; gap: 8px; } .deck-name { flex: 1; color: var(--gold); font-size: 16px; font-weight: bold; } .deck header .count { flex: none; padding: 4px; color: var(--muted); }
@@ -53,11 +54,13 @@ input { user-select: text; -webkit-user-select: text; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .building { padding: 8px 52px; gap: 8px; } .building > h1 { font-size: 20px; padding: 0; } .collection > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .collection { padding-bottom: 6px; } .browser { --cols: 5; --rows: 1; --gap: 8px; --rest: 104px; gap: 8px; } .editor .browser { --cols: 4; --rest: 104px; }
+  .collection { padding-bottom: 6px; } .browser { --cols: 5; --rows: 1; --gap: 8px; --rest: 86px; --arrows: 0px; gap: 6px; } .editor .browser { --cols: 4; --rest: 86px; --arrows: 44px; }
+  /* The arrows use the margins beside the home button and the gear. */
+  .pages { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; margin: 0 -44px; } .editor .pages { margin-right: 0; } .turn { height: 72px; }
   .editor { padding: 8px 52px 6px; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; } .editor .deck { padding: 6px 8px; gap: 5px; } .editor .deck .curve { display: none; } .editor .deck.curve-open .curve { display: grid; --bar: 26px; } .deck header .count { text-decoration: underline; } .deck-name { height: 30px; font-size: 14px; padding-inline: 6px; }
   .tabs { display: none; } .sieve { position: relative; flex-wrap: nowrap; gap: 6px; } .sieve > select, .more { display: block; } .sieve input { flex: 0 1 160px; width: 0; } .sieve > select { flex: 0 1 172px; } .sieve .more { flex: none; height: 34px; padding: 4px 10px; }
   .fine { display: none; } .sieve.open .fine { position: absolute; z-index: 4; top: calc(100% + 6px); left: 50%; translate: -50%; width: max-content; max-width: 100cqw; padding: 10px; display: flex; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 24px #000; }
-  .shelf { align-content: center; } .pager { gap: 12px; font-size: 13px; } .pager .btn { font-size: 18px; } .notice { bottom: 44px; }
+  .shelf { align-content: center; } .building .pager { font-size: 13px; line-height: 1.2; } .notice { bottom: 44px; }
   .shelf-decks { gap: 5px; } .shelf-decks li { --p: 38px; padding: 4px 10px; gap: 10px; } .building > .btn.primary { padding-block: 6px; }
   .nine { gap: 0 10px; } .nine .hero-pick { --p: min(80px, 21vh); padding: 4px 8px; gap: 0; } .nine strong { font-size: 15px; line-height: 1.2; } .nine span:last-child { font-size: 12px; line-height: 1.2; }
   .sides { flex: 1 1 0; gap: 12px; } .sides section { padding: 8px; gap: 5px; } .sides h2 { font-size: 15px; line-height: 1.2; } .choose { --p: 30px; padding-block: 2px; } .rival { --p: min(80px, 19vh); } .rival strong { font-size: 17px; } .rival > span:not(.portrait) { font-size: 13px; line-height: 1.1; }

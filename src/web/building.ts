@@ -70,15 +70,16 @@ function shelfCard(id: string, deck: Deck | null): string {
   return `<button class="shelved ${reason ? 'spent' : ''}" data-act="add" data-arg="${id}" data-card="${id}" aria-label="${reason ? `${WHY[reason]}: ` : 'Add '}${cardLabel(id)}${held ? `. ${held} in the deck` : ''}">${cardFace(id)}${held ? `<b class="held" aria-hidden="true">${held}/${copyLimit(id)}</b>` : ''}</button>`;
 }
 
+const arrow = (by: number, label: string, on: boolean) => `<button class="btn turn" data-act="page" data-arg="${by}" aria-label="${label}" ${on ? '' : 'disabled'}>${by < 0 ? '‹' : '›'}</button>`;
+
 function browser(v: View): string {
   const shelf = shelfOf(v);
   const deck = v.place === 'editor' ? v.building.deck : null;
   const ids = cardsOf(v);
   const { page, pages, from } = pageAt(ids.length, shelf.at, v.building.size);
   return `<div class="browser">${filters(shelf, deck?.heroClass)}
-    <div class="shelf">${ids.length ? ids.slice(from, from + v.building.size).map((id) => shelfCard(id, deck)).join('') : `<div class="nothing"><p>No cards match.</p>${button('clear', 'Clear filters')}</div>`}</div>
-    <div class="pager"><button class="btn" data-act="page" data-arg="-1" aria-label="Previous page" ${page ? '' : 'disabled'}>‹</button>
-      <span>${count(ids.length, 'card', 'cards')} · Page ${page + 1} of ${pages}</span><button class="btn" data-act="page" data-arg="1" aria-label="Next page" ${page + 1 < pages ? '' : 'disabled'}>›</button></div></div>`;
+    <div class="pages">${arrow(-1, 'Previous page', page > 0)}<div class="shelf">${ids.length ? ids.slice(from, from + v.building.size).map((id) => shelfCard(id, deck)).join('') : `<div class="nothing"><p>No cards match.</p>${button('clear', 'Clear filters')}</div>`}</div>${arrow(1, 'Next page', page + 1 < pages)}</div>
+    <p class="pager">${count(ids.length, 'card', 'cards')} · Page ${page + 1} of ${pages}</p></div>`;
 }
 
 const UNSAVED = '<p class="unsaved" role="alert">This browser is not saving your decks. Its storage may be full or blocked. Changes stay until you close the game.</p>';

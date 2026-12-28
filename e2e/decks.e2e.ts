@@ -282,3 +282,19 @@ test('the Constructed tip appears once', ONE_SIZE, async ({ page }) => {
   await go(page, 'constructed');
   await expect(page.locator('.tip')).toHaveCount(0);
 });
+
+test('the arrows stand beside the cards, and a mouse over a card in the editor shows no second one', async ({ page, isMobile }) => {
+  await withDecks(page, HALF);
+  await go(page, 'decks');
+  await act(page, 'edit', 'half').click();
+  const [left, right, first, last] = await Promise.all([act(page, 'page', '-1'), act(page, 'page', '1'), page.locator('.shelved').first(), page.locator('.shelved').nth((await page.locator('.shelved').count()) - 1)].map((l) => l.boundingBox()));
+  expect(left!.x + left!.width).toBeLessThanOrEqual(first!.x);
+  expect(right!.x).toBeGreaterThanOrEqual(last!.x + last!.width);
+  if (isMobile) return;
+  await page.locator('.shelved').nth(1).hover();
+  await page.locator('.shelved').nth(1).click();
+  await page.locator('.shelved').nth(2).hover();
+  await expect(page.locator('#preview')).toBeHidden();
+  await page.locator('.deck li').first().hover();
+  await expect(page.locator('#preview')).toBeVisible();
+});

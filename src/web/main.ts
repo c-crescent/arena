@@ -1374,7 +1374,7 @@ app.addEventListener('input', (e) => {
   Object.assign(shelfOf(v), { search: el.value, at: 0 });
   const page = document.createElement('template');
   page.innerHTML = render(v);
-  for (const part of ['.shelf', '.pager']) one(part)!.replaceWith(page.content.querySelector(part)!);
+  for (const part of ['.pages', '.pager']) one(part)!.replaceWith(page.content.querySelector(part)!);
   loadNextPage();
 });
 
@@ -1674,6 +1674,8 @@ function showPreview(el: HTMLElement, touch = false): void {
 }
 
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');
+// The editor's cards are large enough to read with a mouse. On a phone they still need the press and hold.
+const pointedAt = (e: Event) => { const el = cardAt(e); return el?.classList.contains('shelved') ? null : el; };
 
 // After playing a card, the minion that appears under the resting mouse is not previewed until the mouse moves.
 let resting: { x: number; y: number } | null = null;
@@ -1681,12 +1683,12 @@ const nearRest = (e: PointerEvent) => Math.hypot(e.clientX - resting!.x, e.clien
 app.addEventListener('pointermove', (e) => {
   if (!resting || nearRest(e)) return;
   resting = null;
-  const el = cardAt(e);
+  const el = pointedAt(e);
   if (e.pointerType !== 'touch' && el && !v.dragging && !v.sel) showPreview(el);
 });
 app.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch' || v.dragging || (resting && nearRest(e))) return;
-  const el = cardAt(e);
+  const el = pointedAt(e);
   if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
 });

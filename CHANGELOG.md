@@ -6,6 +6,10 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+- In the Collection and Deck Building, the arrows that turn pages stand to the left and right of the cards.
+- Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
+
 ## [0.9.0] - 2026-12-28
 
 ### Added
