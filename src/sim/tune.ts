@@ -6,18 +6,25 @@ import { createPolicy } from '../ai/planner';
 import { parseSwitches, SWITCHES } from '../ai/switches';
 import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { draftDeck } from '../draft/drafter';
+import { OPPONENTS } from '../decks/opponents';
 import { PLAYABLE_CLASSES, type NewGameOptions } from '../engine/game';
 import { pick, seedFromString } from '../engine/rng';
 import { formatReport, type VariantResult } from './report';
 import { playGame } from './run';
+import { SPARRING } from './sparring';
 
 const DRAFT_SKILL = 0.5;
 
-interface Job { variant: string; base: string; seed: string; from: number; to: number; pool?: PoolId; }
+type Format = PoolId | 'CONSTRUCTED';
+interface Job { variant: string; base: string; seed: string; from: number; to: number; pool?: Format; }
 interface Part { pairs: number[]; turns: number; ms: number; }
 
-function matchFor(seed: string, pool: PoolId): NewGameOptions {
+function matchFor(seed: string, pool: Format): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
+  if (pool === 'CONSTRUCTED') {
+    const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, [...OPPONENTS, ...SPARRING])];
+    return { seed, pool: 'TGT', openLists: true, classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
+  }
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];
   return { seed, pool, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL, pool), draftDeck(rng, classes[1], DRAFT_SKILL, pool)] };
 }
@@ -52,7 +59,7 @@ function runInWorker(job: Job): Promise<Part> {
   });
 }
 
-async function runVariant(variant: string, base: string, pairs: number, seed: string, pool: PoolId): Promise<VariantResult> {
+async function runVariant(variant: string, base: string, pairs: number, seed: string, pool: Format): Promise<VariantResult> {
   const workers = Math.min(pairs, availableParallelism());
   const cut = (i: number) => Math.floor(i * pairs / workers);
   const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runInWorker({ variant, base, seed, pool, from: cut(i), to: cut(i + 1) })));
@@ -69,12 +76,12 @@ async function main(): Promise<void> {
   const at = args.indexOf('--base');
   const base = at >= 0 ? args.splice(at, 2)[1] ?? '' : 'baseline';
   const from = args.indexOf('--pool');
-  const pool = (from >= 0 ? args.splice(from, 2)[1] : DEFAULT_POOL) as PoolId;
+  const pool = (from >= 0 ? args.splice(from, 2)[1] : DEFAULT_POOL) as Format;
   const [count = '200', seed = 'tune', ...named] = args;
   const pairs = Number(count);
   const variants = named.length ? named : Object.keys(SWITCHES);
-  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT]');
-  if (!POOLS.some((p) => p.id === pool)) throw new Error(`unknown pool: ${pool}`);
+  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT|CONSTRUCTED]');
+  if (pool !== 'CONSTRUCTED' && !POOLS.some((p) => p.id === pool)) throw new Error(`unknown pool: ${pool}`);
   if (!variants.length) throw new Error('no experiments to run: add one to src/ai/switches.ts');
   [base, ...variants].forEach(parseSwitches);
   const results: VariantResult[] = [];

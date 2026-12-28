@@ -1,17 +1,16 @@
 # Roadmap
 
-Where Classic HS goes after **0.8**. Versions show order, not dates, and may change with
+Where Classic HS goes after **0.9**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## 0.9: a light constructed mode
+## 0.10: more opponents and a deck tracker
 
-*Done when you can build a deck of your own and play it against the opponent.*
+*Done when there is a choice of opponents, each playing its own deck to its plan, and you can follow your own
+deck during any match.*
 
-- One format: every card from Classic to The Grand Tournament.
-- Decks of 30 cards, with at most two copies of a card and one of a Legendary.
-- Save your decks and come back to them.
-- A collection, to browse every card.
-- The opponent brings decks of its own, and plays each one to its plan.
+- More opponents' decks, all chosen by the owner.
+- A deck tracker in Arena and Constructed. It shows which cards are left in your deck, never their order.
+- The tracker covers your own deck only, not the opponent's.
 
 ## 1.0: finished recreation
 

@@ -24,6 +24,9 @@ export const AREA_DAMAGE = new Set([
   'BRM_005', 'BRM_015', 'AT_051', 'AT_078',
 ]);
 
+// Spells whose worth is the minions they summon, so an opening hand counts them as minions of their cost.
+export const SPELL_BODIES = new Set(['VAN_EX1_160', 'VAN_EX1_248', 'VAN_NEW1_031', 'GVG_061']);
+
 // Buffs for one turn that only pay off with a board ready to attack.
 export const TEAM_BUFFS = new Set(['VAN_CS2_011', 'VAN_CS2_046']);
 

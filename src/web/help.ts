@@ -17,6 +17,10 @@ const TIP_TEXT: Record<Tip, { title: string; lines: string[] }> = {
     'Opponents draft better decks as you win. Your 12th win or 3rd loss ends the run.',
     'The run saves in this browser, so you can stop at any time.',
   ] },
+  constructed: { title: 'Constructed', lines: [
+    'Play a deck of your own against a deck built to win.',
+    'Both players can read each other\'s deck list, before and during the match. Hands and the order of the cards stay hidden.',
+  ] },
   match: { title: 'Your first turn', lines: [
     'Drag a card onto the board to play it, or onto a target if it needs one.',
     'Drag a minion onto an enemy to attack. Minions usually wait a turn first. A green glow means ready.',
@@ -54,6 +58,7 @@ const ASKS = {
   concede: ['Concede this match?', 'It counts as a loss.', 'Concede'],
   abandon: ['Abandon this run?', 'Your deck and record will be lost.', 'Abandon run'],
   redraft: ['Start a new draft?', 'Your deck and record will be lost.', 'New draft'],
+  delete: ['Delete this deck?', 'It cannot be brought back.', 'Delete deck'],
 } as const;
 export function askHtml(kind: keyof typeof ASKS): string {
   const [question, detail, yes] = ASKS[kind];
@@ -64,8 +69,10 @@ export function askHtml(kind: keyof typeof ASKS): string {
 export function helpHtml(settings: Settings): string {
   return panel('help', 'How to play', `
     <header><h1>How to play</h1><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
-    <section><h2>The run</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
-    <section><h2>Card pools</h2><p>Each run drafts from one card pool, chosen before you pick a hero. Classic has the cards of June 2014. Classic + Naxxramas adds the cards of July 2014, so its decks lean on Deathrattles. Classic to Goblins vs Gnomes also adds the cards of December 2014, with Mechs and Spare Parts. Classic to Blackrock Mountain also adds the cards of April 2015, many of them Dragons. Your opponents draft from the same pool, and random cards in a match come from it too. The pool screen keeps your last choice first.</p></section>
+    <section><h2>The Arena</h2><p>Pick a hero, draft 30 cards, then fight until you reach 12 wins or 3 losses. Your run saves in this browser, even in the middle of a match.</p></section>
+    <section><h2>Card pools</h2><p>Each run drafts from one card pool, chosen before you pick a hero. Classic has the cards of June 2014. Classic to Goblins vs Gnomes adds the cards up to December 2014, with Naxxramas, Mechs and Spare Parts. Classic to The Grand Tournament has everything up to August 2015, with Dragons, Inspire and Joust. Your opponents draft from the same pool, and random cards in a match come from it too. The pool screen keeps your last choice first.</p></section>
+    <section><h2>Constructed</h2><p>Build your own deck of 30 cards in Deck Building, from every card up to The Grand Tournament, with at most two of a card and one of a Legendary. Then play it in Constructed. Both players can read each other's deck list: View deck shows your opponent's before a match, and Enemy deck during one. Your opponent uses your list to choose its opening hand. Neither side sees the other's hand or the order of the cards. Each deck keeps its own record, which starts again when you change its cards.</p></section>
+    <section><h2>Deck Building and Collection</h2><p>${touch('Tap', 'Click')} a card to add it and a line of the deck to take one copy out. Your decks save in this browser as you change them. Collection shows every card, with its set and rarity. In both you can search by name, text or minion type.</p></section>
     <section><h2>Playing cards</h2><ul>
       <li>Drag a minion to its place on the board. If its Battlecry needs a target, ${touch('tap the target or drag from the minion to it', 'an arrow follows your mouse: click the target')}.</li>
       <li>Drag a spell that needs a target onto that target. Drag anything else onto the board.</li>

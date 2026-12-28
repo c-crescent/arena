@@ -2,7 +2,8 @@
 
 A fan-made, player-vs-AI recreation of original Classic **Hearthstone Arena** as it was at the
 June 2014 launch patch (1.0.0.5832). Draft a 30-card deck from the frozen Classic card pool, then
-play a run against AI opponents to **12 wins or 3 losses**.
+play a run against AI opponents to **12 wins or 3 losses**. Or build a deck of your own and play it in **Constructed**,
+where both sides know each other's deck list.
 
 Play it at **https://c-crescent.github.io/arena/**, with a mouse or on a phone held sideways.
 
@@ -30,6 +31,7 @@ data/        card data, committed
 src/engine/  deterministic, seedable rules engine
 src/ai/      opponent and its experiment switches
 src/draft/   Arena offers and the run
+src/decks/   constructed decks, card search and the opponents' decks
 src/sim/     headless games and the tune harness
 src/web/     browser game
 test/        unit tests (npm test)

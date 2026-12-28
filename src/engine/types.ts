@@ -173,6 +173,8 @@ export interface GameState {
   log: GameEvent[];
   spellMult: number;
   pool?: PoolId;
+  // Constructed: both players may read the other's deck list, though not the hand or the draw order.
+  openLists?: true;
   // Stalagg and Feugen, once either has died this game.
   fallen?: string[];
 }

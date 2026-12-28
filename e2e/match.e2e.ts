@@ -186,7 +186,7 @@ async function coveredByReader(page: Page): Promise<number> {
 
 test('the main menu leads to the Arena and back without losing the run', async ({ page }) => {
   await expect(page.locator('.modes h1')).toHaveText('Classic HS');
-  await expect(page.locator('.modes .btn:disabled')).toHaveText(['ConstructedComing soon', 'Deck BuildingComing soon', 'CollectionComing soon']);
+  await expect(page.locator('.modes .btn:enabled')).toContainText(['Arena', 'Constructed', 'Deck Building', 'Collection']);
   for (const b of await page.locator('.modes .btn').all()) await expect(b).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.menu-button, .home-button')).toHaveCount(0);
   const arena = page.locator('.modes .btn').first();
