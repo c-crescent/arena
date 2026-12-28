@@ -156,6 +156,25 @@ export function lock(gem: Gem, from: number, to: number): void {
 // Playing an Overload card flashes the mana count red. The locks come next turn.
 export const owe = (count: Find) => sustain(count, [{ scale: 1.6, color: '#ff6a4d' }, { scale: 1, color: '#ff6a4d', offset: 0.5 }, { scale: 1 }], 700);
 
+// ---- Battlecry
+
+// The minion rears up and shouts: rays burst from behind its rim, and a ring carries the cry outward.
+export async function battlecry(find: Find): Promise<void> {
+  const at = spotOf(find());
+  if (!at || quiet()) return;
+  sustain(find, [{ scale: '1' }, { scale: '.94', offset: 0.12 }, { scale: '1.17', offset: 0.38 }, { scale: '1.12', offset: 0.6 }, { scale: '1' }], 460);
+  const size = at.w * 2.5;
+  const rays = spawn('', 'cry');
+  rays.style.cssText = `width:${size}px;height:${size}px`;
+  void ripple(at, at.w * 2.7, 560);
+  puff(at, 22, COLORS.holy, { speed: 260 });
+  const done = run(480, (t) => {
+    rays.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px) rotate(${14 * t}deg) scale(${mix(0.5, 1.1, 1 - (1 - t) ** 3)})`;
+    rays.style.opacity = String(Math.min(1, t * 8) * (1 - span(t, 0.45, 1)));
+  }).then(() => rays.remove());
+  await Promise.race([done, run(300, nothing)]);
+}
+
 // ---- Joust
 
 export interface Jouster { face: string; back: string; deck: Place; }

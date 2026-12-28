@@ -1546,6 +1546,54 @@ test('End turn clicks and flips over, and the opponent handing back has its own 
     .toEqual(expect.arrayContaining(['FX_EndTurn_Down.wav', 'FX_EndTurnFlip.wav', 'FX_EndTurn_Enemy.wav']));
 });
 
+test('a wound is heard, but Life Tap only as itself, and so are cards and buttons under the mouse', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  const spoken = () => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+  const [wound, blow] = ['Hero_portrait_crack_1.wav', 'FX_Minion_AttackImpact.wav'];
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', heroPowerUsed: false, powerUses: 0 } });
+  await page.locator('.power[data-act="power"]').click();
+  await expect(page.locator('.hero-row.mine .hp')).toHaveText('28');
+  await settled(page);
+  expect(await spoken()).toContain('Warlock_LifeTap_Cast_1.wav');
+  expect(await spoken()).not.toContain(wound);
+  expect(await spoken()).not.toContain(blow);
+  await page.locator('.hand-card').first().hover();
+  await expect.poll(spoken).toContain('Card_mouse_over.wav');
+  await page.locator('.end-turn').hover();
+  await expect.poll(spoken).toContain('Small_Mouseover.wav');
+  await setUp(page, ['VAN_EX1_319'], 0); // Flame Imp deals 3 damage to its own hero
+  await page.locator('.menu-button').click();
+  await page.locator('.menu-button').click();
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(spoken).toContain(wound);
+});
+
+test('a Battlecry is shouted once the minion has landed, and not when its condition is not met', ONE_SIZE, async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken, cries: 0 });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+    const look = () => { if (document.querySelector('.cry')) Object.assign(window, { cries: 1 }); requestAnimationFrame(look); };
+    look();
+  });
+  const cried = () => page.evaluate(() => { const w = window as unknown as { spoken: string[]; cries: number }; return [w.cries, w.spoken.includes('Battlecry_1.wav')]; });
+  await quickMatch(page);
+  for (const [hand, attack, expected] of [[['BRM_033'], '2', [0, false]], [['BRM_033', 'VAN_EX1_561'], '3', [1, true]]] as const) { // Blackwing Technician, then with a Dragon in hand
+    await setUp(page, [...hand], 0);
+    await page.locator('.menu-button').click(); // the first click allows sound
+    await page.locator('.menu-button').click();
+    await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+    await expect(page.locator('.board.mine .minion b.atk')).toHaveText(attack);
+    await settled(page);
+    expect(await cried()).toEqual(expected);
+  }
+});
+
 test('a Classic to Goblins vs Gnomes run drafts and plays, and the pool screen offers it first next time', ONE_SIZE, async ({ page }) => {
   await page.locator('[data-act="new-run"]').click();
   await expect(page.locator('.pool-pick').first()).toHaveAttribute('data-arg', 'CLASSIC');

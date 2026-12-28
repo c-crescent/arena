@@ -4,22 +4,40 @@ import type { Sound } from './sound';
 
 // What an interface sound is replaced by; one of several is picked at random. The others keep their own recording.
 export const INTERFACE: Partial<Record<Sound, string[]>> = {
+  hover: ['Card mouse over'],
+  select: ['Collection manager place card in deck'],
+  unselect: ['Collection manager pick up card'],
   draw: ['FX GameStart20 CardDealSingle'],
   shuffle: ['FX GameStart30 CardReplaceSingle'],
   coin: ['FX MulliganCoin03 CoinFlip'],
   mana: ['Mana crystal add'],
   refill: ['Mana crystal refresh'],
+  overload: ['Card limit lock'],
+  burn: ['PopUp Burns Away'],
+  light: ['FX MinionSummon Drop'],
+  medium: ['FX MinionSummonMedium Drop'],
+  heavy: ['FX MinionSummonLarge Drop'],
   hit: ['FX Minion AttackImpact'],
   smash: ['FX Minion AttackImpactLarge'],
+  hurt: ['Hero portrait crack 1'],
+  slash: ['Shared ClawSlash Impact 1', 'Shared ClawSlash Impact 2'],
+  break: ['Weapon Destruction 01'],
   death: ['Minion Death 01', 'Minion Death 02', 'Minion Death 03', 'Minion Death 04'],
   taunt: ['Taunt shield up'],
   bubble: ['Spell DivineShield target 1'],
+  pop: ['BloodKnight DispelShield Cast 1'],
   equip: ['Hero weapon draw'],
   armor: ['Shared Armor Equip 1'],
   secret: ['FX Secret Birth'],
   reveal: ['FX Secret Trigger'],
   fire: ['Shared Fire Impact'],
   frost: ['Shared Frost Impact 1'],
+  frozen: ['Ice FrozenMinion Impact Sound'],
+  arcane: ['Mage ArcaneMissiles Impact 1', 'Mage ArcaneMissiles Impact 2'],
+  shadow: ['Warlock ShadowBolt Impact 1'],
+  storm: ['Shared Lightning Impact 1'],
+  fel: ['Shared FireblastImpactGreen 1'],
+  arrow: ['Arrow Targeted Impact 01', 'Arrow Targeted Impact 02', 'Arrow Targeted Impact 03'],
   holy: ['Spell holy damage heavy impact 1'],
   heal: ['Holy Heal Cast 01'],
   nature: ['Nature Impact Leaves 01 Sound'],
@@ -34,8 +52,14 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
 // Heard after an interface sound, this many milliseconds later: the button turning over after its click.
 export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
 
+// The mouse coming to a button.
+export const BUTTON_HOVER = 'Small Mouseover';
+
 // The opponent handing the turn back.
 export const ENEMY_PASS = 'FX EndTurn Enemy';
+
+// A minion's Battlecry going off.
+export const BATTLECRY = 'Battlecry 1';
 
 // A Joust that works.
 export const JOUST_WON = 'Joust win stinger';

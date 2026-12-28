@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
-import { ENEMY_PASS, INTERFACE, JOUST_WON, SPELLS, THEN } from './effectFiles';
+import { BATTLECRY, BUTTON_HOVER, ENEMY_PASS, INTERFACE, JOUST_WON, SPELLS, THEN } from './effectFiles';
 import { effect, setVoiceLevel, wakeVoices } from './voice';
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -55,13 +55,21 @@ export function sound(name: Sound, { volume = 1, delay = 0 } = {}): void {
   last.set(name, asked + delay);
   const wiki = INTERFACE[name];
   if (!wiki) return recording(name, volume, delay);
-  effect(wiki[Math.floor(Math.random() * wiki.length)], { volume: LEVEL[name] * volume, delay }, () => recording(name, volume, 0));
+  effect(wiki[Math.floor(Math.random() * wiki.length)], { volume: LEVEL[name] * volume, delay, hover: name === 'hover' }, () => recording(name, volume, 0));
   const then = THEN[name];
   if (then) effect(then.file, { volume: LEVEL[name] * volume, delay: delay + then.after });
 }
 
+export function buttonHover(): void {
+  effect(BUTTON_HOVER, { volume: 0.5, hover: true });
+}
+
 export function enemyPass(): void {
   effect(ENEMY_PASS, { volume: LEVEL.turn });
+}
+
+export function battlecrySound(): void {
+  effect(BATTLECRY, { volume: 0.6 });
 }
 
 // For the Joust that works, whoever plays it.

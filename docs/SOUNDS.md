@@ -7,7 +7,7 @@ honour 0.
 
 ## Effects
 
-Much of the interface, and many spells and hero powers, are heard in Blizzard's own effects, linked from hearthstone.wiki.gg.
+Nearly all of the interface, and many spells and hero powers, are heard in Blizzard's own effects, linked from hearthstone.wiki.gg.
 `src/web/effectFiles.ts` lists them, each picked by name. When one has not started within 0.3 s (offline, slow or not yet
 downloaded), the recording below is played instead. Everything else always uses the recordings below.
 

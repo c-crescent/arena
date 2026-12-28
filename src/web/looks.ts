@@ -35,7 +35,7 @@ const TGT: Partial<Record<Look, string>> = {
 for (const [look, ids] of Object.entries(TGT)) for (const id of ids.split(' ')) LOOKS.set(`AT_${id}`, look as Look);
 
 const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
-const LIFE_TAP = 'VAN_HERO_07bp';
+export const LIFE_TAP = 'VAN_HERO_07bp';
 
 export const lookOf = (id: string): Look => LOOKS.get(id) ?? (id.startsWith('SHADOWFORM') ? 'shadow' : 'slash');
 export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !== LIFE_TAP && /damage/i.test(text(id)));

@@ -14,11 +14,11 @@ import {
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
-import { enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
+import { battlecrySound, buttonHover, enemyPass, joustWon, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
-import { arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
+import { battlecry, arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, newBuilding, newShelf, OPPONENT, shelfOf, WHY, type Duel } from './building';
@@ -361,12 +361,15 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   if (landing) impact(keyEl(landing.to), landing);
   if (hero) void slash(spotOf(keyEl(landing!.to)) ?? landing!.at);
   const damaged = harm.filter((h) => h.type === 'damage');
+  // Life Tap's own sound is enough for the damage it does to its hero.
+  const struck = damaged.filter((h) => !h.quiet);
   if (landing) sound(hero ? 'slash' : landing.force >= 0.5 ? 'smash' : 'hit');
-  else if (damaged.length && !(origin && thrown.length)) sound('hit');
+  else if (struck.length && !(origin && thrown.length)) sound('hit');
   if (shields.size) sound('pop');
   if (healed.length) sound('heal');
   if (beat.hits.some((h) => h.type === 'armor')) sound('armor');
-  if (damaged.some((h) => h.key === `h:${ME}` && force(h.amount) > 0.3)) sound('hurt');
+  const wound = struck.find((h) => h.key === `h:${ME}`);
+  if (wound) sound('hurt', { volume: 0.5 + 0.5 * force(wound.amount) });
   const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
   if (!landing && damaged.length > 2) quake(1 + 12 * worst, 180 + 240 * worst);
   for (const h of beat.hits) later(shown, delays.get(h.key) ?? 0, () => showHit(h, origin && thrown.includes(h) ? origin.look : null, h.key === landing?.to, shields.get(h.key) ?? null));
@@ -601,11 +604,12 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const replaced = facing.heroPowerId === 'VAN_EX1_tk33' || facing.heroPowerId === 'BRM_027p';
       voice(beat.cardId, 'play', 0, replaced ? undefined : facing.heroClass);
       voice(beat.cardId, 'music');
+      let landed: Promise<unknown> | undefined;
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
-      if (way?.from && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
+      if (way?.from && m) landed = arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (way?.how === 'risen') { riseBack(() => keyEl(key)); sound('shadow', { volume: 0.6 }); }
       else if (way?.how === 'huge') { slam(() => keyEl(key)); sound('heavy', { delay: 330 * tempo.pace }); }
-      else if (from?.spot && m) void arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
+      else if (from?.spot && m) landed = arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (power.startsWith('VAN_HERO_04')) void arrive(key, callDown(spotOf(keyEl(key))!)).then(() => arriveInLight(() => keyEl(key)));
       else if (power.startsWith('VAN_HERO_02')) rootUp(() => keyEl(key));
       else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
@@ -617,6 +621,15 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (from?.spot || way?.from) await pause(slow ? Math.max(240, dropHold(weight)) : dropHold(weight));
       else if (way?.how === 'huge' || way?.how === 'risen') await pause(slow ? 560 : 420);
       else await pause(power || slow ? 280 : 100);
+      const own = m && findMinion(after, m.iid);
+      const gained = own && (own.charge && !m.charge || changes(shown, after).some((c) => c.key === key && (c.raised || c.shielded)));
+      if (beat.cry === 'yes' || (beat.cry && gained)) {
+        await landed;
+        await menuClosed();
+        if (v.game !== shown) return;
+        battlecrySound();
+        await battlecry(() => keyEl(key));
+      }
       return;
     }
     case 'draw': {
@@ -1689,14 +1702,19 @@ app.addEventListener('pointerover', (e) => {
   if (el && !placed() && !(v.sel && el.classList.contains('hand-card'))) showPreview(el);
   else preview.hidden = true;
 });
-// A card rustles when the mouse comes to it, but not when a redraw only replaces the card already under it.
+// A card or button is heard when the mouse comes to it, but not when a redraw only replaces the one already under it.
 let rustled = '';
+let touched = '';
 app.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch') return;
   const el = (e.target as Element).closest<HTMLElement>('[data-card], .pick');
   const card = el ? `${el.dataset.card ?? el.dataset.id} ${el.dataset.key ?? el.dataset.arg ?? ''}` : '';
   if (card && card !== rustled && !v.dragging && !v.sel && !scene && !v.menu) sound('hover');
   rustled = card;
+  const b = (e.target as Element).closest<HTMLElement>('.btn:enabled, .end-turn:enabled, .home-button, .menu-button');
+  const at = b ? `${b.dataset.act} ${b.dataset.arg ?? ''}` : '';
+  if (at && at !== touched && !v.dragging) buttonHover();
+  touched = at;
 });
 app.addEventListener('pointerleave', () => { preview.hidden = true; });
 app.addEventListener('pointerdown', (e) => {

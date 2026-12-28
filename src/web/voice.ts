@@ -3,7 +3,7 @@
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
 import type { CardClass } from '../engine/types';
-import { ENEMY_PASS, INTERFACE, SPELLS, THEN } from './effectFiles';
+import { BATTLECRY, BUTTON_HOVER, ENEMY_PASS, INTERFACE, SPELLS, THEN } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
 const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
@@ -29,7 +29,7 @@ const mix = new WeakMap<HTMLAudioElement, number>();
 
 export function setVoiceLevel(value: number): void {
   level = Math.min(1, value);
-  for (const p of [...players, ...effects]) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
+  for (const p of [...players, ...effects, ...hovers]) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
 }
 
 // Phones only let an element play later if it was first started by a tap, so a few are made then and used again.
@@ -38,12 +38,13 @@ export function wakeVoices(): void {
   if (!players.length) {
     players = Array.from({ length: 6 }, () => new Audio());
     effects = Array.from({ length: 6 }, () => new Audio());
+    hovers = Array.from({ length: 2 }, () => new Audio());
     // The end of a match is long to download and heard once, so it is left until it comes.
     const atTheEnd = ['victory', 'defeat', 'shatter'];
     preload(Object.entries(INTERFACE).filter(([name]) => !atTheEnd.includes(name)).flatMap(([, files]) => files.map(effectUrl)));
-    preload([ENEMY_PASS, ...Object.values(THEN).map((t) => t.file)].map(effectUrl));
+    preload([BATTLECRY, BUTTON_HOVER, ENEMY_PASS, ...Object.values(THEN).map((t) => t.file)].map(effectUrl));
   }
-  for (const p of [...players, ...effects]) {
+  for (const p of [...players, ...effects, ...hovers]) {
     if (!p.paused) continue;
     p.src = SILENCE;
     void p.play().then(() => { unlocked = true; }).catch(() => undefined);
@@ -99,13 +100,15 @@ export function voice(id: string, kind: Voice, delay = 0, against?: CardClass): 
 // An effect has to be on time to be any use, so one that has not started by then gives way to the game's own recording.
 const PATIENCE = 300;
 let effects: HTMLAudioElement[] = [];
+let hovers: HTMLAudioElement[] = []; // of their own, so that a mouse crossing the hand cuts nothing else short
 const waiting = new WeakMap<HTMLAudioElement, number>();
 
-export function effect(file: string, { volume = 1, delay = 0 } = {}, fallback: () => void = () => undefined): void {
+export function effect(file: string, { volume = 1, delay = 0, hover = false } = {}, fallback: () => void = () => undefined): void {
   if (!level || document.hidden) return;
   if (!effects.length) { setTimeout(fallback, delay); return; }
   setTimeout(() => {
-    const player = effects.find((p) => p.paused || p.ended) ?? effects.reduce((a, b) => (started.get(a)! < started.get(b)! ? a : b));
+    const pool = hover ? hovers : effects;
+    const player = pool.find((p) => p.paused || p.ended) ?? pool.reduce((a, b) => (started.get(a)! < started.get(b)! ? a : b));
     started.set(player, performance.now());
     clearTimeout(waiting.get(player));
     let gaveUp = false;
