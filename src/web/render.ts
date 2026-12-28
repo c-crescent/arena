@@ -5,7 +5,7 @@ import { hasDef } from '../engine/data';
 import { hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, CardClass, GameState, Minion, PlayerId } from '../engine/types';
-import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, heroArt, PATCHES, SKULL, wind } from './art';
+import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, fit, heroArt, PATCHES, SKULL, wind } from './art';
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
@@ -67,7 +67,7 @@ export function cardFace(id: string, cost?: number, grown?: { handAttack?: numbe
   const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
   return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${artImg(url)}${patch(id)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
+    ${artImg(url).replace('<img', `<img${fit(id)}`)}${patch(id)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
 }
 
 export function cardBack(style = ''): string {

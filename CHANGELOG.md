@@ -11,7 +11,7 @@ Notable changes to Classic HS, newest first. The format follows
   A run or draft waits behind it, and every screen outside a match has a button back to it. A match under way still
   resumes by itself.
 - The Grand Tournament: its 132 cards as they launched in August 2015, with Inspire, Joust, the upgraded Hero Powers,
-  their pictures, minion sounds and a few of their spell sounds. Their draft ratings are placeholders for now.
+  their pictures, minion sounds and a few of their spell sounds.
 
 ### Changed
 - The game is now called Classic HS.
@@ -19,6 +19,7 @@ Notable changes to Classic HS, newest first. The format follows
   Tournament (with everything between). A run saved in one of the old formats carries on in the next one up.
 
 ### Fixed
+- Shieldmaiden, Shadowboxer, Mini-Mage and Burrowing Mine show their original pictures.
 - Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.
 - A game that reaches its 90th turn ends in a tie.
 - Power of the Horde summons the six Horde warriors, not stand-ins.

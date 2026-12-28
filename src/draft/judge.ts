@@ -5,6 +5,13 @@ import { DECK_SIZE } from './arena';
 const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
 
 const has = (race: string) => (id: string) => cardDef(id).race === race;
+const keyword = (type: string, mechanic: string) => (id: string) => cardDef(id).type === type && (cardDef(id).mechanics ?? []).includes(mechanic);
+// Spells aimed at one of your own minions to improve it.
+const BUFFS = new Set([
+  'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
+  'VAN_CS2_045', 'VAN_CS2_073', 'VAN_CS2_087', 'VAN_CS2_092', 'VAN_CS2_103', 'VAN_CS2_104', 'VAN_CS2_236', 'VAN_EX1_155', 'VAN_EX1_316',
+  'VAN_EX1_355', 'VAN_EX1_363', 'VAN_EX1_371', 'VAN_EX1_607',
+]);
 const WHIRLWINDS = new Set(['VAN_EX1_400', 'FP1_021', 'BRM_015']); // Whirlwind, Death's Bite, Revenge
 // What a card's `with` counts in the rest of the deck. Each of the `at` counts reached adds 1, so a count listed twice
 // adds 2: the sheet's "much better".
@@ -20,6 +27,13 @@ const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] 
   'spell-strong': { counts: (id) => cardDef(id).type === 'SPELL', at: [6, 9] },
   dragon: { counts: has('DRAGON'), at: [2, 4] },
   'dragon-strong': { counts: has('DRAGON'), at: [2, 2, 4, 4] },
+  expensive: { counts: (id) => cardDef(id).type === 'MINION' && cardDef(id).cost >= 5, at: [7, 9] },
+  taunt: { counts: keyword('MINION', 'TAUNT'), at: [3, 5] },
+  secret: { counts: keyword('SPELL', 'SECRET'), at: [2, 4] },
+  battlecry: { counts: keyword('MINION', 'BATTLECRY'), at: [8, 10] },
+  buff: { counts: (id) => BUFFS.has(id), at: [2, 4] },
+  'cheap-spell': { counts: (id) => cardDef(id).type === 'SPELL' && cardDef(id).cost <= 2, at: [4, 6] },
+  'damage-spell': { counts: (id) => cardDef(id).type === 'SPELL' && /\$\d+/.test(cardDef(id).text ?? ''), at: [4, 6] },
   // Grim Patron: the Warrior cards that do a little damage to everything.
   whirlwind: { counts: (id) => WHIRLWINDS.has(id), at: [1, 1, 2, 3] },
 };

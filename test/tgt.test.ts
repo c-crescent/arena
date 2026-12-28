@@ -57,6 +57,17 @@ describe('The Grand Tournament', () => {
     for (const cls of PLAYABLE_CLASSES) for (const c of cardPool(cls, 'TGT')) expect(() => cardRating(c.id)).not.toThrow();
   });
 
+  it('rates its cards higher in the decks the sheet names', () => {
+    const held = (id: string, n: number) => Array<string>(n).fill(id);
+    expect([0, 7, 9].map((n) => cardRating('AT_112', held('VAN_EX1_563', n)))).toEqual([3, 4, 5]);
+    expect([0, 2, 4].map((n) => cardRating('AT_079', held('VAN_EX1_130', n)))).toEqual([3, 4, 5]);
+    expect([0, 3, 5].map((n) => cardRating('AT_068', held('VAN_CS2_179', n)))).toEqual([1, 2, 3]);
+    expect([0, 2, 4].map((n) => cardRating('AT_131', held('VAN_CS2_087', n)))).toEqual([4, 5, 5]);
+    expect([0, 8, 10].map((n) => cardRating('AT_121', held('VAN_EX1_015', n)))).toEqual([2, 3, 4]);
+    expect([0, 4, 6].map((n) => cardRating('AT_061', held('VAN_DS1_185', n)))).toEqual([1, 2, 3]);
+    expect([0, 4, 6].map((n) => cardRating('AT_093', held('VAN_CS2_029', n)))).toEqual([2, 3, 4]);
+  });
+
   it('jousts by cost, and keeps both cards in their decks', () => {
     const won = play(jousting(ready(), true), 'AT_133');
     expect([stats(won), won.players[0].deck.length]).toEqual([[2, 3], 1]);

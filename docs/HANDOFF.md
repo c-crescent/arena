@@ -128,8 +128,6 @@ Decisions:
 
 The cards, the three formats and the screen support are in. Still to do:
 
-- **Ratings.** The `AT_*` entries in `data/ratings.json` are guesses, waiting for the owner's sheet. Its notes "expensive
-  minions" and "Taunt minions" would be new entries in `SYNERGIES` (`draft/judge.ts`); for now those cards have none.
 - **Opponent.** It plays every legal move, and knows the damage of the new powers and the new secrets. It does not yet
   hold its Hero Power for an Inspire minion, draft for Joust or Dragons, or value the upgraded powers.
 - **Sounds.** Only seven of the new spells have their own; the wiki's card pages list none, and file searches found no
@@ -152,7 +150,8 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
   build 7234 (King of Beasts is a 5-mana 2/6 with a Battlecry, Mistress of Pain has no Lifesteal keyword). It also marks
   the Classic Mechs. The wiki's pictures show later versions of some cards: `web/art.ts` links the earlier
   upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
-  (`PATCHES`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
+  (`PATCHES`). Before painting, look for the card's name too, not only its id: some originals are filed as
+  `Name(number).png`, `Name.png` or under a reprint (`ART_ID`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
 - Blackrock Mountain cards come from `data/build-brm.mjs` the same way, with launch values from build 8311. Four
   pictures use the wiki's earlier upload.
 - Sounds: `data/build-voices.mjs` writes each minion's lines to `data/voices.json` (`BORROWED` overrides what a card's
