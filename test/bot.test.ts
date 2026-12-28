@@ -564,12 +564,25 @@ describe('draw first, then plan again', () => {
     expect(after.players[0].board.map((m) => m.cardId)).toEqual([RAIDER]);
   });
 
-  it('does not tap once it has spent mana this turn', () => {
+  it('still taps with mana left over after other plays', () => {
     const s = table('WARLOCK', 'PRIEST', 4);
     s.players[0].mana = 2;
-    expect(turn(s).actions).toEqual([]);
-    s.players[0].mana = 4;
     expect(turn(s).actions).toEqual([{ type: 'POWER', player: 0 }]);
+  });
+
+  it('taps before playing a minion when it has the mana for both', () => {
+    for (const [card, mana] of [[CROC, 4], [YETI, 6], [OGRE, 8], [OGRE, 10]] as const) {
+      const s = table('WARLOCK', 'PRIEST', mana);
+      giveCard(s, 0, card);
+      putMinion(s, 1, YETI);
+      expect(turn(s).actions[0]).toEqual({ type: 'POWER', player: 0 });
+    }
+  });
+
+  it('taps before its other card draw', () => {
+    const s = table('WARLOCK', 'PRIEST', 7);
+    giveCard(s, 0, ENGINEER);
+    expect(turn(s).actions[0]).toEqual({ type: 'POWER', player: 0 });
   });
 
   it('may play the Coin before tapping, since it spends no mana', () => {
@@ -701,6 +714,22 @@ describe('The Grand Tournament', () => {
 
   it('taps twice with Garrison Commander', () => {
     expect(kinds(tgt('WARLOCK', 4, [], ['AT_080'], [CROC]))).toEqual(['POWER', 'POWER']);
+  });
+
+  it('plays Floating Watcher, then taps to grow it', () => {
+    const grown = (s: GameState) => {
+      const { actions, after } = turn(s);
+      const own = (a: Action) => a.type === 'POWER' || (a.type === 'PLAY' && s.players[0].hand.find((h) => h.iid === a.iid)?.cardId === 'GVG_100');
+      expect(actions.filter(own).map((a) => a.type)).toEqual(['PLAY', 'POWER']);
+      expect(after.players[0].board.find((m) => m.cardId === 'GVG_100')).toMatchObject({ attack: 6, maxHealth: 6 });
+    };
+    grown(tgt('WARLOCK', 7, ['GVG_100'], [], [YETI]));
+    // The match it was reported from.
+    const s = tgt('WARLOCK', 7, ['GVG_100', YETI, CROC], ['AT_111', 'AT_095'], ['VAN_EX1_028', 'AT_094']);
+    s.players[1].heroClass = 'WARLOCK';
+    grown(s);
+    // With other cards played before it.
+    grown(tgt('WARLOCK', 9, ['GVG_100', CROC], [], [YETI]));
   });
 
   it('plays Justicar Trueheart for the better Hero Power on an even board', () => {
