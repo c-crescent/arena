@@ -227,6 +227,8 @@ describe('settings', () => {
     expect(pace('slow', 'slow')).toEqual(['normal', 'normal']);
     expect(pace('normal', 'fast')).toEqual(['fast', 'very fast']);
     expect(pace('fast', 'very fast')).toEqual(['very fast', 'very fast']);
+    expect(parseSettings('{"opponent":"dragon-priest"}').opponent).toBe('dragon-priest');
+    expect(parseSettings('{"opponent":3}')).not.toHaveProperty('opponent');
     const once = parseSettings('{"speed":"normal"}');
     expect(parseSettings(JSON.stringify(once))).toEqual(once);
   });

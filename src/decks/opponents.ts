@@ -26,4 +26,25 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['VAN_NEW1_010', 1], // Al'Akir the Windlord
   ) },
+  // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
+  { id: 'dragon-priest', heroClass: 'PRIEST', cards: list(
+    ['VAN_CS1_130', 2], // Holy Smite
+    ['VAN_CS2_235', 2], // Northshire Cleric
+    ['VAN_CS2_004', 2], // Power Word: Shield
+    ['BRM_004', 2], // Twilight Whelp
+    ['AT_116', 2], // Wyrmrest Agent
+    ['VAN_EX1_622', 1], // Shadow Word: Death
+    ['FP1_023', 2], // Dark Cultist
+    ['GVG_010', 2], // Velen's Chosen
+    ['BRM_033', 2], // Blackwing Technician
+    ['BRM_020', 1], // Dragonkin Sorcerer
+    ['AT_017', 2], // Twilight Guardian
+    ['VAN_CS1_112', 2], // Holy Nova
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['BRM_034', 2], // Blackwing Corruptor
+    ['GVG_014', 1], // Vol'jin
+    ['AT_123', 1], // Chillmaw
+    ['BRM_029', 1], // Rend Blackhand
+    ['VAN_EX1_572', 1], // Ysera
+  ) },
 ];

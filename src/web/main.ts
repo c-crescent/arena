@@ -22,7 +22,7 @@ import { setUpInstall, updateIfSafe } from './install';
 import { battlecry, arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
 import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
-import { cardsOf, chosenDeck, newBuilding, newShelf, OPPONENT, shelfOf, WHY, type Duel } from './building';
+import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, shelfOf, WHY, type Duel } from './building';
 import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
 import { addCard as withCard, isPlayable, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
 import { pageAt } from '../decks/browse';
@@ -136,7 +136,7 @@ function turnAround(old: string, find: () => HTMLElement | null, axis: 'X' | 'Y'
   if (at) flip(old, at, el!.offsetHeight, find, axis);
 }
 
-const LISTS = ['.deck:not(.tracker) ul', '.tracker ul'];
+const LISTS = ['.deck:not(.tracker) ul', '.tracker ul', 'section:not(.rival) > .choices', '.rival .choices'];
 function draw(): void {
   const before = tempo.calm ? null : places();
   const scrolls = LISTS.map((list) => app.querySelector(list)?.scrollTop ?? 0);
@@ -1316,11 +1316,12 @@ function editDeck(deck: Deck): void {
 }
 
 function startDuel(deck: Deck): void {
-  const lists: Duel['lists'] = [[...deck.cards], [...OPPONENT.cards]];
+  const foe = chosenFoe(v);
+  const lists: Duel['lists'] = [[...deck.cards], [...foe.cards]];
   v.settings.deck = deck.id;
   saveSettings();
   v.place = 'constructed';
-  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, classes: [deck.heroClass, OPPONENT.heroClass], decks: [[...deck.cards], [...OPPONENT.cards]] }), { deckId: deck.id, lists });
+  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
   save();
   draw();
   openMatch();
@@ -1343,13 +1344,13 @@ function flyToDeck(id: string, from: Shown | null): void {
   void takeCard(from.html, id, from.at, () => deckSpot(id)).then(() => { if (row()) lightRow(row, id, deckSpot(id)); });
 }
 
-const BUILDING = new Set(['go', 'tab', 'cost', 'filters', 'clear', 'page', 'zoom', 'unzoom', 'step', 'hear', 'deck-class', 'edit', 'copy', 'delete', 'add', 'remove', 'curve', 'done', 'use', 'list', 'duel', 'again']);
+const BUILDING = new Set(['go', 'tab', 'cost', 'filters', 'clear', 'page', 'zoom', 'unzoom', 'step', 'hear', 'deck-class', 'edit', 'copy', 'delete', 'add', 'remove', 'curve', 'done', 'use', 'opponent', 'list', 'duel', 'again']);
 // False for a button that belongs to the rest of the game.
 function clickBuilding(name: string, arg: string): boolean {
   if (!BUILDING.has(name)) return false;
   const b = v.building;
   if (name === 'hear') { voice(arg, 'play'); return true; }
-  if (name !== 'add') sound(['use', 'deck-class', 'zoom', 'step'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button');
+  if (name !== 'add') sound(['use', 'opponent', 'deck-class', 'zoom', 'step'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button');
   if (name === 'duel' || name === 'again') {
     const id = v.duel?.deckId;
     if (name === 'again') finish(v.game!.winner);
@@ -1361,6 +1362,7 @@ function clickBuilding(name: string, arg: string): boolean {
     go(arg as Place);
   } else if (name === 'done') go('decks');
   else if (name === 'use') { v.settings.deck = arg; saveSettings(); }
+  else if (name === 'opponent') { v.settings.opponent = arg; saveSettings(); }
   else if (name === 'list') b.listOpen = !b.listOpen;
   else if (name === 'deck-class') editDeck(newDeck(crypto.randomUUID(), arg as CardClass, b.decks));
   else if (name === 'edit') editDeck(b.decks.find((d) => d.id === arg)!);

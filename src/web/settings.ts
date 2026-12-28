@@ -18,8 +18,8 @@ export type Tip = (typeof TIPS)[number];
 
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
 // `pool` is the card pool chosen last, which the pool screen offers first next time, `deck` the constructed deck played last,
-// and `tracker` whether the deck tracker is open.
-export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; tracker: boolean; pool?: PoolId; deck?: string; }
+// `opponent` the constructed opponent chosen last, and `tracker` whether the deck tracker is open.
+export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; tracker: boolean; pool?: PoolId; deck?: string; opponent?: string; }
 const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'GVG', 'TGT'];
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
 const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
@@ -42,6 +42,7 @@ export function parseSettings(raw: string | null): Settings {
     seen: Array.isArray(seen) ? TIPS.filter((t) => seen.includes(t)) : [],
     tracker: saved?.tracker === true,
     ...(typeof saved?.deck === 'string' && { deck: saved.deck }),
+    ...(typeof saved?.opponent === 'string' && { opponent: saved.opponent }),
     ...(POOL_IDS.includes(pool as PoolId) && { pool: pool as PoolId }),
   };
 }
