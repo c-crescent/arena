@@ -46,7 +46,7 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
     for the kill.
   - Amaz's Tempo Mage of August 2015. It fills the curve first. Effigy waits for a minion of 4 mana or more, and nothing is
     saved for Antonidas.
-  - Forsen's Pirate Rogue of August 2015. It fills the curve.
+  - Hyped's Midrange Rogue of March 2015. It fills the curve, with cheap removal early and strong minions late.
   - Orange's Dragon Warrior of August 2015. It removes threats and wins late. Alexstrasza is for the enemy hero, or its own
     when low, and Grommash for the kill.
   - The owner's Zoo Warlock. Its many buffs go on Nerubian Egg, and Doomguard waits until at most two other cards are in hand.
