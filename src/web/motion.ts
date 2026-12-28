@@ -38,8 +38,11 @@ function begin({ find, frames, ms, easing, start }: Lasting): void {
   if (motion) motion.currentTime = performance.now() - start;
 }
 export function sustain(find: Lasting['find'], frames: Keyframe[], ms: number, easing = 'ease-out'): void {
-  if (tempo.calm) return;
-  const item = { find, frames, easing, ms: ms * Math.min(1, tempo.pace), start: performance.now() };
+  if (!tempo.calm) hold(find, frames, ms * Math.min(1, tempo.pace), easing);
+}
+// The same, but also where motion is reduced: for a change of light only.
+export function hold(find: Lasting['find'], frames: Keyframe[], ms: number, easing = 'ease-out'): void {
+  const item = { find, frames, easing, ms, start: performance.now() };
   lasting.push(item);
   begin(item);
 }

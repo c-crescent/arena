@@ -2,7 +2,7 @@
 import { BUBBLE, HERO_ICE, ICE } from './art';
 import type { Look } from './looks';
 import {
-  actor, CARD, fly, inOut, layer, MINION, mix, part, present, quake, random, ripple, run, scatter, shatter, slash, slowing, spawn, spotOf, sustain, tempo,
+  actor, CARD, fly, hold, inOut, layer, MINION, mix, part, present, quake, random, ripple, run, scatter, shatter, slash, slowing, spawn, spotOf, sustain, tempo,
   type Place, type Spot,
 } from './motion';
 
@@ -356,6 +356,18 @@ export function swell(find: Find): void {
   sustain(find, [{ scale: 1, filter: 'brightness(2)' }, { scale: 1.2, filter: 'brightness(1.4)', offset: 0.3 }, { scale: 1, filter: 'none' }], 380);
 }
 export const pop = (find: Find) => sustain(find, [{ scale: 1 }, { scale: 1.9, offset: 0.35 }, { scale: 1 }], 460);
+// A trigger goes off: its lightning bolt lights up. Reduced motion keeps the light without the leap and the sparks.
+export function flare(find: Find): void {
+  const lamp = find();
+  const at = spotOf(lamp);
+  if (!lamp || !at) return;
+  const [off, on] = ['0 0 0 1.5px #8d7a52, 0 0 0 0 #ffd84a00', '0 0 0 2px #fffbe0, 0 0 14px 7px #ffd84a'];
+  const [dark, bright] = [{ boxShadow: off, background: '#1c1712' }, { boxShadow: on, background: '#b8780c' }];
+  hold(find, [dark, { ...bright, offset: 0.12 }, { ...bright, offset: 0.6 }, dark], 1000 * Math.max(0.5, Math.min(1, tempo.pace)));
+  if (tempo.calm) return;
+  sustain(find, [{ scale: 1 }, { scale: 2, offset: 0.15 }, { scale: 1.6, offset: 0.6 }, { scale: 1 }], 1000);
+  puff({ ...at, w: 95 }, 12, GOLD, { speed: 170, r: 3, pull: 120 });
+}
 export const fadeIn = (find: Find) => { find()?.animate([{ opacity: 0 }, { opacity: 1 }], 200); };
 
 export function closeBubble(find: Find): void {

@@ -11,7 +11,7 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import {
-  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, fold, gather, growIce, healingRing, mend, pop, rise, seize,
+  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, flare, fold, gather, growIce, healingRing, mend, pop, rise, seize,
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
@@ -485,6 +485,7 @@ function breakWeapon(who: number, shown: GameState, after: GameState, replaced =
 // Plays one beat. The opponent's beats are slower, since the player already knows what they did themselves.
 async function show(beat: Beat, shown: GameState, after: GameState, slow: boolean, action: Action): Promise<void> {
   const step = () => { if (v.game === shown) { applyBeat(shown, beat, after); draw(); } };
+  for (const key of beat.lit ?? []) flare(() => keyEl(key)?.querySelector<HTMLElement>('.bolt'));
   switch (beat.kind) {
     case 'card': return showPlay(beat, step, slow);
     case 'power':
@@ -724,6 +725,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'changes': return showChanges(shown, after, action, step);
+    case 'triggers': return pause(action.type !== 'END_TURN' ? 100 : slow ? 600 : 450);
     case 'turn':
       step();
       if (beat.who === ME) sound('turn');
@@ -1066,7 +1068,7 @@ let telling: LogLine[] = []; // the log of what is playing out now
 // The result is saved first, so reloading never undoes it.
 function settleAction(action: Action): void {
   const before = now();
-  const result = apply(before, action);
+  const result = apply(before, action, { showTriggers: true });
   const after = { ...result.state, log: [] };
   const drop = action.type === 'PLAY' && letGo?.iid === action.iid ? letGo : null;
   if (drop) letGo = null;

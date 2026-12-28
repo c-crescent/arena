@@ -1,5 +1,5 @@
 import { cardDef } from '../engine/data';
-import { effectiveCost, HERO_ATTACKER } from '../engine/game';
+import { effectiveCost, HERO_ATTACKER, partOfHit } from '../engine/game';
 import { powerCost, powerUsesAllowed } from '../engine/power';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
 import { specForChoice } from '../engine/targets';
@@ -11,8 +11,9 @@ import { LIFE_TAP, dealsDamage, destroys, splits } from './looks';
 export interface Cause { who: PlayerId; cardId: string | null; from: string; }
 export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; quiet?: true; }
 
-// One visible moment of an action. A null cardId is a card the human may not see.
-export type Beat =
+// One visible moment of an action. A null cardId is a card the human may not see. `lit` are the minions and weapons whose
+// triggers brought it about.
+export type Beat = { lit?: string[] } & (
   | { kind: 'card'; who: PlayerId; iid: number; cardId: string | null; target?: string }
   | { kind: 'power'; who: PlayerId; target?: string }
   | { kind: 'aim'; who: PlayerId; from: string; to: string; battlecry?: true; strikes?: boolean }
@@ -30,7 +31,8 @@ export type Beat =
   | { kind: 'weapon'; who: PlayerId; cardId: string }
   | { kind: 'draw'; who: PlayerId; cardId: string | null; iid: number }
   | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
-  | { kind: 'turn'; who: PlayerId };
+  | { kind: 'triggers' } // some that show nothing until the end, such as a buff
+  | { kind: 'turn'; who: PlayerId });
 
 // How heavily a minion lands, from 0 for a cost of 1 or less to 1 for a cost of 9 or more.
 export function heft(cardId: string): number {
@@ -54,6 +56,8 @@ export function arrange(events: GameEvent[], action: Action): GameEvent[] {
   return [{ ...events[i], target: 'target' in action ? action.target : undefined }, ...events.slice(0, i), ...events.slice(i + 1)];
 }
 
+const JOINS = new Set(['damage', 'heal', 'armor', 'shield', 'minionDies']);
+
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
   const beats: Beat[] = [];
   let cried = -1;
@@ -62,6 +66,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
   let acting: Cause | null = null;
   let fighting: string[] = [];
   let tapped = false;
+  const lit: string[] = [];
   const hit = (h: Hit, e: GameEvent) => {
     const source = e.sourceIid === undefined ? null : `m:${String(e.sourceIid)}`;
     let cause: Cause | undefined;
@@ -83,7 +88,10 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     const iid = e.iid as number;
     const target = e.target ? targetKey(e.target as Target) : undefined;
     const hidden = (id: string) => (who === human ? id : null);
+    if (e.type === 'turnStart' && e.turn !== undefined && lit.length) beats.push({ kind: 'triggers', lit: lit.splice(0) });
+    const n = beats.length;
     switch (e.type) {
+      case 'triggered': if (!partOfHit(cardId)) lit.push(iid === undefined ? `w:${who}` : `m:${iid}`); break;
       case 'cardPlayed':
         if (action.type !== 'PLAY') break;
         acting = { who, cardId, from: cardDef(cardId).type === 'MINION' ? `m:${iid}` : `h:${who}` };
@@ -141,6 +149,9 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'handTransform': if (who === human) beats.push({ kind: 'recast', iid, into: e.into as string }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
+    // They light up with the first thing that shows, which may have joined the beat before.
+    const shows = beats[n] ?? (JOINS.has(e.type) ? beats.at(-1) : undefined);
+    if (shows && lit.length) (shows.lit ??= []).push(...lit.splice(0));
   }
   for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield'));
   if (action.type === 'PLAY') {
@@ -153,7 +164,8 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
   if (kill > 1 && beats[0].kind === 'card' && beats.slice(1, kill).every((b) => b.kind === 'draw' || (b.kind === 'hits' && b.hits.every((h) => h.type === 'heal')))) beats.splice(1, 0, ...beats.splice(kill, 1));
   // A spell that changes minions and draws cards does so in that order.
   if (beats[0]?.kind === 'card' && beats.length > 1 && beats.slice(1).every((b) => b.kind === 'draw')) beats.splice(1, 0, { kind: 'changes' });
-  return strikeLast(beats);
+  const played = strikeLast(beats);
+  return lit.length ? [...played, { kind: 'triggers', lit }] : played;
 }
 
 // Whether a minion played from the hand has a Battlecry that does something. One that needed a target found none, and one with

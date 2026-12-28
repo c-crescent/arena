@@ -84,6 +84,24 @@ export function together(state: GameState, run: () => void): void {
   for (const ev of queue.sort((a, b) => age(a) - age(b))) react(state, ev);
 }
 
+// The game shows which minion or weapon a trigger belongs to. The search for the opponent's move does not need to know, so
+// only an action applied with `report` notes it.
+let reporting = false;
+export function report(on: boolean, run: () => void): void {
+  const was = reporting;
+  reporting = on;
+  try { run(); } finally { reporting = was; }
+}
+
+// Runs a trigger. If it did anything, `triggered` goes into the log ahead of what it did. Nothing reacts to that event.
+export function trigger(state: GameState, player: PlayerId, cardId: string, iid: number | undefined, run: () => void): void {
+  if (!reporting) { run(); return; }
+  const at = state.log.length;
+  const before = JSON.stringify(state.players);
+  run();
+  if (state.log.length > at || JSON.stringify(state.players) !== before) state.log.splice(at, 0, { type: 'triggered', player, cardId, iid });
+}
+
 // Everything that answers an event, for one already in the log.
 // Minions answer in order of play, oldest first, whoever owns them. `own` is something that takes its turn among them,
 // where the minion with that iid stood: a dying minion's Deathrattle.
@@ -98,12 +116,13 @@ export function react(state: GameState, ev: GameEvent, own?: { iid: number; run:
       if (m.silenced || (m.pendingDestroy && ev.type !== 'damage')) continue; // both sides of a fight are hit at once, so the dying still react
       if (!state.players[m.owner].board.includes(m)) continue;
       const fn = lookup(m.cardId, ev.type);
-      if (fn) fn(state, ev, m.owner, m);
+      if (fn) trigger(state, m.owner, m.cardId, m.iid, () => fn(state, ev, m.owner, m));
     }
     waiting?.run();
     for (const p of [state.active, other(state.active)]) {
       const weapon = state.players[p].weapon;
-      if (weapon) lookup(weapon.cardId, ev.type)?.(state, ev, p);
+      const fn = weapon && lookup(weapon.cardId, ev.type);
+      if (fn) trigger(state, p, weapon.cardId, undefined, () => fn(state, ev, p));
     }
     for (const p of [state.active, other(state.active)]) {
       for (const card of [...state.players[p].hand]) {

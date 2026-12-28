@@ -1731,3 +1731,18 @@ for (const [won, mine, theirs] of [[true, 'VAN_EX1_284', 'VAN_CS2_231'], [false,
     for (const row of ['mine', 'foe']) await expect(page.locator(`.hero-row.${row} .deck-pile b`)).toHaveText('1');
   });
 }
+
+test('the bolt of a trigger lights up when it happens, and only then', ONE_SIZE, async ({ page }) => {
+  const minion = {
+    owner: 0, baseAttack: 5, baseHealth: 5, buffAttack: 0, buffHealth: 0, auraAttack: 0, auraHealth: 0, tempAttack: 0, damage: 0, attack: 5, maxHealth: 5,
+    attacksThisTurn: 0, summonedTurn: 0, spellDamage: 0, soulOfForest: 0, ancestralSpirit: 0, wisdom: [], corruptionBy: -1, borrowedFrom: -1,
+  };
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { board: [{ ...minion, cardId: 'BRM_028', iid: 9100 }, { ...minion, cardId: 'VAN_CS2_142', iid: 9101, spellDamage: 1 }] } });
+  await expect(page.locator('[data-key="m:9101"] .spell-light')).toBeVisible();
+  await expect(page.locator('[data-key="m:9100"] .bolt')).toBeVisible();
+  const lit = () => page.evaluate(() => (document.querySelector('[data-key="m:9100"] .bolt')?.getAnimations().length ?? 0) > 0);
+  expect(await lit()).toBe(false);
+  await page.locator('[data-act="end"]').click();
+  await expect.poll(lit, { intervals: [20] }).toBe(true);
+});

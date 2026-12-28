@@ -109,7 +109,7 @@ describe('The Grand Tournament', () => {
     expect(stats(inspired('AT_090'), 1)).toEqual([2, 2]);
     expect(cardDef(hand(inspired('AT_127'))[0]).type).toBe('SPELL');
     expect(hand(inspired('AT_113'))).toEqual(['VAN_CS2_152']);
-    expect(names(inspired('AT_100'))).toContain(RECRUIT);
+    expect(names(inspired('AT_100')).filter((id) => id === RECRUIT)).toHaveLength(2); // one is the Hero Power's own
     expect(inspired('AT_091', 'PALADIN', (s) => { s.players[0].hp = 10; }).players[0].hp).toBe(12);
     const theirs = ready('PALADIN');
     putMinion(theirs, 1, 'AT_082');
