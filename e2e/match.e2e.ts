@@ -149,11 +149,11 @@ async function layoutProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
     const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    for (const el of all('.hand-card .face, .hero, .power, .weapon, .supply, .pile, .minion, .end-turn, .log-toggle, .menu-button')) {
+    for (const el of all('.hand-card .face, .hero, .power, .weapon, .supply, .pile, .minion, .end-turn, .log-toggle, .menu-button, .tracker-toggle')) {
       const r = el.getBoundingClientRect();
       const name = `${el.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`off screen: ${name}`);
-      for (const b of all('.end-turn, .log-toggle, .menu-button')) if (el !== b && hit(r, b.getBoundingClientRect())) problems.push(`touches ${b.className}: ${name}`);
+      for (const b of all('.end-turn, .log-toggle, .menu-button, .tracker-toggle')) if (el !== b && hit(r, b.getBoundingClientRect())) problems.push(`touches ${b.className}: ${name}`);
     }
     for (const card of all('.hand-card:not(.selected) .face')) for (const other of all('.hero, .power, .weapon, .minion')) {
       if (hit(card.getBoundingClientRect(), other.getBoundingClientRect())) problems.push(`card covers ${other.className}`);
@@ -296,6 +296,51 @@ test('the log opens on the left, stays open while playing, and closes', async ({
   await panel.locator('[data-act="log"]').click();
   await expect(panel).toHaveCount(0);
 });
+
+test('the deck tracker opens beside the match, follows a draw and remembers that it was open', async ({ page }) => {
+  await quickMatch(page);
+  const [INTELLECT, BOAR] = ['VAN_CS2_023', 'VAN_CS2_171'];
+  await setUp(page, [INTELLECT], 7, 10, { me: { deck: [BOAR, RAPTOR, RAPTOR, YETI].map((cardId, i) => ({ iid: 9500 + i, cardId, costMod: 0 })) } });
+  const tracker = page.locator('.tracker');
+  const line = (id: string) => tracker.locator(`li[data-card="${id}"]`);
+  await expect(tracker).toHaveCount(0);
+  await page.locator('.tracker-toggle').click();
+  await expect(tracker.locator('.count')).toHaveText('4');
+  await expect(line(RAPTOR).locator('em')).toContainText('2');
+  await settled(page);
+  const roomy = await page.evaluate(() => matchMedia('(min-width: 1260px) and (min-height: 501px)').matches);
+  if (roomy) {
+    expect(await layoutProblems(page)).toEqual([]);
+    const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.pile, .end-turn, .menu-button, .tracker-toggle')].map((e) => e.getBoundingClientRect().right)));
+    expect((await tracker.boundingBox())!.x).toBeGreaterThan(right);
+  } else for (const b of ['.menu-button', '.tracker-toggle']) await page.locator(b).click({ trial: true });
+  if (!roomy) await page.locator('.tracker-toggle').click(); // it lies over the board here
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  if (!roomy) await page.locator('.tracker-toggle').click();
+  await expect(tracker.locator('.count')).toHaveText('2');
+  await expect(line(RAPTOR)).not.toHaveClass(/gone/);
+  await expect(line(RAPTOR).locator('em')).toHaveCount(0);
+  await page.evaluate(() => { delete (localStorage as { setItem?: unknown }).setItem; });
+  await page.reload();
+  await expect(tracker).toHaveCount(roomy ? 1 : 0);
+});
+
+for (const [width, height] of [[1260, 1000], [1280, 720], [1366, 650], [1440, 900], [1920, 945], [1920, 1200]]) {
+  test(`the deck tracker covers nothing at ${width} by ${height}`, ONE_SIZE, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await quickMatch(page);
+    await setUp(page, Array<string>(10).fill(YETI), 7);
+    await page.locator('.tracker-toggle').click();
+    expect(await layoutProblems(page)).toEqual([]);
+    const at = (await page.locator('.tracker').boundingBox())!;
+    expect(at.x + at.width).toBeLessThanOrEqual(width);
+    expect(at.y + at.height).toBeLessThanOrEqual(height);
+    const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.pile, .end-turn, .hand-card .face, .menu-button, .tracker-toggle')].map((e) => e.getBoundingClientRect().right)));
+    expect(at.x).toBeGreaterThan(right);
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.power')].every((e) => e.offsetWidth === e.offsetHeight))).toBe(true);
+  });
+}
 
 test('every card in a full hand can be picked up', async ({ page }) => {
   await quickMatch(page);

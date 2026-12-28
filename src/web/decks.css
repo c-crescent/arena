@@ -68,3 +68,16 @@ input { user-select: text; -webkit-user-select: text; }
   .opening { gap: 8px; padding: 10px; } .opening .foe-toggle { position: absolute; left: 10px; right: auto; bottom: 10px; width: auto; padding: 6px 12px; }
   .foe-deck { padding: 8px; gap: 6px; } .foe-deck .curve { display: none; } .modal.zoom { gap: 14px; padding: 10px; } .listing { padding-block: 8px; } .listing .deck { padding: 8px 12px; } .listing .curve { --bar: 22px; }
 }
+
+/* The deck tracker stands beside the decks, in the empty space on the right. Where that is too narrow the table moves left,
+   and then the board shrinks. On small screens it lies over the table instead, clear of its button and the gear. */
+.tracker-toggle { position: fixed; z-index: 9; bottom: 54px; right: calc(8px + var(--right)); width: 40px; height: 40px; padding: 8px; border-radius: 50%; color: var(--gold); } .tracker-toggle svg { display: block; width: 100%; height: 100%; }
+.tracker-toggle[aria-expanded="true"] { background: var(--gold); color: #2a1c0c; }
+.match .tracker { --row: 26px; position: fixed; z-index: 8; right: 0; top: 0; width: 250px; height: 100dvh; padding: 6px 56px 6px 8px; gap: 5px; border-width: 0 0 0 1px; border-color: var(--gold); border-radius: 0; box-shadow: -8px 0 24px #000a; }
+.tracker ul { margin-right: 0; padding-right: 0; scrollbar-gutter: auto; } .tracker li { height: var(--row); margin-bottom: 2px; font-size: calc(var(--row) * .3 + 5px); } .tracker li b { width: calc(var(--row) - 3px); height: calc(var(--row) - 2px); font-size: calc(var(--row) * .3 + 6px); } .tracker li strong { padding: 0 5px; }
+.tracker .gone { opacity: .38; filter: grayscale(1); } .tracker .added strong::after { content: ' +'; color: var(--go); font-weight: bold; }
+@media (min-width: 1260px) and (min-height: 501px) {
+  :root:has(.tracker) { --m: min(clamp(44px, min(8.4vw, 12.5vh), 104px), (100vw - 658px) / 7); --track: clamp(200px, var(--edge), 250px); --right: max(var(--edge), min(2 * var(--edge), var(--track) + 4px)); --left: calc(2 * var(--edge) - var(--right)); }
+  .match:has(.tracker) .hand { padding-inline: 60px; }
+  .match .tracker { --row: clamp(19px, (100dvh - 64px) / var(--n) - 2px, 30px); right: calc(var(--right) + 2px - var(--track)); top: 8px; width: var(--track); height: auto; max-height: calc(100dvh - 16px); padding: 8px; border: 1px solid #4a3a26; border-radius: 12px; box-shadow: none; }
+}

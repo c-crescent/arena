@@ -11,6 +11,7 @@ import type { Settings, Tip } from './settings';
 import { powerCost, TOTEM_CHOICES } from '../engine/power';
 import { button, cardBack, cardFace, cardKind, deckTiles, manaCurve, portrait, tally } from './pieces';
 import { buildingOverlay, buildingScreen, foePanel, duelResult, type Building, type Duel } from './building';
+import { trackerButton, trackerPanel } from './tracker';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
 // Where the player is when no match is on. Whatever run waits stays behind the Arena button.
@@ -331,6 +332,7 @@ function matchScreen(v: View): string {
     <button class="end-turn" data-act="end" data-arg="" ${canEnd ? '' : 'disabled'}><span class="lid ${idle ? 'idle' : canEnd ? '' : 'off'}">${myTurn ? 'End turn' : 'Enemy turn'}</span></button></div>
     ${heroRow(v, ME, legal, step)}${opening ? '<div class="hand"></div>' : handRow(v, legal, step)}${reader(v, step)}
     ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
+    ${v.settings.tracker ? trackerPanel(v) : ''}${trackerButton(v.settings.tracker)}
     ${step ? choiceModal(v, step) : ''}
     ${over ? resultModal(v) : ''}${opening ? openingHand(v) : ''}</main>`;
 }

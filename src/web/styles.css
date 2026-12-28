@@ -3,7 +3,7 @@
   --go: #6fdc5a; --aim: #ff6a4d; --mana: #4aa3ff; --atk: #96610a; --hp: #b3261e;
   --go-edge: drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 1.5px var(--go)) drop-shadow(0 0 7px var(--go));
   --rare: #4b95ff; --epic: #bb6bff; --legendary: #ff9d2e;
-  --edge: 0px;
+  --edge: 0px; --left: var(--edge); --right: var(--edge);
   --m: clamp(44px, min(8.4vw, 12.5vh), 104px);
   --hand: clamp(66px, min(13vw, 17vh), 122px);
   --hero: clamp(66px, 19vh, 230px);
@@ -119,7 +119,7 @@ button.pick:hover { transform: translateY(-6px); }
 .laurel .rays { z-index: -1; inset: calc(var(--laurel) * -.7); }
 
 .match { --log: 270px; position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
-.table { position: relative; display: flex; flex-direction: column; height: 100%; padding: 8px calc(12px + var(--edge)) 0; }
+.table { position: relative; display: flex; flex-direction: column; height: 100%; padding: 8px calc(12px + var(--right)) 0 calc(12px + var(--left)); }
 /* As wide as seven minions. */
 .match { --field: max(calc(var(--m) * 7 + 96px), 460px); --beside: 14px; }
 .middle-row { position: relative; z-index: 1; flex: 1 1 0; display: grid; grid-template: 1fr / minmax(0, 1fr) minmax(0, var(--field)) minmax(0, 1fr); gap: var(--beside); align-items: center; }
@@ -175,7 +175,7 @@ button.pick:hover { transform: translateY(-6px); }
 .secret { width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #7d3bb8; color: #fff; font: bold 13px/20px Georgia, serif; }
 .side { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); min-width: 0; } .side.left { justify-content: flex-end; }
 .weapon { position: relative; flex: none; width: calc(var(--hero) * .6); height: calc(var(--hero) * .6); } .weapon .oval { border-color: var(--gold); } .foe .weapon { width: calc(var(--hero) * .52); height: calc(var(--hero) * .52); } .weapon.none { display: none; } .weapon b { font-size: max(13px, var(--hero) / 11); }
-.power { position: relative; overflow: hidden; width: calc(var(--hero) * .6); height: calc(var(--hero) * .6); border-radius: 50%; background: var(--panel2); border: 2px solid var(--gold); color: var(--text); font-size: 12px; line-height: 1.1; padding: 4px; }
+.power { position: relative; flex: none; overflow: hidden; width: calc(var(--hero) * .6); height: calc(var(--hero) * .6); border-radius: 50%; background: var(--panel2); border: 2px solid var(--gold); color: var(--text); font-size: 12px; line-height: 1.1; padding: 4px; }
 .power .price { position: absolute; top: 2px; left: 50%; translate: -50%; z-index: 1; min-width: 1.4em; border-radius: 50%; background: #1d4f91; border: 1px solid #fff; font-size: 14px; line-height: 1.4; } .power .price.cut { color: #7dff6a; } .power .price.taxed { color: #ff9c86; }
 .power img { position: absolute; width: 301%; left: -109%; top: -73%; } .power.art-ok .plain { visibility: hidden; }
 .foe .power { width: calc(var(--hero) * .52); height: calc(var(--hero) * .52); font-size: 11px; cursor: default; } .power.used { border-color: #6b5636; background: radial-gradient(circle, #6b5636 0 14%, #2b2118 16% 44%, #6b5636 46% 52%, #2b2118 54%); } .power.used > * { visibility: hidden; }
@@ -232,13 +232,15 @@ button.pick:hover { transform: translateY(-6px); }
 .log-open .reveal { left: calc(var(--log) + 4px); }
 @media (min-width: 861px) and (min-height: 501px) {
   /* The card the opponent plays hangs under Log, which stands at the middle of what the hand leaves free. */
-  .reveal { --w: min(210px, 33vh, 50vw - var(--field) / 2 - 22px); --under: calc(50vw - var(--field) / 2 - 14px - var(--w)); left: var(--under); top: calc(50% - var(--hand) * .765 + 33px); transform: none; }
+  .reveal { --w: min(210px, 33vh, 50vw - var(--field) / 2 - 22px); --under: calc(50vw - var(--field) / 2 - 14px - var(--w) + var(--left) - var(--edge)); left: var(--under); top: calc(50% - var(--hand) * .765 + 33px); transform: none; }
   .log-open .reveal { left: max(var(--log) + 4px, var(--under)); }
+  /* What the hero, the power and the deck leave of half the table, so ten crystals always fit in one row beside them. */
+  .mana { --gem: min(clamp(12px, 1.4vw, 20px), (var(--m) * 3.5 + 132px - var(--hero) * 1.1 - var(--pile)) / 10); width: calc(var(--gem) * 10 + 37px); }
 }
 .page { position: relative; }
-.menu-button { position: fixed; z-index: 27; bottom: 8px; right: calc(8px + var(--edge)); width: 40px; height: 40px; padding: 7px; border-radius: 50%; color: var(--gold); } .menu-button svg { display: block; width: 100%; height: 100%; }
+.menu-button { position: fixed; z-index: 27; bottom: 8px; right: calc(8px + var(--right)); width: 40px; height: 40px; padding: 7px; border-radius: 50%; color: var(--gold); } .menu-button svg { display: block; width: 100%; height: 100%; }
 .backdrop { position: fixed; inset: 0; z-index: 25; background: #0b080599; } .help { background: #0b0805e0; }
-.menu { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 12px; pointer-events: none; } .popup { place-items: end; padding: 8px calc(8px + var(--edge)) 56px 8px; }
+.menu { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 12px; pointer-events: none; } .popup { place-items: end; padding: 8px calc(8px + var(--right)) 56px 8px; }
 .menu-panel { width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; padding: 0 24px 20px; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; font-size: 15px; pointer-events: auto; }
 .popup .menu-panel { width: max-content; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 34px #000c; } .popup hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .popup label { display: grid; gap: 3px; } .popup label span { font-size: 13px; line-height: 1.2; color: var(--muted); } .popup select, .popup > * > .btn { min-height: 42px; padding: 6px 12px; font: inherit; }

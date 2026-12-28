@@ -95,6 +95,7 @@ result to one or the other. A deck deleted meanwhile drops the result.
 | `src/web/drag.ts` | Pointer events to drags. `main.ts` decides what a drag means. Pointers cannot play a card by clicking; the click flow in `interaction.ts` remains for attacks, hero powers and targets chosen after a drop. There is no keyboard support, by choice. |
 | `src/web/render.ts` | View → HTML string for the match and the Arena. `View.place` says which screen is up when no match is. |
 | `src/web/building.ts`, `decks.css` | The Collection, Deck Building and Constructed screens, and the enemy deck list during a match. Their clicks are in `clickBuilding` in `main.ts`. Typing in the search box replaces only the cards, so the box keeps the focus. |
+| `src/web/tracker.ts` | The deck tracker: your starting list against what `v.game` still has in the deck, so it follows the animations and gives nothing away early. `toggleTracker` in `main.ts` adds or removes only the panel. Its place is worked out in `decks.css` from `--edge`; where the empty space is too narrow the table shifts left (`--left`, `--right`) and the board shrinks. Below 1260 by 501 it lies over the table and starts closed. |
 | `src/web/pieces.ts` | Card faces, portraits, the mana curve and deck lines, shared by both. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |

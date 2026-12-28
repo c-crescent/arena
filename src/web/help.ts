@@ -87,6 +87,7 @@ export function helpHtml(settings: Settings): string {
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>
       <li>Log lists everything that has happened.</li>
+      <li>The cards button above the gear opens the deck tracker: the cards left in your deck, by cost and never in their order. A + marks cards that were not in the deck you started with.</li>
       <li>The gear in the bottom right corner has the speeds, the sound and a way to concede. During a draft or between matches it has New draft, which goes back to choosing a hero.</li></ul></section>
     <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>`);
 }

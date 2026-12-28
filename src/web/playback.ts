@@ -3,7 +3,7 @@ import { effectiveCost, HERO_ATTACKER } from '../engine/game';
 import { powerCost, powerUsesAllowed } from '../engine/power';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
 import { specForChoice } from '../engine/targets';
-import type { Action, GameEvent, GameState, PlayerId, Target } from '../engine/types';
+import type { CardInstance, Action, GameEvent, GameState, PlayerId, Target } from '../engine/types';
 import { targetKey } from './interaction';
 import { LIFE_TAP, dealsDamage, destroys, splits } from './looks';
 
@@ -209,6 +209,9 @@ function placeMinion(shown: GameState, after: GameState, iid: number): boolean {
   return true;
 }
 
+// Not always the top card: some effects pull out a certain one, and the deck tracker would show the loss of another.
+const takeFrom = (deck: CardInstance[], is: (card: CardInstance) => boolean): CardInstance | undefined => deck.splice(Math.max(0, deck.findIndex(is)), 1)[0];
+
 // Moves the displayed match one beat closer to `after`. Only for show: the caller ends by displaying `after`.
 export function applyBeat(shown: GameState, beat: Beat, after: GameState): void {
   switch (beat.kind) {
@@ -236,7 +239,7 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     }
     case 'lost': {
       const pl = shown.players[beat.who];
-      if (beat.how === 'burned') { pl.deck.shift(); return; }
+      if (beat.how === 'burned') { takeFrom(pl.deck, (c) => c.cardId === beat.cardId); return; }
       const i = pl.hand.findIndex((h) => h.cardId === beat.cardId && !after.players[beat.who].hand.some((x) => x.iid === h.iid));
       if (i >= 0) pl.hand.splice(i, 1);
       return;
@@ -302,7 +305,7 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     case 'draw': {
       const pl = shown.players[beat.who];
       const drawn = after.players[beat.who].hand.find((h) => h.iid === beat.iid);
-      const next = pl.deck.shift();
+      const next = takeFrom(pl.deck, (c) => c.iid === beat.iid);
       // Under its own name, even if it changes a beat later.
       if (drawn ?? next) pl.hand.push({ ...(drawn ?? next)!, ...(beat.cardId && { cardId: beat.cardId }) });
       return;
