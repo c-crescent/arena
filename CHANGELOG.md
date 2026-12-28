@@ -6,6 +6,18 @@ Notable changes to Classic Arena, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- A fourth card pool, Classic to Blackrock Mountain, with the 31 cards of April 2015 at their launch stats and wording.
+  Your opponent drafts from it too.
+- The new cards' sounds. Nefarian greets the class he faces, and Majordomo Executus's Ragnaros has a hero
+  portrait and power of his own. Some new spells borrow another card's sound.
+
+### Changed
+- Opponents draft Dragons with the cards that want them, Flamewaker with spells and Grim Patron with cards that
+  damage every minion.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

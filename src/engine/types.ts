@@ -126,6 +126,10 @@ export interface PlayerState {
   spellsCostMore?: number;
   // Friendly minions that died this turn, in order, for Kel'Thuzad.
   diedThisTurn?: string[];
+  // Friendly minions that died this game, for Resurrect.
+  graveyard?: string[];
+  // Dragon Consort: taken off the next Dragon played.
+  dragonDiscount?: number;
 }
 
 export type Target =
@@ -145,7 +149,7 @@ export interface GameEvent {
 }
 
 // Which card pool a run drafts from. Random cards in a game come from it too.
-export type PoolId = 'CLASSIC' | 'NAXX' | 'GVG';
+export type PoolId = 'CLASSIC' | 'NAXX' | 'GVG' | 'BRM';
 
 export interface GameState {
   rngState: number;

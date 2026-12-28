@@ -53,11 +53,16 @@ export function hasChargeAura(state: GameState, m: Minion): boolean {
   return false;
 }
 
+const FALLING_COST = new Set(['BRM_001', 'BRM_003', 'BRM_009', 'BRM_025']);
+
 export function costAuraDelta(state: GameState, player: PlayerId, cardId: string): number {
   const def = cardDef(cardId);
   const me = state.players[player];
   const foe = state.players[(1 - player) as PlayerId];
   let delta = 0;
+  // Volcanic Lumberer, Volcanic Drake, Dragon's Breath and Solemn Vigil: every death this turn, on either side.
+  if (FALLING_COST.has(cardId)) delta -= (me.diedThisTurn?.length ?? 0) + (foe.diedThisTurn?.length ?? 0);
+  if (def.race === 'DRAGON') delta -= me.dragonDiscount ?? 0;
   const count = (p: typeof me, id: string) => p.board.filter((m) => m.cardId === id && !m.silenced).length;
   if (def.type === 'MINION') {
     delta += count(me, 'VAN_EX1_616') + count(foe, 'VAN_EX1_616');

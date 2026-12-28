@@ -5,6 +5,7 @@ import './cards2';
 import './cards3';
 import './naxx';
 import './gvg';
+import './brm';
 
 export { SCRIPTS };
 export { HERO_POWER_TARGETS } from './cards3';

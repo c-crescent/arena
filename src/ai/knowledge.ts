@@ -20,6 +20,7 @@ export const AREA_DAMAGE = new Set([
   'VAN_CS2_032', 'VAN_CS2_028', 'VAN_CS2_025', 'VAN_CS2_093', 'VAN_CS1_112', 'VAN_CS2_062', 'VAN_EX1_259',
   'VAN_CS2_012', 'VAN_NEW1_007', 'VAN_EX1_129', 'VAN_EX1_400', 'VAN_CS2_233', 'VAN_EX1_407', 'VAN_EX1_312',
   'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114', 'FP1_019', 'GVG_008',
+  'BRM_005', 'BRM_015',
 ]);
 
 // Buffs for one turn that only pay off with a board ready to attack.
@@ -32,7 +33,7 @@ export const BURN: Record<string, number> = {
   VAN_EX1_173: 5, VAN_CS2_012: 4, VAN_CS2_094: 3, VAN_EX1_384: 8, VAN_DS1_233: 5, VAN_CS1_130: 2, VAN_EX1_624: 5,
   VAN_EX1_308: 4, VAN_CS2_061: 2, VAN_EX1_320: 3, VAN_EX1_408: 4, VAN_EX1_278: 1, VAN_CS2_093: 2, VAN_CS1_112: 2,
   VAN_EX1_570: 4, VAN_CS2_105: 4, VAN_CS2_005: 2, VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
-  GVG_015: 3, GVG_038: 4, GVG_073: 3, GVG_009: 3,
+  GVG_015: 3, GVG_038: 4, GVG_073: 3, GVG_009: 3, BRM_003: 4, BRM_011: 2, BRM_013: 3, BRM_030t: 4,
 };
 
 // Burn with no other target. Nothing is gained by holding it once the mana is there.
@@ -51,7 +52,7 @@ export const CLASS_BURST: Record<string, [mana: number, damage: number][]> = {
 };
 
 export const POWER_DAMAGE: Record<string, number> = {
-  VAN_HERO_03bp: 1, VAN_HERO_05bp: 2, VAN_HERO_06bp: 1, VAN_HERO_08bp: 1, SHADOWFORM_1: 2, SHADOWFORM_2: 3,
+  BRM_027p: 8, VAN_HERO_03bp: 1, VAN_HERO_05bp: 2, VAN_HERO_06bp: 1, VAN_HERO_08bp: 1, SHADOWFORM_1: 2, SHADOWFORM_2: 3,
 };
 
 export const best = (table: [number, number][] | undefined, mana: number): number =>
@@ -70,10 +71,12 @@ export const ENGINES: Record<string, number> = {
   GVG_006: 3, GVG_021: 6, GVG_027: 3, GVG_028: 4, GVG_039: 2, GVG_040: 2, GVG_049: 3, GVG_062: 1, GVG_067: 1, GVG_068: 2,
   GVG_072: 1, GVG_075: 2, GVG_087: 2, GVG_089: 1, GVG_094: 1, GVG_103: 2, GVG_104: 2, GVG_106: 2, GVG_111: 3, GVG_116: 4,
   GVG_117: 3, GVG_118: 6, GVG_122: 2,
+  BRM_002: 2, BRM_006: 2, BRM_016: 1, BRM_019: 3, BRM_020: 1, BRM_022: 2, BRM_028: 5, BRM_031: 5,
 };
 
 // What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
 export const DEATHRATTLES: Record<string, number> = {
+  BRM_027: -3,
   VAN_EX1_012: 1.5, VAN_EX1_016: 5, VAN_EX1_029: 1, VAN_EX1_096: 1.5, VAN_EX1_097: 1, VAN_EX1_110: 7, VAN_EX1_383: 5,
   VAN_EX1_534: 5, VAN_EX1_556: 2.5, VAN_EX1_577: -2, FP1_024: 0.5, FP1_026: -0.5, GVG_076: 0.5, GVG_078: 0.5,
   FP1_002: 4, FP1_007: 6, FP1_012: 3, FP1_011: 1.5, FP1_023: 2, FP1_022: 2, FP1_004: 1.5, FP1_014: 2, FP1_015: 2,
@@ -92,7 +95,7 @@ export const DEATHRATTLE_STATS: Record<string, number> = {
 export const PLAY_TRIGGERS = new Set([
   'VAN_NEW1_019', 'VAN_EX1_044', 'VAN_NEW1_026', 'VAN_EX1_095', 'VAN_NEW1_012', 'VAN_EX1_614', 'VAN_CS2_237', 'VAN_EX1_084',
   'VAN_EX1_080', 'VAN_EX1_258', 'VAN_EX1_055', 'VAN_EX1_608', 'VAN_EX1_559', 'VAN_EX1_509',
-  'GVG_006', 'GVG_025', 'GVG_062', 'GVG_075', 'GVG_104', 'GVG_117',
+  'GVG_006', 'GVG_025', 'GVG_062', 'GVG_075', 'GVG_104', 'GVG_117', 'BRM_002', 'BRM_020',
 ]);
 
 // Minions whose place in the line changes what they or their neighbours do.

@@ -40,3 +40,7 @@ export function setMana(s: GameState, p: PlayerId, n: number): void {
 export function clearHand(s: GameState, p: PlayerId): void {
   s.players[p].hand = [];
 }
+
+// Whole games run without yielding, and Vitest gives up on a worker that cannot answer for 60 seconds, so the
+// files with long tests let it answer between them.
+export const breathe = () => new Promise<void>((done) => setImmediate(done));

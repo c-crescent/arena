@@ -45,6 +45,7 @@ export const POOL_SETS: Record<PoolId, readonly string[]> = {
   CLASSIC: ['VANILLA'],
   NAXX: ['VANILLA', 'NAXX'],
   GVG: ['VANILLA', 'NAXX', 'GVG'],
+  BRM: ['VANILLA', 'NAXX', 'GVG', 'BRM'],
 };
 
 // Promo set: the only cards excluded from Arena before 2016 (hearthstone.wiki.gg/wiki/Arena).

@@ -96,7 +96,7 @@ describe('the pool screen', () => {
   const view = (settings: string | null): View => ({ run: null, choosingPool: true, game: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: parseSettings(settings) });
   it('remembers the last pool, and ignores one it does not know', () => {
     expect(parseSettings(JSON.stringify({ pool: 'NAXX' })).pool).toBe('NAXX');
-    expect(parseSettings(JSON.stringify({ pool: 'BRM' })).pool).toBeUndefined();
+    expect(parseSettings(JSON.stringify({ pool: 'TGT' })).pool).toBeUndefined();
   });
   it('puts the last choice first and marks it, and starts on Classic the first time', () => {
     const first = (html: string) => html.match(/class="pool-pick ([^"]*)" data-act="pool" data-arg="(\w+)"/)!.slice(1);

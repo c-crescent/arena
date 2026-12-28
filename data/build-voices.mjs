@@ -16,6 +16,12 @@ const BORROWED = {
   EX1_116t: ['Ds1_whelptoken_Whelp_EnterPlay1.wav', 'Ds1_whelptoken_Whelp_Attack1.wav', 'Ds1_whelptoken_Whelp_Death2.wav'],
   PRO_001at: ['EX1_506_Murloc_Scout_EnterPlay1.wav', 'EX1_506_Murloc_Scout_Attack2.wav', 'EX1_506_Murloc_Scout_Death2.wav'],
   VAN_skele11: ['', 'NAX4_03_Skeleton_Attack.wav', 'NAX4_03_Skeleton_Death.wav'],
+  // Blackrock Mountain's legendaries borrow lines from their boss fights, and its Imp the Goblins vs Gnomes Imp.
+  BRM_006t: ['SFX_GVG_045t_Imp_EnterPlay.wav', 'SFX_GVG_045t_Imp_Attack.wav', 'SFX_GVG_045t_Imp_Death.wav'],
+  BRM_027: ['VO_BRMA06_1_START_01.wav', 'VO_BRMA06_1_TURN1_02_ALT.wav', 'BRM_027_MajordomoExecutus_Death_1.wav'],
+  BRM_028: ['VO_BRMA03_1_CARD_04.wav', 'VO_BRMA03_1_HERO_POWER_06.wav', 'VO_BRM_028_Death_08.wav'],
+  BRM_029: ['VO_BRMA09_1_START_01.wav', 'VO_BRMA09_1_RESPONSE_04.wav', 'VO_BRM_029_Death_10.wav'],
+  BRM_030: ['VO_BRMA13_1_HP_GENERIC_18.wav', 'VO_BRM_030_Attack_20.wav', 'VO_BRM_030_Death_21.wav'],
   VAN_EX1_614: ['VO_TUTORIAL_05_ILLIDAN_01_02.wav', 'VO_TUTORIAL_05_ILLIDAN_04_05.wav', 'VO_EX1_614_Death_01.wav', 'Pegasus_Stinger_Demon_HumanVillain.wav'],
 };
 

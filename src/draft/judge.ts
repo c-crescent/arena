@@ -5,7 +5,9 @@ import { DECK_SIZE } from './arena';
 const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
 
 const has = (race: string) => (id: string) => cardDef(id).race === race;
-// What a card's `with` counts in the rest of the deck, and how many of those earn +1 and, where there are two, +2.
+const WHIRLWINDS = new Set(['VAN_EX1_400', 'FP1_021', 'BRM_015']); // Whirlwind, Death's Bite, Revenge
+// What a card's `with` counts in the rest of the deck. Each of the `at` counts reached adds 1, so a count listed twice
+// adds 2: the sheet's "much better".
 const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] }> = {
   mech: { counts: has('MECHANICAL'), at: [3, 5] },
   beast: { counts: has('BEAST'), at: [3, 5] },
@@ -15,6 +17,11 @@ const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] 
   demon: { counts: has('DEMON'), at: [2, 4] },
   pirate: { counts: has('PIRATE'), at: [2, 4] },
   spell: { counts: (id) => cardDef(id).type === 'SPELL', at: [8] },
+  'spell-strong': { counts: (id) => cardDef(id).type === 'SPELL', at: [6, 9] },
+  dragon: { counts: has('DRAGON'), at: [2, 4] },
+  'dragon-strong': { counts: has('DRAGON'), at: [2, 2, 4, 4] },
+  // Grim Patron: the Warrior cards that do a little damage to everything.
+  whirlwind: { counts: (id) => WHIRLWINDS.has(id), at: [1, 1, 2, 3] },
 };
 export const TOP_RATING = 5;
 

@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createPolicy } from '../src/ai/planner';
 import { parseSwitches } from '../src/ai/switches';
 import { apply } from '../src/engine/game';
 import { cloneState } from '../src/engine/state';
 import { expectedWins, formatReport, summarize } from '../src/sim/report';
 import { playPairs } from '../src/sim/tune';
-import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { clearHand, giveCard, putMinion, setMana, startGame, breathe } from './helpers';
+
+afterEach(breathe);
 
 describe('tune harness', () => {
   it('scores a policy against itself at exactly half in every pair', () => {

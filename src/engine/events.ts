@@ -164,6 +164,7 @@ export function processDeaths(state: GameState): void {
     for (const m of dying) {
       const pos = positions.get(m.iid) ?? 0;
       (state.players[m.owner].diedThisTurn ??= []).push(m.cardId);
+      (state.players[m.owner].graveyard ??= []).push(m.cardId);
       if (THADDIUS_PARTS.includes(m.cardId) && !state.fallen?.includes(m.cardId)) (state.fallen ??= []).push(m.cardId);
       emit(state, { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos });
       afterDeathHook(state, m.owner);
