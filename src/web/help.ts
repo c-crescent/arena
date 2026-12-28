@@ -38,9 +38,10 @@ const PACES = Object.keys(SPEEDS).map((s): [string, string] => [s, s[0].toUpperC
 const panel = (kind: string, title: string, body: string) => `<div class="backdrop" data-act="menu" data-arg="close"></div>
   <div class="menu ${kind}" role="dialog" aria-modal="true" aria-label="${title}"><div class="menu-panel">${body}</div></div>`;
 
-export function menuHtml(settings: Settings, inMatch: boolean): string {
+export function menuHtml(settings: Settings, inMatch: boolean, canRedraft: boolean): string {
   return panel('popup', 'Settings', `
     ${inMatch ? '<button class="btn danger" data-act="concede" data-arg="">Concede match</button><hr>' : ''}
+    ${canRedraft ? '<button class="btn danger" data-act="redraft" data-arg="">New draft</button><hr>' : ''}
     ${choice('Your animation speed', 'mySpeed', PACES, settings.mySpeed)}
     ${choice('Opponent speed', 'speed', PACES, settings.speed)}
     ${choice('Sound', 'volume', VOLUMES.map((n) => [n, String(n)]), settings.volume)}
@@ -52,6 +53,7 @@ export function menuHtml(settings: Settings, inMatch: boolean): string {
 const ASKS = {
   concede: ['Concede this match?', 'It counts as a loss.', 'Concede'],
   abandon: ['Abandon this run?', 'Your deck and record will be lost.', 'Abandon run'],
+  redraft: ['Start a new draft?', 'Your deck and record will be lost.', 'New draft'],
 } as const;
 export function askHtml(kind: keyof typeof ASKS): string {
   const [question, detail, yes] = ASKS[kind];
@@ -78,6 +80,6 @@ export function helpHtml(settings: Settings): string {
       <li>You gain a mana crystal each turn, up to 10. The round picture beside your hero is your hero power, which costs 2 mana and works once a turn.</li>
       <li>End turn turns green when you have nothing left to do.</li>
       <li>Log lists everything that has happened.</li>
-      <li>The gear in the bottom right corner has the speeds, the sound and a way to concede.</li></ul></section>
+      <li>The gear in the bottom right corner has the speeds, the sound and a way to concede. During a draft or between matches it has New draft, which goes back to choosing a hero.</li></ul></section>
     <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>`);
 }

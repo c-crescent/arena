@@ -791,7 +791,7 @@ function animateDraft(name: string, arg: string): (() => void) | null {
     const words = fan.length && !tempo.calm ? all('.start h1, .start .btn').map(wordsOf) : [];
     return () => void moveDraft((live) => { words.forEach((w) => void fadeOut(w)); return enterArena(fan, live); });
   }
-  if (name === 'pool') return () => void moveDraft(async () => { arriveDraft(); if (tempo.calm) fadeIn(() => one('.screen')); else riseIn(all('.hero-pick')); });
+  if (name === 'pool' || name === 'redraft') return () => void moveDraft(async () => { arriveDraft(); if (tempo.calm) fadeIn(() => one('.screen')); else riseIn(all('.hero-pick')); });
   if (name === 'class') {
     const heroes = all('.hero-pick').map((el) => ({ ...shownAt(el), cls: el.dataset.arg, portrait: el.querySelector('.portrait')!.outerHTML, face: spotOf(el.querySelector('.portrait'))! }));
     return () => void moveDraft((live) => chooseHero(heroes, heroes.findIndex((h) => h.cls === arg), live));
@@ -1185,7 +1185,7 @@ function markSeen(tip: Tip): void {
 
 // The gear closes whatever is open.
 function openMenu(kind: string): void {
-  v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
+  v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' || kind === 'redraft' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
   draw();
   if (v.menu) move(one('.menu-panel'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 140);
   else resume?.();
@@ -1217,10 +1217,10 @@ function click(name: string, arg: string): void {
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (['new-run', 'resume', 'home', 'pool', 'fight', 'abandon', 'concede', 'finish'].includes(name)) sound('button');
+  else if (['new-run', 'resume', 'home', 'pool', 'fight', 'abandon', 'redraft', 'concede', 'finish'].includes(name)) sound('button');
   else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);
-  if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon'].includes(name)) stopDraft();
+  if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon', 'redraft'].includes(name)) stopDraft();
   if (name === 'new-run') Object.assign(v, { run: null, choosingPool: true, home: false });
   else if (name === 'resume') v.home = false;
   else if (name === 'home') Object.assign(v, { choosingPool: false, home: true });
@@ -1230,6 +1230,11 @@ function click(name: string, arg: string): void {
     saveSettings();
   }
   else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.home = true; }
+  else if (name === 'redraft') {
+    // Picks alone go without a question, for a quick new start. A record is asked about first.
+    if (v.run!.phase === 'PLAY' && arg !== 'yes') { openMenu('redraft'); return; }
+    Object.assign(v, { run: newRun(crypto.randomUUID(), v.run!.pool), menu: '' });
+  }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
   else if (name === 'fight') Object.assign(v, { game: { ...newGame(nextMatch(v.run!)), log: [] }, log: [], logOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });

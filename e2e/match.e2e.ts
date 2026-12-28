@@ -695,6 +695,40 @@ test('conceding and abandoning ask in the game, never with a browser dialog', as
   await expect(page.locator('[data-act="new-run"]')).toBeVisible();
 });
 
+test('New draft goes back to the hero pick from the gear menu, asking only about a finished deck', async ({ page }) => {
+  const press = (act: string, times = 1) => page.evaluate(({ act, times }) => {
+    for (let i = 0; i < times; i++) document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.click();
+  }, { act, times });
+  const redraft = page.locator('.popup [data-act="redraft"]');
+  const run = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).run, SAVE_KEY);
+  await press('new-run');
+  await page.locator('[data-act="pool"]').nth(1).click();
+  const { pool } = await run();
+  await page.locator('.menu-button').click();
+  await expect(redraft).toHaveCount(0); // already at the hero pick
+  await page.locator('.menu-button').click();
+  await press('class');
+  await press('pick', 3);
+  await page.locator('.menu-button').click();
+  await expect(redraft).toBeInViewport({ ratio: 1 });
+  await redraft.click();
+  await expect(page.locator('h1')).toHaveText('Choose your hero');
+  await expect(page.locator('.menu, .ask')).toHaveCount(0);
+  expect(await run()).toMatchObject({ phase: 'CLASS', deck: [], pool });
+  await page.locator('[data-act="class"]').first().click();
+  await expect(page.locator('h1')).toHaveText('Pick 1 of 30');
+  await press('pick', 30);
+  await page.locator('.menu-button').click();
+  await redraft.click();
+  await expect(page.locator('.ask')).toContainText('Start a new draft?');
+  await page.locator('.ask [data-arg="close"]').click();
+  expect((await run()).deck).toHaveLength(30);
+  await page.locator('.menu-button').click();
+  await redraft.click();
+  await page.locator('.ask [data-arg="yes"]').click();
+  await expect(page.locator('h1')).toHaveText('Choose your hero');
+});
+
 test('conceding drops the plays that are still waiting', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI, YETI], 1, 10);

@@ -28,7 +28,7 @@ export interface View {
   busy: boolean;
   next: GameState | null; // the match once everything that is still playing out is over
   waiting: number[]; // cards already played whose turn to move has not come
-  menu: '' | 'settings' | 'help' | 'concede' | 'abandon';
+  menu: '' | 'settings' | 'help' | 'concede' | 'abandon' | 'redraft';
   settings: Settings;
 }
 
@@ -417,7 +417,7 @@ function tip(v: View): string {
 }
 
 export function render(v: View): string {
-  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED') : ''}
+  return `<div class="page" ${v.menu ? 'inert' : ''}>${screen(v)}</div>${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' || v.menu === 'redraft' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED', !v.game && !v.home && v.run !== null && v.run.phase !== 'CLASS') : ''}
     ${!v.game && !v.home ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}
     ${v.home && !v.game && !v.menu ? '' : `<button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`}`;
 }

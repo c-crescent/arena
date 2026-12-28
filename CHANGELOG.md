@@ -6,6 +6,14 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- New draft, in the gear menu during a draft or between matches, goes straight back to choosing a hero with the same
+  card pool. It asks first only when a finished deck would be lost.
+
+### Fixed
+- The opponent can use Life Tap with mana left over after its other plays, where it used to leave that mana unspent. It
+  still taps first when it can, but after playing Floating Watcher, so that it grows.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
