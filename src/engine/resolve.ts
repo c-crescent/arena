@@ -68,6 +68,7 @@ export function playCard(
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
     react(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId: hand.cardId });
+    processDeaths(state);
     script?.battlecry?.({ state, player: p, target, choice, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
@@ -91,6 +92,8 @@ export function playCard(
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
       if (def.overload) pl.overloadPending += def.overload;
+      // What the "whenever" effects killed is gone before the spell does anything.
+      processDeaths(state);
       const t = redirectSpellTarget(state, p, target);
       state.spellMult = velenMult(state, p);
       try {
@@ -103,6 +106,7 @@ export function playCard(
   } else if (def.type === 'WEAPON') {
     P.equipWeapon(state, p, hand.cardId);
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
+    processDeaths(state);
     script?.battlecry?.({ state, player: p, target, choice, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;

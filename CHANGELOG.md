@@ -23,6 +23,9 @@ Notable changes to Classic HS, newest first. The format follows
 - Start-of-turn effects now happen before you draw for the turn.
 - Area damage, and both sides of an attack, land in full before anything answers them, so Armorsmith no longer soaks
   part of the Hellfire that set it off.
+- A minion killed by a "whenever" effect is gone before the spell or Battlecry that set it off goes on.
+- Random damage no longer goes to a hero that is already dead.
+- Blizzard freezes minions brought out by its damage, and Holy Nova does all its damage before it heals.
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
 - Minions that answer the same event do so in the order they entered play, across both boards.
 - A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.

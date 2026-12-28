@@ -249,7 +249,7 @@ export function randomFriendlyMinion(state: GameState, p: PlayerId, filter?: (m:
 export function enemyCharacters(state: GameState, p: PlayerId): Target[] {
   const foe = other(p);
   const ts: Target[] = state.players[foe].board.filter((m) => !m.immune && !m.pendingDestroy).map((m) => ({ kind: 'minion', iid: m.iid }));
-  if (!heroImmune(state.players[foe])) ts.push({ kind: 'hero', player: foe });
+  if (!heroImmune(state.players[foe]) && state.players[foe].hp > 0) ts.push({ kind: 'hero', player: foe });
   return ts;
 }
 
