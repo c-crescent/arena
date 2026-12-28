@@ -53,8 +53,8 @@ export function pickCard(run: RunState, index: number): RunState {
 }
 
 // How well the opponents at 0-2 and at 11-0 draft. Below zero they take bad cards on purpose (see choosePick).
-const WORST_SKILL = -0.5;
-const BEST_SKILL = 0.85;
+const WORST_SKILL = -0.35;
+const BEST_SKILL = 0.9;
 
 // Approximates record-based matchmaking. The score is wins minus losses, from 0-2 to 11-0.
 export function opponentSkill(wins: number, losses: number): number {

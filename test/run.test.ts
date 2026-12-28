@@ -66,9 +66,9 @@ describe('run record', () => {
   });
 
   it('scales opponents from poor drafts at 0-2 to good ones at 11-0', () => {
-    expect(opponentSkill(0, 2)).toBe(-0.5);
+    expect(opponentSkill(0, 2)).toBe(-0.35);
     expect(opponentSkill(0, 0)).toBeLessThan(0);
-    expect(opponentSkill(11, 0)).toBeCloseTo(0.85);
+    expect(opponentSkill(11, 0)).toBeCloseTo(0.9);
     expect(opponentSkill(3, 1)).toBe(opponentSkill(2, 0));
   });
 });

@@ -56,8 +56,8 @@ Decisions:
 - `nextMatch` is derived from seed + games played, so reloading a saved run gives the same match.
 - Card ratings and the curve are the owner's judgment, kept in a spreadsheet they edit. `data/ratings.json` is a copy of
   it: change ratings there first, then copy them over.
-- Opponent draft skill runs in a straight line over wins minus losses, from -0.5 at 0-2 to 0.85 at 11-0 (`WORST_SKILL` and
-  `BEST_SKILL` in `run.ts`), about -0.29 at 0-0. Up to 0.9.0 it ran from 0 to 1. A skill 1 deck beats
+- Opponent draft skill runs in a straight line over wins minus losses, from -0.35 at 0-2 to 0.9 at 11-0 (`WORST_SKILL` and
+  `BEST_SKILL` in `run.ts`), about -0.16 at 0-0. Up to 0.9.0 it ran from 0 to 1. A skill 1 deck beats
   skill 1 about 48%, 0.85 57%, 0.15 74%, 0 76%, -0.29 85% and -0.5 86% (284 games each, up to ±6 points, by a bot with a much
   lighter search). The real bot gave 75% against 0 and 90% against -0.5 (101 games each, ±8 and ±6). Measure again after
   changing how picks are valued.
