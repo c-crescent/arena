@@ -11,6 +11,7 @@ Notable changes to Classic HS, newest first. The format follows
   card pool. It asks first only when a finished deck would be lost.
 
 ### Fixed
+- How to play describes the three card pools Arena has now, where it still listed two that are gone.
 - The opponent can use Life Tap with mana left over after its other plays, where it used to leave that mana unspent. It
   still taps first when it can, but after playing Floating Watcher, so that it grows.
 

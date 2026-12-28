@@ -59,6 +59,13 @@ Decisions:
 - Opponent draft skill is `(wins - losses + 2) / 13`: 0 at 0-2, 1 at 11-0. With the default AI on both sides (4000 games
   each, ±1.5 points), skill 1 decks beat skill 0 decks 71%. Measure again after changing how picks are valued.
 
+## Decks map
+
+| File | Role |
+|---|---|
+| `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
+| `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
+
 ## Web and AI map
 
 | File | Role |
