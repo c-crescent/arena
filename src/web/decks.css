@@ -33,10 +33,10 @@ input { user-select: text; -webkit-user-select: text; }
 .building > .btn { flex: none; }
 .nine .hero-pick { --p: min(150px, 20vh); } .nine { display: grid; grid-template-columns: repeat(5, auto); gap: 6px 18px; } .nine .hero-pick { padding: 10px 14px; gap: 3px; }
 
-.sides { width: min(100%, 860px); min-height: 0; flex: 0 1 auto; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; }
+.sides { width: min(100%, 860px); min-height: 0; flex: 0 1 auto; display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 24px; }
 .sides section { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-.rival { --p: min(170px, 24vh); justify-content: center; } .rival > strong { font-size: 22px; line-height: 1; } .rival > span:not(.portrait) { color: var(--muted); } .sides .btn { flex: none; }
-.choices { display: grid; gap: 6px; align-content: start; padding: 2px; } .choose { --p: 42px; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 5px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.side-buttons { flex: none; display: flex; gap: 8px; }
+.choices { flex: 0 1 auto; padding: 2px; } .choices ul { display: grid; gap: 6px; } .choices hr { height: 0; margin: 12px 4px; border: 0; border-top: 2px solid #8a6a35; } .choose { --p: 42px; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 5px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
 .choose:hover { border-color: var(--gold); } .choose[aria-pressed=true] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; background: #42331f; } .unfinished > strong { color: var(--muted); } .unfinished .portrait { opacity: .6; }
 
 .dim { position: absolute; inset: 0; cursor: default; } .modal > :not(.dim, .rays) { position: relative; }
@@ -63,7 +63,7 @@ input { user-select: text; -webkit-user-select: text; }
   .shelf { align-content: center; } .building .pager { font-size: 13px; line-height: 1.2; } .notice { bottom: 44px; }
   .shelf-decks { gap: 5px; } .shelf-decks li { --p: 38px; padding: 4px 10px; gap: 10px; } .building > .btn.primary { padding-block: 6px; }
   .nine { gap: 0 10px; } .nine .hero-pick { --p: min(80px, 21vh); padding: 4px 8px; gap: 0; } .nine strong { font-size: 15px; line-height: 1.2; } .nine span:last-child { font-size: 12px; line-height: 1.2; }
-  .sides { flex: 1 1 0; gap: 12px; } .sides section { padding: 8px; gap: 5px; } .sides h2 { font-size: 15px; line-height: 1.2; } .choose { --p: 30px; padding-block: 2px; } .rival { --p: min(80px, 19vh); } .rival > strong { font-size: 17px; } .rival > span:not(.portrait) { font-size: 13px; line-height: 1.1; }
+  .sides { flex: 1 1 0; gap: 12px; } .sides section { padding: 8px; gap: 5px; } .sides h2 { font-size: 15px; line-height: 1.2; } .choose { --p: 30px; padding-block: 2px; } .choices ul { gap: 4px; } .choices hr { margin-block: 7px; }
   .toggles { position: relative; left: auto; top: auto; translate: none; } .foe-toggle { left: auto; right: 0; bottom: calc(100% + 6px); width: 56px; }
   .opening { gap: 8px; padding: 10px; } .opening .foe-toggle { position: absolute; left: 10px; right: auto; bottom: 10px; width: auto; padding: 6px 12px; }
   .foe-deck { padding: 8px; gap: 6px; } .foe-deck .curve { display: none; } .modal.zoom { gap: 14px; padding: 10px; } .listing { padding-block: 8px; } .listing .deck { padding: 8px 12px; } .listing .curve { --bar: 22px; }

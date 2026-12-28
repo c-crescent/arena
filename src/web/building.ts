@@ -1,6 +1,6 @@
 import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, TOP_COST, type Filters } from '../decks/browse';
 import { copyLimit, DECK_SIZE, isPlayable, NAME_LENGTH, recordOf, refusal, withResult, type Deck, type Refusal } from '../decks/deck';
-import { OPPONENTS, type Opponent } from '../decks/opponents';
+import { OPPONENTS } from '../decks/opponents';
 import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
 import type { CardClass, PlayerId } from '../engine/types';
 import { button, cardFace, cardKind, count, deckTiles, manaCurve, portrait, tally } from './pieces';
@@ -25,19 +25,30 @@ export interface Building {
   picks: Shelf; // the editor's
   size: number; // cards on a page
   zoom: string | null; // the card shown large
-  listOpen: boolean; // the opponent's deck, before a match
+  listOpen: PlayerId | null; // whose deck is shown, before a match
   curveOpen: boolean; // on a phone, where there is no room for it beside the list
   doomed: string | null; // the deck being asked about
   notice: string;
 }
 export const newBuilding = (): Building => ({
-  decks: [], deck: null, unsaved: false, collection: newShelf(), picks: newShelf(), size: 10, zoom: null, listOpen: false, curveOpen: false, doomed: null, notice: '',
+  decks: [], deck: null, unsaved: false, collection: newShelf(), picks: newShelf(), size: 10, zoom: null, listOpen: null, curveOpen: false, doomed: null, notice: '',
 });
 
 export const shelfOf = (v: View): Shelf => (v.place === 'editor' ? v.building.picks : v.building.collection);
 export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'editor' ? v.building.deck!.heroClass : undefined).map((c) => c.id);
-// The opponent chosen last, or else the first.
-export const chosenFoe = (v: View): Opponent => OPPONENTS.find((o) => o.id === v.settings.opponent) ?? OPPONENTS[0];
+
+// A deck that either side can play: one of the player's own, or an AI deck.
+export type Playable = Pick<Deck, 'id' | 'name' | 'heroClass' | 'cards'>;
+// "totem-shaman" is the Totem Shaman.
+const AI_DECKS: readonly Playable[] = OPPONENTS.map(({ id, heroClass, cards }) =>
+  ({ id, name: id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' '), heroClass, cards: [...cards] }));
+
+const ownReady = (v: View): Deck[] => v.building.decks.filter(isPlayable);
+export const playable = (v: View, id: string | undefined): Playable | undefined => [...ownReady(v), ...AI_DECKS].find((d) => d.id === id);
+// The deck played last, or else the player's first finished one, or else the first AI deck.
+export const chosenDeck = (v: View): Playable => playable(v, v.settings.deck) ?? ownReady(v)[0] ?? AI_DECKS[0];
+// The opponent's deck chosen last, or else the first AI deck.
+export const chosenFoe = (v: View): Playable => playable(v, v.settings.opponent) ?? AI_DECKS[0];
 
 export const WHY: Record<Refusal, string> = {
   class: 'That card belongs to another class', legendary: 'Only one of each Legendary', copies: 'Only two of each card', full: `The deck already has ${DECK_SIZE} cards`,
@@ -112,28 +123,31 @@ function editorScreen(v: View): string {
     ${unsaved ? UNSAVED : ''}${manaCurve(cards)}<ul tabindex="0" aria-label="Cards in your deck">${deckTiles(cards, names)}</ul>${button('done', 'Done', 'primary small')}</aside></main>`;
 }
 
-// The deck played last, or else the first that can be played.
-export function chosenDeck(v: View): Deck | undefined {
-  const ready = v.building.decks.filter(isPlayable);
-  return ready.find((d) => d.id === v.settings.deck) ?? ready[0];
+const SIDES = [
+  { title: 'Your deck', act: 'use', list: 'View your deck' },
+  { title: 'Your opponent', act: 'opponent', list: "View the opponent's deck" },
+] as const;
+
+// The player's own decks, a line, and then the AI decks. Both sides offer the same ones.
+function choices(v: View, side: PlayerId): string {
+  const { decks } = v.building;
+  const { title, act } = SIDES[side];
+  const chosen = side === 0 ? chosenDeck(v) : chosenFoe(v);
+  const row = (d: Playable, note: string) =>
+    `<li><button class="choose" data-act="${act}" data-arg="${esc(d.id)}" ${pressed(d.id === chosen.id)}>${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${note}</span></button></li>`;
+  const own = decks.map((d) => (isPlayable(d) ? row(d, side === 0 ? record(d) : className(d.heroClass))
+    : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('');
+  return `<div class="choices" tabindex="0" role="group" aria-label="${title}">${own ? `<ul aria-label="Your own decks">${own}</ul><hr>` : ''}
+    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, HERO_NAMES[d.heroClass])).join('')}</ul></div>`;
 }
 
 function constructedScreen(v: View, tip: string): string {
-  const { decks, unsaved } = v.building;
-  const chosen = chosenDeck(v);
-  const foe = chosenFoe(v);
-  const rival = OPPONENTS.length === 1
-    ? `${portrait(foe.heroClass)}<strong>${HERO_NAMES[foe.heroClass]}</strong><span>${className(foe.heroClass)}</span>`
-    : `<ul class="choices" tabindex="0" aria-label="Opponents">${OPPONENTS.map((o) => `<li><button class="choose" data-act="opponent" data-arg="${o.id}" ${pressed(o === foe)}>${portrait(o.heroClass)}<strong>${HERO_NAMES[o.heroClass]}</strong><span>${className(o.heroClass)}</span></button></li>`).join('')}</ul>`;
-  return `<main class="screen building constructed"><h1>Constructed</h1>${tip}${unsaved ? UNSAVED : ''}<div class="sides">
-    <section aria-label="Your deck"><h2>Your deck</h2>
-      ${decks.length ? `<ul class="choices" tabindex="0" aria-label="Your decks">${decks.map((d) => (isPlayable(d)
-        ? `<li><button class="choose" data-act="use" data-arg="${esc(d.id)}" ${pressed(d === chosen)}>${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${record(d)}</span></button></li>`
-        : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('')}</ul>`
-        : '<p>You have no decks yet.</p>'}
-      ${button('go', 'Deck Building', chosen ? 'small' : 'primary', 'decks')}</section>
-    <section class="rival" aria-label="Your opponent"><h2>Your opponent</h2>${rival}${button('list', 'View deck', 'small')}</section></div>
-    ${chosen ? button('duel', 'Play', 'primary') : '<p>Finish a deck of 30 cards to play.</p>'}</main>`;
+  const side = (who: PlayerId, more = '') => `<section class="${who === 0 ? 'own' : 'rival'}" aria-label="${SIDES[who].title}"><h2>${SIDES[who].title}</h2>${choices(v, who)}
+      <div class="side-buttons"><button class="btn small" data-act="list" data-arg="${who}" aria-label="${SIDES[who].list}">View deck</button>${more}</div></section>`;
+  return `<main class="screen building constructed"><h1>Constructed</h1>${tip}${v.building.unsaved ? UNSAVED : ''}<div class="sides">
+    ${side(0, button('go', 'Deck Building', 'small', 'decks'))}
+    ${side(1)}</div>
+    ${button('duel', 'Play', 'primary')}</main>`;
 }
 
 export function buildingScreen(v: View, tip: string): string {
@@ -157,25 +171,26 @@ function zoomed(v: View, id: string): string {
     <button class="btn step" data-act="step" data-arg="1" aria-label="Next card" ${at + 1 < ids.length ? '' : 'disabled'}>›</button></div>`;
 }
 
-const listBody = (cards: readonly string[]) => `${manaCurve(cards)}<ul tabindex="0" aria-label="Cards in the opponent's deck">${deckTiles(cards)}</ul>`;
+const listBody = (cards: readonly string[], who: PlayerId) => `${manaCurve(cards)}<ul tabindex="0" aria-label="Cards in ${who === 0 ? 'your' : "the opponent's"} deck">${deckTiles(cards)}</ul>`;
 
 // Shown over the page, which is inert meanwhile.
 export function buildingOverlay(v: View): string {
   const { zoom, listOpen } = v.building;
   if (v.place === 'collection' && zoom) return zoomed(v, zoom);
-  if (v.place !== 'constructed' || !listOpen) return '';
-  const { heroClass, cards } = chosenFoe(v);
-  return `<div class="modal listing" role="dialog" aria-modal="true" aria-label="Opponent's deck"><button class="dim" data-act="list" data-arg="" aria-label="Close" tabindex="-1"></button>
-    <div class="deck"><h2>${HERO_NAMES[heroClass]}’s deck <span class="count">${cards.length} cards</span></h2>${listBody(cards)}${button('list', 'Close', 'small primary')}</div></div>`;
+  if (v.place !== 'constructed' || listOpen === null) return '';
+  const { name, cards } = listOpen === 0 ? chosenDeck(v) : chosenFoe(v);
+  return `<div class="modal listing" role="dialog" aria-modal="true" aria-label="${listOpen === 0 ? 'Your' : "Opponent's"} deck"><button class="dim" data-act="list" data-arg="" aria-label="Close" tabindex="-1"></button>
+    <div class="deck"><h2>${esc(name)} <span class="count">${cards.length} cards</span></h2>${listBody(cards, listOpen)}${button('list', 'Close', 'small primary')}</div></div>`;
 }
 
 // During a match: the list as it was at the start, with nothing crossed off.
 export const foePanel = ({ lists }: Duel) => `<aside class="log-panel foe-deck" aria-label="Enemy deck"><header><h2>Enemy deck</h2>${button('foe', 'Close', 'small')}</header>
-    <div class="deck">${listBody(lists[1])}</div></aside>`;
+    <div class="deck">${listBody(lists[1], 1)}</div></aside>`;
 
 export function duelResult(v: View, winner: PlayerId | null): string {
   const { deckId, lists } = v.duel!;
   const deck = v.building.decks.find((d) => d.id === deckId);
   const after = deck && withResult(deck, lists[0], 0, winner);
-  return `${after ? `<p class="score">${esc(after.name)}: ${record(after)}</p>` : ''}<div class="ask-buttons">${deck && isPlayable(deck) ? button('again', 'Play again', 'primary') : ''}${button('finish', 'Continue', deck && isPlayable(deck) ? '' : 'primary')}</div>`;
+  const again = playable(v, deckId);
+  return `${after ? `<p class="score">${esc(after.name)}: ${record(after)}</p>` : ''}<div class="ask-buttons">${again ? button('again', 'Play again', 'primary') : ''}${button('finish', 'Continue', again ? '' : 'primary')}</div>`;
 }

@@ -78,7 +78,7 @@ test('no new screen is taller or wider than the window, and each passes the acce
   await act(page, 'home').click();
   await go(page, 'constructed');
   await check();
-  await act(page, 'list').click();
+  await act(page, 'list', '0').click();
   await check();
 });
 
@@ -198,15 +198,16 @@ test('a refused save says so until one works, and nothing is lost', ONE_SIZE, as
   expect((await saved(page)).map((d: { cards: string[] }) => d.cards.length)).toEqual([3]);
 });
 
-test('Constructed sends you to build a deck first', async ({ page }) => {
+test('Constructed offers only AI decks until you have built one', async ({ page }) => {
   await go(page, 'constructed');
-  await expect(act(page, 'duel')).toHaveCount(0);
+  await expect(act(page, 'use')).toHaveCount(OPPONENTS.length);
+  await expect(page.locator('.choices hr')).toHaveCount(0);
   await go(page, 'decks');
   await expect(page.getByRole('heading', { name: 'Your decks' })).toBeVisible();
   await withDecks(page, HALF);
   await go(page, 'constructed');
-  await expect(act(page, 'duel')).toHaveCount(0);
-  await act(page, 'edit', 'half').click();
+  await expect(act(page, 'use', 'half')).toHaveCount(0);
+  await page.locator('.own [data-act="edit"]').click();
   await expect(page.locator('.deck-name')).toHaveValue('Half a deck');
 });
 
@@ -220,7 +221,7 @@ test('the opponent chosen is the one you play, also next time', async ({ page })
   await page.reload();
   await go(page, 'constructed');
   await expect(act(page, 'opponent', foe.id)).toHaveAttribute('aria-pressed', 'true');
-  await act(page, 'list').click();
+  await act(page, 'list', '1').click();
   await expect(page.locator('.listing li')).toHaveCount(new Set(foe.cards).size);
   await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
   await act(page, 'duel').click();
@@ -228,6 +229,37 @@ test('the opponent chosen is the one you play, also next time', async ({ page })
   const { game, duel: match } = await run(page);
   expect(game.players[1].heroClass).toBe(foe.heroClass);
   expect(match.lists[1]).toEqual(foe.cards);
+});
+
+test('both sides list your own decks, a line and the AI decks, and either can play any of them', async ({ page }) => {
+  const ai = OPPONENTS[OPPONENTS.length - 1];
+  const ids = ['totems', 'half', ...OPPONENTS.map((o) => o.id)];
+  await withDecks(page, TOTEMS, HALF);
+  await go(page, 'constructed');
+  for (const side of ['.own', '.rival']) {
+    expect(await page.locator(`${side} .choose`).evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.arg))).toEqual(ids);
+    await expect(page.locator(`${side} ul + hr + ul`)).toHaveCount(1);
+  }
+  await act(page, 'use', ai.id).click();
+  await act(page, 'opponent', 'totems').click();
+  await fits(page);
+  await act(page, 'list', '0').click();
+  await expect(page.locator('.listing li')).toHaveCount(new Set(ai.cards).size);
+  await page.locator('.listing').getByRole('button', { name: 'Close' }).last().click();
+  await page.reload();
+  await go(page, 'constructed');
+  await expect(act(page, 'use', ai.id)).toHaveAttribute('aria-pressed', 'true');
+  await expect(act(page, 'use', ai.id)).toBeInViewport({ ratio: 0.9 });
+  await expect(act(page, 'opponent', 'totems')).toHaveAttribute('aria-pressed', 'true');
+  await act(page, 'duel').click();
+  await expect(act(page, 'mulligan')).toBeVisible();
+  expect((await run(page)).duel).toEqual({ deckId: ai.id, lists: [ai.cards, TOTEMS.cards] });
+  await endWith(page, 0);
+  await expect(page.locator('.score')).toHaveCount(0);
+  await act(page, 'again').click();
+  await expect(act(page, 'mulligan')).toBeVisible();
+  expect((await run(page)).duel).toEqual({ deckId: ai.id, lists: [ai.cards, TOTEMS.cards] });
+  expect((await saved(page))[0]).not.toHaveProperty('record');
 });
 
 test('the enemy deck can be read from the opening hand on, in the place of the log', async ({ page }) => {

@@ -10,6 +10,8 @@ Notable changes to Classic HS, newest first. The format follows
 - Eight more opponents in Constructed, so there is one of every class: Reynad's Dragon Priest, Rdu's Secrets Paladin,
   Amnesiac's Midrange Druid, Orange's Midrange Hunter and Dragon Warrior, Amaz's Tempo Mage and Forsen's Pirate Rogue, all
   of August 2015, and a Zoo Warlock. Choose whom to play on the Constructed screen, which remembers your last choice.
+- Choose any deck for either side in Constructed. Both lists show your own decks first, then a line, then the AI decks, so
+  you can play an AI deck yourself or face a deck you built. View deck works for both sides.
 - In Constructed the opponent plays to its deck's plan. It saves Force of Nature, Savage Roar, Kill Command and Grommash
   for the kill, unless it is losing the board. Big Game Hunter waits for a target, Doomguard for a small hand and Effigy for
   a minion worth bringing back. Buffs go on Nerubian Egg, the Hunter goes for your hero from turn 6, and Alexstrasza hits
