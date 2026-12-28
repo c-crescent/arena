@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cardPool, poolInfo } from '../src/draft/cardPool';
 import { cardRating } from '../src/draft/judge';
 import { allCards, cardDef, PLAYABLE_CLASSES } from '../src/engine/data';
@@ -9,7 +9,9 @@ import { health } from '../src/engine/state';
 import type { Action, CardClass, GameState, Target } from '../src/engine/types';
 import { randomPolicy } from '../src/ai/policy';
 import { createPolicy } from '../src/ai/planner';
-import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { clearHand, giveCard, putMinion, setMana, startGame, breathe } from './helpers';
+
+afterEach(breathe);
 
 const YETI = 'VAN_CS2_182', DRAKE = 'VAN_EX1_284';
 

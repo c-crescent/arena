@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { breathe } from './helpers';
 import { createPolicy, defaultPolicy } from '../src/ai/planner';
 import { randomPolicy } from '../src/ai/policy';
 import { SPARE_PARTS } from '../src/engine/effects/gvg';
@@ -11,6 +12,8 @@ import {
   at, attack, AXE, BOAR, canAttack, canPlay, COIN, costIn, end, equip, face, FIREBALL, get, giveCard, handIds,
   ids, MOONFIRE, MURLOC, OGRE, play, putMinion, ready, stats, targetsOf, WISP, YETI,
 } from './cardkit';
+
+afterEach(breathe);
 
 const TINKER = 'GVG_102';
 const COGMASTER = 'GVG_013';
