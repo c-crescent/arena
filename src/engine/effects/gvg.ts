@@ -4,7 +4,7 @@ import { hasMechanic } from '../keywords';
 import { pick, randInt } from '../rng';
 import { allMinions, countRace, findMinion, health, refreshAll } from '../state';
 import type { CardDef, CardInstance, GameEvent, Minion, PlayerId } from '../types';
-import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx } from './cards';
+import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx, atOnce } from './cards';
 import * as P from './primitives';
 
 // Goblins vs Gnomes, December 2014.
@@ -95,7 +95,7 @@ reg('GVG_074', { battlecry: (c) => {
   log(c.state, 'secretStolen', { player: c.player, cardId: id });
 } });
 reg('GVG_075', { triggers: { minionSummoned: (c, ev) => { if (ev.player === c.player && ev.iid !== c.source!.iid && race(ev.cardId as string) === 'PIRATE') hitRandomEnemy(c, 2); } } });
-reg('GVG_076', { deathrattle: (c) => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, 2, { player: c.player }); } });
+reg('GVG_076', { deathrattle: atOnce((c) => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, 2, { player: c.player }); }) });
 reg('GVG_078', { deathrattle: (c) => { givePart(c, c.player); givePart(c, foe(c)); } });
 reg('GVG_079', {});
 reg('GVG_081', {});
@@ -220,7 +220,7 @@ reg('GVG_043', { battlecry: (c) => { const m = P.randomFriendlyMinion(c.state, c
 reg('GVG_046', { battlecry: (c) => grow(c, countRace(c.state, c.player, 'BEAST', c.source)) });
 reg('GVG_048', { battlecry: (c) => { for (const m of friendlyMinions(c)) if (m !== c.source && isMech(m)) pump(c, m, 2, 0); } });
 reg('GVG_049', { triggers: { damage: (c, ev) => { if (ev.kind === 'minion' && ev.iid === c.source!.iid) grow(c, c.source!.attack); } } });
-reg('GVG_073', { spell: (c) => { const n = 3 + c.sd; if (c.target) dmg(c, c.target, n); dmg(c, { kind: 'hero', player: foe(c) }, n); } });
+reg('GVG_073', { spell: atOnce((c) => { const n = 3 + c.sd; if (c.target) dmg(c, c.target, n); dmg(c, { kind: 'hero', player: foe(c) }, n); }) });
 reg('GVG_087', {});
 
 // ---------------- Mage ----------------
@@ -230,10 +230,10 @@ reg('GVG_003', { spell: (c) => giveRandom(c, (d) => d.type === 'MINION', -3) });
 reg('GVG_004', { battlecry: (c) => { if (mechs(c)) split(c, 4, () => P.enemyCharacters(c.state, c.player)); } });
 reg('GVG_005', { spell: (c) => { for (const m of friendlyMinions(c)) P.addCardToHand(c.state, c.player, m.cardId); } });
 // Hand draws during the mulligan do not set it off.
-reg('GVG_007', { handTriggers: { draw: (c, ev, card) => {
+reg('GVG_007', { handTriggers: { draw: atOnce((c, ev, card) => {
   if (ev.iid !== card.iid || c.state.phase !== 'PLAY') return;
   for (const t of P.allCharacters(c.state)) P.dealDamage(c.state, t, 2, { player: c.player });
-} } });
+}) } });
 reg('GVG_122', {});
 reg('GVG_123', {});
 
@@ -245,14 +245,14 @@ reg('GVG_060', { battlecry: (c) => { for (const m of friendlyMinions(c)) if (m.c
 reg('GVG_061', { spell: (c) => { for (let i = 0; i < 3; i++) P.summon(c.state, c.player, 'VAN_CS2_101t'); P.equipWeapon(c.state, c.player, 'VAN_CS2_091'); } });
 reg('GVG_062', { triggers: { minionSummoned: (c, ev) => { if (ev.player === c.player && ev.iid !== c.source!.iid && race(ev.cardId as string) === 'MECHANICAL') c.source!.divineShield = true; } } });
 reg('GVG_063', { handTriggers: { minionDies: (c, ev, card) => { if (ev.player === c.player) card.handAttack = (card.handAttack ?? 0) + 1; } } });
-reg('GVG_101', { battlecry: (c) => { for (const m of allMinions(c.state)) if (hasDeathrattle(m)) dmg(c, { kind: 'minion', iid: m.iid }, 2); } });
+reg('GVG_101', { battlecry: atOnce((c) => { for (const m of allMinions(c.state)) if (hasDeathrattle(m)) dmg(c, { kind: 'minion', iid: m.iid }, 2); }) });
 
 // ---------------- Priest ----------------
-reg('GVG_008', { spell: (c) => {
+reg('GVG_008', { spell: atOnce((c) => {
   const hits = allMinions(c.state).map((m) => [m, m.attack] as const);
   for (const [m, attack] of hits) if (attack > 0) P.damageMinion(c.state, m, attack + c.sd, { player: c.player });
-} });
-reg('GVG_009', { battlecry: (c) => { for (const p of [foe(c), c.player]) dmg(c, { kind: 'hero', player: p }, 3); } });
+}) });
+reg('GVG_009', { battlecry: atOnce((c) => { for (const p of [foe(c), c.player]) dmg(c, { kind: 'hero', player: p }, 3); }) });
 reg('GVG_010', { spell: (c) => { const m = tm(c); if (m) { m.spellDamage += 1; pump(c, m, 2, 4); } } });
 reg('GVG_011', { battlecry: (c) => { const m = tm(c); if (m) { P.tempBuff(m, -2); refreshAll(c.state); } } });
 reg('GVG_012', { spell: (c) => {

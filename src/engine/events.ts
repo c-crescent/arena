@@ -59,9 +59,22 @@ export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number
   return amount;
 }
 
+let held: GameEvent[] | null = null;
+
 export function emit(state: GameState, ev: GameEvent): void {
   state.log.push(ev);
-  react(state, ev);
+  if (held && (ev.type === 'damage' || ev.type === 'heal')) held.push(ev);
+  else react(state, ev);
+}
+
+// Area effects and both sides of an attack: everything is hurt or healed before anything answers, and then the answers
+// go by the order the hurt characters entered play, heroes first.
+export function together(state: GameState, run: () => void): void {
+  if (held) { run(); return; }
+  const queue: GameEvent[] = (held = []);
+  try { run(); } finally { held = null; }
+  const age = (e: GameEvent) => (e.kind === 'hero' ? -1 : (e.iid as number));
+  for (const ev of queue.sort((a, b) => age(a) - age(b))) react(state, ev);
 }
 
 // Everything that answers an event, for one already in the log.

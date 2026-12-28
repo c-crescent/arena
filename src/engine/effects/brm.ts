@@ -4,7 +4,7 @@ import { pick, randInt } from '../rng';
 import { allMinions, health, refreshAll } from '../state';
 import { holdsDragon } from '../targets';
 import type { GameEvent, Minion } from '../types';
-import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx } from './cards';
+import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx, atOnce } from './cards';
 import { split } from './gvg';
 import * as P from './primitives';
 
@@ -15,7 +15,7 @@ const spell = (c: Ctx, t: Parameters<typeof dmg>[1], n: number) => dmg(c, t, n +
 const whenDamaged = (fn: (c: Ctx) => void) => ({ damage: (c: Ctx, ev: GameEvent) => { if (ev.kind === 'minion' && ev.iid === c.source!.iid) fn(c); } });
 const besides = (c: Ctx, id: string) => P.summon(c.state, c.player, id, friendlyMinions(c).indexOf(c.source!) + 1 || undefined);
 const hitAll = (c: Ctx, n: number, spared: (m: Minion) => boolean = () => false) => {
-  for (const m of allMinions(c.state)) if (!spared(m)) spell(c, { kind: 'minion', iid: m.iid }, n);
+  P.together(c.state, () => { for (const m of allMinions(c.state)) if (!spared(m)) spell(c, { kind: 'minion', iid: m.iid }, n); });
 };
 
 // ---------------- Neutral ----------------
@@ -88,7 +88,7 @@ reg('BRM_017', { spell: (c) => {
 
 // ---------------- Rogue ----------------
 reg('BRM_007', { spell: (c) => { const m = tm(c); if (m) for (let i = 0; i < 3; i++) P.shuffleIntoDeck(c.state, c.player, m.cardId); } });
-reg('BRM_008', { battlecry: (c) => { for (const m of enemyMinions(c).filter((x) => x.damage === 0)) dmg(c, { kind: 'minion', iid: m.iid }, 2); } });
+reg('BRM_008', { battlecry: atOnce((c) => { for (const m of enemyMinions(c).filter((x) => x.damage === 0)) dmg(c, { kind: 'minion', iid: m.iid }, 2); }) });
 
 // ---------------- Shaman ----------------
 reg('BRM_011', { spell: (c) => {

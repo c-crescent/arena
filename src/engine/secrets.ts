@@ -74,8 +74,10 @@ export function beforeAttack(state: GameState, attackerPlayer: PlayerId, attacke
         case 'VAN_EX1_610': {
           revealSecret(state, owner, id);
           const n = secretDamage(state, owner, 2);
-          for (const m of [...state.players[attackerPlayer].board]) P.damageMinion(state, m, n, { player: owner });
-          P.damageHero(state, attackerPlayer, n, { player: owner });
+          P.together(state, () => {
+            for (const m of [...state.players[attackerPlayer].board]) P.damageMinion(state, m, n, { player: owner });
+            P.damageHero(state, attackerPlayer, n, { player: owner });
+          });
           break;
         }
         case 'VAN_EX1_611':

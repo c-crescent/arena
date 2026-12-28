@@ -146,6 +146,16 @@ describe('start of turn', () => {
   });
 });
 
+describe('area damage', () => {
+  it('hurts everyone before anything answers', () => {
+    const s = fresh();
+    putMinion(s, 1, 'VAN_EX1_402'); // Armorsmith
+    putMinion(s, 1, YETI);
+    const t = play(s, 'VAN_CS2_062'); // Hellfire
+    expect([t.players[1].hp, t.players[1].armor]).toEqual([27, 2]);
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();

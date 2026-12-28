@@ -1,5 +1,5 @@
 import { cardDef, poolCards } from '../data';
-import { destroyWeapon, emit, log, runHeroDamageHooks, arrived } from '../events';
+import { destroyWeapon, emit, log, runHeroDamageHooks, arrived, together } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
@@ -269,3 +269,5 @@ export function randomPoolCard(state: GameState, filter: (d: CardDef) => boolean
   const ids = poolCards(state.pool).filter(filter);
   return ids.length ? pick(state, ids).id : undefined;
 }
+
+export { together };

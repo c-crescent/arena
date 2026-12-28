@@ -77,18 +77,20 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
   const defValue = defMinion?.attack ?? 0;
   // Foe Reaper 4000 hits the defender's neighbours too.
   const beside = attacker && defMinion && !attacker.silenced && attacker.cardId === 'GVG_113' ? neighbours(state, defMinion) : [];
-  if (attacker && defMinion) {
-    for (const m of beside) P.damageMinion(state, m, atkValue, { player: p, iid: attacker.iid });
-    P.damageMinion(state, defMinion, atkValue, { player: p, iid: attacker.iid });
-    P.damageMinion(state, attacker, defValue, { player: defMinion.owner, iid: defMinion.iid });
-  } else if (attacker) {
-    P.damageHero(state, defPlayer, atkValue, { player: p, iid: attacker.iid });
-  } else if (defMinion) {
-    P.damageMinion(state, defMinion, atkValue, { player: p });
-    P.damageHero(state, p, defValue, { player: defMinion.owner, iid: defMinion.iid });
-  } else {
-    P.damageHero(state, defPlayer, atkValue, { player: p });
-  }
+  P.together(state, () => {
+    if (attacker && defMinion) {
+      for (const m of beside) P.damageMinion(state, m, atkValue, { player: p, iid: attacker.iid });
+      P.damageMinion(state, defMinion, atkValue, { player: p, iid: attacker.iid });
+      P.damageMinion(state, attacker, defValue, { player: defMinion.owner, iid: defMinion.iid });
+    } else if (attacker) {
+      P.damageHero(state, defPlayer, atkValue, { player: p, iid: attacker.iid });
+    } else if (defMinion) {
+      P.damageMinion(state, defMinion, atkValue, { player: p });
+      P.damageHero(state, p, defValue, { player: defMinion.owner, iid: defMinion.iid });
+    } else {
+      P.damageHero(state, defPlayer, atkValue, { player: p });
+    }
+  });
   if (longbow) pl.heroImmune = wasImmune;
 
   if (attacker === null && pl.weapon) {
