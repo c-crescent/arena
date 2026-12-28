@@ -20,6 +20,8 @@ Notable changes to Classic HS, newest first. The format follows
 - Power of the Horde summons the six Horde warriors, not stand-ins.
 - Knife Juggler, Starving Buzzard and other answers to a summon now wait for the played minion's Battlecry.
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
+- Minions that answer the same event do so in the order they entered play, across both boards.
+- A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.
 
 ### Fixed
 - A minion drawn by Gnomish Experimenter is now seen turning into a Chicken, and the log says so. Before, it was

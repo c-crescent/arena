@@ -65,17 +65,22 @@ export function emit(state: GameState, ev: GameEvent): void {
 }
 
 // Everything that answers an event, for one already in the log.
-export function react(state: GameState, ev: GameEvent): void {
-  if (emitDepth >= 12) return;
+// Minions answer in order of play, oldest first, whoever owns them. `own` is something that takes its turn among them,
+// where the minion with that iid stood: a dying minion's Deathrattle.
+export function react(state: GameState, ev: GameEvent, own?: { iid: number; run: () => void }): void {
+  if (emitDepth >= 12) { own?.run(); return; }
   emitDepth++;
   try {
-    const order = [...state.players[state.active].board, ...state.players[other(state.active)].board];
+    const order = [...state.players[0].board, ...state.players[1].board].sort((a, b) => a.iid - b.iid);
+    let waiting = own;
     for (const m of order) {
+      if (waiting && m.iid > waiting.iid) { waiting.run(); waiting = undefined; }
       if (m.silenced || (m.pendingDestroy && ev.type !== 'damage')) continue; // both sides of a fight are hit at once, so the dying still react
       if (!state.players[m.owner].board.includes(m)) continue;
       const fn = lookup(m.cardId, ev.type);
       if (fn) fn(state, ev, m.owner, m);
     }
+    waiting?.run();
     for (const p of [state.active, other(state.active)]) {
       const weapon = state.players[p].weapon;
       if (weapon) lookup(weapon.cardId, ev.type)?.(state, ev, p);
@@ -171,10 +176,11 @@ export function processDeaths(state: GameState): void {
       (state.players[m.owner].diedThisTurn ??= []).push(m.cardId);
       (state.players[m.owner].graveyard ??= []).push(m.cardId);
       if (THADDIUS_PARTS.includes(m.cardId) && !state.fallen?.includes(m.cardId)) (state.fallen ??= []).push(m.cardId);
-      emit(state, { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos });
+      // Secrets answer after the minions and the Deathrattle, so Redemption's minion is out of the Deathrattle's reach.
+      const death = { type: 'minionDies', player: m.owner, iid: m.iid, cardId: m.cardId, position: pos };
+      state.log.push(death);
+      react(state, death, { iid: m.iid, run: () => { if (!m.silenced) runDeathrattles(state, m, pos); } });
       afterDeathHook(state, m.owner);
-      if (m.silenced) continue;
-      runDeathrattles(state, m, pos);
     }
   }
   checkGameOver(state);

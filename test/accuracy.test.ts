@@ -104,6 +104,31 @@ describe('draw triggers', () => {
   });
 });
 
+describe('order of play', () => {
+  it('has minions answer oldest first, wherever they stand', () => {
+    const after = (totemFirst: boolean) => {
+      const s = fresh();
+      const [a, b] = totemFirst ? ['VAN_NEW1_009', 'VAN_EX1_249'] : ['VAN_EX1_249', 'VAN_NEW1_009'];
+      for (const id of [a, b]) putMinion(s, 0, id).buffHealth = 9;
+      putMinion(s, 0, YETI);
+      s.players[0].board.reverse();
+      return endTurn(s).players[0].board[0].damage;
+    };
+    expect(after(true)).toBe(2); // healed before the Baron strikes
+    expect(after(false)).toBe(1);
+  });
+
+  it('brings a minion back with Redemption after its Deathrattle has gone off', () => {
+    const s = fresh();
+    const abomination = putMinion(s, 1, 'VAN_EX1_097');
+    s.players[1].secrets = ['VAN_EX1_136'];
+    s.players[1].heroClass = 'PALADIN';
+    abomination.damage = 3;
+    const t = play(s, 'VAN_CS2_029', { kind: 'minion', iid: abomination.iid });
+    expect(t.players[1].board.map((m) => [m.cardId, m.maxHealth - m.damage])).toEqual([['VAN_EX1_097', 1]]);
+  });
+});
+
 describe('spell triggers', () => {
   it('has Violet Teacher summon before the spell, so Power of the Wild buffs the Apprentice', () => {
     const s = fresh();
