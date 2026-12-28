@@ -65,25 +65,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_012', 2], // Sludge Belcher
     ['AT_079', 2], // Mysterious Challenger
   ) },
-  // Amnesiac's Midrange Druid of August 2015, hearthstonetopdecks.com/decks/amnesiacs-grand-tournament-midrange-fast-druid
-  { id: 'fast-druid', heroClass: 'DRUID', cards: list(
+  // Eloise's Dragon Druid of August 2015, hearthstonetopdecks.com/decks/eloises-grand-tournament-dragon-druid
+  { id: 'dragon-druid', heroClass: 'DRUID', cards: list(
     ['VAN_EX1_169', 2], // Innervate
-    ['AT_037', 1], // Living Roots
-    ['AT_038', 2], // Darnassus Aspirant
     ['VAN_CS2_013', 2], // Wild Growth
     ['VAN_EX1_154', 2], // Wrath
-    ['VAN_CS2_011', 2], // Savage Roar
+    ['AT_038', 2], // Darnassus Aspirant
+    ['AT_044', 1], // Mulch
+    ['VAN_EX1_005', 1], // Big Game Hunter
     ['VAN_CS2_012', 2], // Swipe
     ['VAN_EX1_166', 2], // Keeper of the Grove
-    ['VAN_CS2_182', 2], // Chillwind Yeti
-    ['GVG_096', 2], // Piloted Shredder
+    ['AT_017', 2], // Twilight Guardian
     ['VAN_EX1_165', 2], // Druid of the Claw
     ['VAN_EX1_284', 2], // Azure Drake
-    ['FP1_030', 1], // Loatheb
-    ['VAN_EX1_571', 2], // Force of Nature
-    ['BRM_028', 1], // Emperor Thaurissan
-    ['VAN_NEW1_008', 2], // Ancient of Lore
-    ['GVG_110', 1], // Dr. Boom
+    ['BRM_034', 2], // Blackwing Corruptor
+    ['AT_112', 2], // Master Jouster
+    ['VAN_EX1_178', 2], // Ancient of War
+    ['AT_123', 1], // Chillmaw
+    ['AT_045', 1], // Aviana
+    ['VAN_EX1_561', 1], // Alexstrasza
+    ['VAN_EX1_572', 1], // Ysera
   ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
   { id: 'midrange-hunter', heroClass: 'HUNTER', cards: list(
