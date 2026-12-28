@@ -6,9 +6,22 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+
 ### Added
+- Constructed: play a deck of your own against Disidra, who plays StrifeCro's Totem Shaman of August 2015. Both sides know
+  each other's deck list, never the hand or the order of the cards. View deck shows hers before a match, and Enemy deck
+  during one. Each deck keeps its own record, and nothing here touches an Arena run.
+- Deck Building: make as many decks as you like from every card up to The Grand Tournament, with at most two of a card and
+  one of a Legendary. They save as you change them. Changing a deck's cards starts its record again.
+- Collection: browse all 698 cards by class, cost, set and rarity, or search their names, text and minion types. Click a
+  card to see it large and hear it.
 - New draft, in the gear menu during a draft or between matches, goes straight back to choosing a hero with the same
   card pool. It asks first only when a finished deck would be lost.
+
+### Changed
+- The opponent keeps Feral Spirit in its opening hand when it has a turn 2 play and nothing better for turn 3, and counts
+  spells that summon minions, such as Animal Companion, towards its early turns. This is so in Arena too.
 
 ### Fixed
 - How to play describes the three card pools Arena has now, where it still listed two that are gone.

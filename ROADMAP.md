@@ -1,20 +1,7 @@
 # Roadmap
 
-Where Classic HS goes after **0.8**. Versions show order, not dates, and may change with
+Where Classic HS goes after **0.9**. Versions show order, not dates, and may change with
 feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 0.9: a light constructed mode
-
-*Done when you can build a deck of your own and play it against the opponent.*
-
-- One format: every card from Classic to The Grand Tournament.
-- Decks of 30 cards, with at most two copies of a card and one of a Legendary.
-- Save your decks and come back to them.
-- A collection, to browse every card.
-- One opponent with one deck, chosen by the owner, which it plays to that deck's plan.
-  It is [StrifeCro's Totem Shaman](https://www.hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman/)
-  of August 2015: play the strongest card each turn, fill the curve, and answer with area damage when needed.
-- Open deck lists: you can see the opponent's deck, and it knows yours. Hands and draw order stay hidden on both sides.
 
 ## 0.10: more opponents and a deck tracker
 

@@ -27,6 +27,18 @@ This is the Classic pool, and it stays playable as it is. Later expansions join 
 Curse of Naxxramas since 0.5, Goblins vs Gnomes since 0.6, Blackrock Mountain since 0.7 and The Grand Tournament since 0.8.
 Since 0.8 there are three: Classic, Classic to Goblins vs Gnomes and Classic to The Grand Tournament. No later cards are planned.
 
+## Constructed (since 0.9)
+- **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional
+  Legendaries that Arena leaves out. Random cards in a match come from the Classic to The Grand Tournament pool.
+- **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
+  card is there from the start.
+- **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
+  opponent holds to the same limit.
+- **Opponents:** all their decks are chosen by the owner. The first is StrifeCro's Totem Shaman of August 2015. Its plan is to
+  play the strongest card every turn, fill the curve, and answer with area damage when needed.
+- **Records:** each deck counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
+  record again. Conceding is a loss. Nothing touches the Arena run.
+
 ## Principles
 - **One engine:** deterministic, seedable and free of DOM and browser code. The browser and the headless
   simulator share it, through `legalActions(state, player)` and `apply(state, action) -> {state, events}`.

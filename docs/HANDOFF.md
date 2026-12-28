@@ -66,6 +66,14 @@ Decisions:
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 
+| `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
+| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. |
+| `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
+
+A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
+lists. `duel: null` means the match belongs to the run, as in every save from before 0.9. `finish` in `main.ts` sends the
+result to one or the other. A deck deleted meanwhile drops the result.
+
 ## Web and AI map
 
 | File | Role |
@@ -85,7 +93,9 @@ Decisions:
 | `src/web/effectFiles.ts` | Hand-picked wiki files for interface sounds and, by card name, spells and hero powers. `sound.ts` falls back to its own recording if one does not start in 0.3 s. |
 | `src/web/sound.ts` | `sound(name)` plays a file from `src/web/sounds/`. Does nothing until the first click, which browsers require. Called from `main.ts` where something becomes visible, and from `moments.ts` where only the animation knows the moment. Independent of reduced motion. Sources are in `SOUNDS.md`. |
 | `src/web/drag.ts` | Pointer events to drags. `main.ts` decides what a drag means. Pointers cannot play a card by clicking; the click flow in `interaction.ts` remains for attacks, hero powers and targets chosen after a drop. There is no keyboard support, by choice. |
-| `src/web/render.ts` | View → HTML string for every screen. |
+| `src/web/render.ts` | View → HTML string for the match and the Arena. `View.place` says which screen is up when no match is. |
+| `src/web/building.ts`, `decks.css` | The Collection, Deck Building and Constructed screens, and the enemy deck list during a match. Their clicks are in `clickBuilding` in `main.ts`. Typing in the search box replaces only the cards, so the box keeps the focus. |
+| `src/web/pieces.ts` | Card faces, portraits, the mana curve and deck lines, shared by both. |
 | `src/web/main.ts` | Controller: clicks, hold/hover preview, animation, opponent loop, `localStorage` save (`classic-arena:v2`). |
 | `src/web/text.ts` | Card text, choice labels, `narrate` (match log; must never name an unrevealed enemy secret). |
 | `src/web/art.ts` | wiki.gg URLs, loaded/failed tracking. Cards fall back to a CSS face without art. |
@@ -230,11 +240,12 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
   A policy against itself scores exactly 50%.
+- `--pool CONSTRUCTED` plays the opponents' decks against each other and the sparring decks, with open lists.
 - Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
   the switch. With several switches in one run, expect an occasional false "better".
 - A game takes about 4 s of one core, so 500 pairs take about 17 minutes on four; they resolve differences of roughly 2 points.
