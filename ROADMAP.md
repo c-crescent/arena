@@ -17,6 +17,9 @@ feedback. What has already shipped is in [`CHANGELOG.md`](CHANGELOG.md).
 *Done when you can build a deck of your own and play it against the opponent.*
 
 - One format, Blackrock Mountain: every card from Classic to Blackrock Mountain.
+- Decks of 30 cards, with at most two copies of a card and one of a Legendary.
+- Save your decks and come back to them.
+- The opponent brings decks of its own, and plays each one to its plan.
 
 ## 1.0: finished recreation
 
