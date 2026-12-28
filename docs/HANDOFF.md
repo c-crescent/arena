@@ -263,3 +263,25 @@ The plans in `plans.ts` are the owner's choice, not a tuning result. Over 124 de
 (54 wins against 55). They change about one decision in twenty.
 
 Compare a change only against the bot on `main`, never against earlier versions.
+
+### How the AI decks fare
+
+Measured on 28 December 2026: 360 games, 10 per matchup, with the bot as of `f369989` playing both sides and lists open.
+Each deck went first in half of its games. The columns under deck names are wins out of 10 for the deck on the left.
+
+| | Overall | Paladin | Zoolock | Hunter | Shaman | Priest | Mage | Warrior | Rogue | Druid |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Secrets Paladin | 65% | · | 9 | 8 | 5 | 4 | 8 | 8 | 4 | 6 |
+| Zoolock | 54% | 1 | · | 8 | 8 | 6 | 5 | 5 | 4 | 6 |
+| Midrange Hunter | 53% | 2 | 2 | · | 2 | 6 | 8 | 8 | 6 | 8 |
+| Totem Shaman | 51% | 5 | 2 | 8 | · | 4 | 8 | 2 | 5 | 7 |
+| Dragon Priest | 51% | 6 | 4 | 4 | 6 | · | 3 | 5 | 8 | 5 |
+| Tempo Mage | 48% | 2 | 5 | 2 | 2 | 7 | · | 6 | 7 | 7 |
+| Dragon Warrior | 48% | 2 | 5 | 2 | 8 | 5 | 4 | · | 7 | 5 |
+| Midrange Rogue | 44% | 6 | 6 | 4 | 5 | 2 | 3 | 3 | · | 6 |
+| Fast Druid | 38% | 4 | 4 | 2 | 3 | 5 | 3 | 5 | 4 | · |
+
+- Overall is 80 games per deck, up to ±11 points. A single matchup is only a rough hint.
+- The player going first won 185 games and the other 175, so no clear edge.
+- Midrange Rogue was the best of nine Rogue lists tried, partly on these games, so its rate may flatter it.
+- The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
