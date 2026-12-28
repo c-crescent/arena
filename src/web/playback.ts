@@ -1,5 +1,6 @@
 import { cardDef } from '../engine/data';
 import { effectiveCost, HERO_ATTACKER } from '../engine/game';
+import { powerCost, powerUsesAllowed } from '../engine/power';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
 import type { Action, GameEvent, GameState, PlayerId, Target } from '../engine/types';
 import { targetKey } from './interaction';
@@ -15,6 +16,7 @@ export type Beat =
   | { kind: 'power'; who: PlayerId; target?: string }
   | { kind: 'aim'; who: PlayerId; from: string; to: string; battlecry?: true; strikes?: boolean }
   | { kind: 'attack'; who: PlayerId; from: string; to: string; damage: number }
+  | { kind: 'joust'; who: PlayerId; mine: string | null; theirs: string | null; won: boolean }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
   | { kind: 'secret'; who: PlayerId; cardId: string }
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' | 'exploded' }
@@ -91,6 +93,9 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         beats.push(e.type === 'attack' ? { kind: 'attack', ...line, damage: 0 } : { kind: 'aim', ...line });
         break;
       }
+      case 'joust': beats.push({ kind: 'joust', who, mine: (e.mine as string) ?? null, theirs: (e.theirs as string) ?? null, won: e.won as boolean }); break;
+      // Cast from the top of the deck: shown as it goes.
+      case 'drawCast': beats.push({ kind: 'secret', who, cardId }); break;
       case 'secretPlayed': beats.push({ kind: 'secretSet', who, cardId: hidden(cardId) }); break;
       case 'secretRevealed': acting = { who, cardId, from: `h:${who}` }; beats.push({ kind: 'secret', who, cardId }); break;
       case 'burn': beats.push({ kind: 'lost', who, cardId, how: 'burned' }); break;
@@ -195,8 +200,9 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     }
     case 'power': {
       const pl = shown.players[beat.who];
-      pl.mana = Math.max(0, pl.mana - 2);
-      pl.heroPowerUsed = true;
+      pl.mana = Math.max(0, pl.mana - powerCost(pl));
+      pl.powerUses = (pl.powerUses ?? 0) + 1;
+      pl.heroPowerUsed = pl.powerUses >= powerUsesAllowed(pl);
       return;
     }
     case 'secretSet': shown.players[beat.who].secrets.push(beat.cardId ?? 'hidden'); return;

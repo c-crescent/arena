@@ -106,6 +106,11 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
       const hidden = !you && isSecretCard(cardId!);
       lines.push(hidden ? { who, text: 'The secret is countered' } : { who, text: `${cardName(cardId!)} is countered`, cardId });
     }
+    else if (e.type === 'joust') {
+      const card = (id: unknown) => (id ? cardName(id as string) : 'no minion');
+      const result = e.won ? verb('win').split(' ')[1] : verb('lose').split(' ')[1];
+      lines.push({ who, text: `${verb('joust')} with ${card(e.mine)} against ${card(e.theirs)} and ${result}`, ...(e.mine !== undefined && { cardId: e.mine as string }) });
+    } else if (e.type === 'drawCast') lines.push({ who, text: `${verb('draw')} ${cardName(cardId!)}, which casts itself`, cardId });
     else if (e.type === 'shuffled') lines.push({ who, text: `${start(whose(e.iid))} is shuffled into ${side(who)} deck`, cardId });
     else if (e.type === 'explode') lines.push({ who, text: `${cardName(cardId!)} explodes`, cardId });
     else if (e.type === 'heroReplaced') lines.push({ who, text: `${you ? 'You become' : 'Opponent becomes'} Ragnaros the Firelord`, cardId });

@@ -9,6 +9,7 @@ import { artClass, BUBBLE, HERO_ICE, ICE, artImg, BACK_URL, boardArt, cardUrl, h
 import { dragAims, nextStep, targetKey, type Selection, type Step } from './interaction';
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
+import { powerCost, TOTEM_CHOICES } from '../engine/power';
 import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
 
 export interface View {
@@ -43,7 +44,7 @@ const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 
 // Drawn in the picture's own measure (235 by 306), so that it stays in place at every size.
-function patch(id: string): string {
+export function patch(id: string): string {
   const parts = PATCHES[id];
   if (!parts) return '';
   const def = cardDef(id);
@@ -52,7 +53,7 @@ function patch(id: string): string {
   const lines = parts.text ?? [];
   const text = lines.length ? `<rect x="47" y="208" width="145" height="50" rx="12" fill="#a8917c"/>${lines.map((line, i) =>
     `<text class="words" x="118" y="${236 + (i - (lines.length - 1) / 2) * 13}">${line}</text>`).join('')}` : '';
-  return `<svg class="patch" viewBox="0 0 235 306" aria-hidden="true">${text}${parts.cost ? number(48, 55, '#376de7', '#2f62c4', def.cost) : ''}${parts.attack ? number(52, 270, '#debc4b', '#b8901f', def.attack!) : ''}</svg>`;
+  return `<svg class="patch" viewBox="0 0 235 306" aria-hidden="true">${text}${parts.cost ? number(48, 55, '#376de7', '#2f62c4', def.cost) : ''}${parts.attack ? number(52, 270, '#debc4b', '#b8901f', def.attack!) : ''}${parts.health ? number(190, 270, '#c0362c', '#9c241c', def.health!) : ''}</svg>`;
 }
 
 // `grown` is what a card gained while in hand.
@@ -255,7 +256,7 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
       <b class="hp ${pl.hp < pl.maxHp ? 'hurt' : ''}">${pl.hp}</b><span class="secrets">${secrets}</span></button>
     <div class="side right"><button class="power art ${artClass(powerUrl)} ${powerUsable && !v.sel ? 'ready' : ''} ${mine && v.sel?.src === 'power' ? 'selected' : ''} ${pl.heroPowerUsed ? 'used' : ''}"
       data-key="p:${p}" data-act="${mine ? 'power' : 'none'}" data-card="${pl.heroPowerId}" ${mine && !powerUsable ? 'aria-disabled="true"' : ''}
-      aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}</button>
+      aria-label="${mine ? 'Your' : 'Enemy'} hero power, ${cardName(pl.heroPowerId)}${pl.heroPowerUsed ? ', used' : ''}"><span class="plain">${cardName(pl.heroPowerId)}</span>${artImg(powerUrl)}${powerCost(pl) !== 2 ? `<b class="price ${powerCost(pl) < 2 ? 'cut' : 'taxed'}">${powerCost(pl)}</b>` : ''}</button>
       <span class="supply"><span class="mana" title="${pl.mana} of ${pl.maxMana} mana"><span>${pl.mana}/${pl.maxMana}</span>${crystals}</span>${overload}</span>${pile('deck', p, pl.deck.length)}</div></div>`;
 }
 
@@ -303,9 +304,12 @@ function promptBar(v: View, step: Step | null): string {
 }
 
 function choiceModal(v: View, step: Step): string {
-  if (step.need !== 'choice' || v.sel?.src !== 'card') return '';
-  const iid = v.sel.iid;
+  if (step.need !== 'choice' || !v.sel || v.sel.src === 'attack') return '';
   const pl = (v.next ?? v.game!).players[ME];
+  if (v.sel.src === 'power') return `<div class="modal" role="dialog" aria-modal="true" aria-label="${cardName(pl.heroPowerId)}"><h2>${cardName(pl.heroPowerId)}</h2><div class="offer cards">
+    ${step.choices.map((c) => `<button class="pick" data-act="choice" data-arg="${c}" aria-label="${cardLabel(TOTEM_CHOICES[c])}">${cardFace(TOTEM_CHOICES[c])}</button>`).join('')}</div>
+    ${button('cancel', 'Cancel', 'small')}</div>`;
+  const iid = v.sel.iid;
   const id = pl.hand.find((h) => h.iid === iid)!.cardId;
   const tracking = id === 'VAN_DS1_184';
   const texts = choiceTexts(id);

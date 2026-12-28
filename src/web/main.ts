@@ -505,6 +505,17 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (v.game === shown) draw();
       return;
     }
+    case 'joust': {
+      step();
+      sound('reveal');
+      const [mine, theirs] = beat.who === ME ? [beat.mine, beat.theirs] : [beat.theirs, beat.mine];
+      const result = beat.won === (beat.who === ME) ? 'You win the Joust' : 'You lose the Joust';
+      if (mine) await showCard(mine, `Your Joust card. ${result}`, 900);
+      if (theirs) await showCard(theirs, `Enemy Joust card. ${result}`, 900);
+      await menuClosed();
+      if (v.game === shown) draw();
+      return;
+    }
     case 'lost': {
       const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} Mine explodes` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
       const held = () => shown.players[beat.who].hand.map((h) => h.iid);
@@ -1150,7 +1161,7 @@ function matchClick(name: string, arg: string): void {
     if (v.sel?.src === 'power') { v.sel = null; update(); } else if (nextStep(now(), ME, legalActions(now(), ME), { src: 'power' }).need === 'none') hint("You can't use your hero power right now");
     else advance({ src: 'power' }, true);
   } else if (name === 'cancel') { v.sel = null; update(); }
-  else if (name === 'choice' && v.sel?.src === 'card') advance({ ...v.sel, choice: Number(arg) }, true);
+  else if (name === 'choice' && v.sel && v.sel.src !== 'attack') advance({ ...v.sel, choice: Number(arg) }, true);
   else if (name === 'target' && v.sel) {
     const action = withTarget(legalActions(now(), ME), v.sel, arg);
     if (action) act(action);
