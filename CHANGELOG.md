@@ -18,7 +18,8 @@ Notable changes to Classic HS, newest first. The format follows
 - Sacrificial Pact can destroy Lord Jaraxxus once he has become a hero.
 - A game that reaches its 90th turn ends in a tie.
 - Power of the Horde summons the six Horde warriors, not stand-ins.
-- Knife Juggler, Starving Buzzard and other answers to a summon now wait for the played minion's Battlecry.
+- "Whenever" effects, such as Illidan Stormrage and Starving Buzzard, now come before a played card's Battlecry, and
+  "after" effects, such as Knife Juggler, behind it.
 - Chromaggus's copy of a card drawn by Gnomish Experimenter or Call Pet stays unchanged by them.
 - Minions that answer the same event do so in the order they entered play, across both boards.
 - A Deathrattle takes its place in that order, and secrets such as Redemption answer after it.

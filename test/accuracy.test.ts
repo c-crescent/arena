@@ -86,11 +86,19 @@ describe('trigger order', () => {
     expect(archer).not.toBe(juggler);
   });
 
-  it('has Starving Buzzard draw for a Beast after its Battlecry', () => {
+  it('has Starving Buzzard draw for a played Beast', () => {
     const s = fresh();
     putMinion(s, 0, 'VAN_CS2_237');
     const t = play(s, 'VAN_CS2_171');
     expect(t.players[0].hand).toHaveLength(1);
+  });
+
+  it('has Illidan\'s Flame arrive before the Battlecry, in time for Defender of Argus', () => {
+    const s = fresh();
+    putMinion(s, 0, 'VAN_EX1_614');
+    const t = play(s, 'VAN_EX1_093');
+    const flame = t.players[0].board.find((m) => m.cardId === 'VAN_TU4e_002t')!;
+    expect([flame.attack, flame.taunt]).toEqual([3, true]);
   });
 });
 

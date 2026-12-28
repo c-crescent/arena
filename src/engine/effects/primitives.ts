@@ -1,5 +1,5 @@
 import { cardDef, poolCards } from '../data';
-import { destroyWeapon, emit, log, runHeroDamageHooks } from '../events';
+import { destroyWeapon, emit, log, runHeroDamageHooks, arrived } from '../events';
 import { applyPrintedKeywords } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
@@ -114,7 +114,7 @@ export function summon(state: GameState, p: PlayerId, cardId: string, position?:
   refreshAll(state);
   const arrival = { type: 'minionSummoned', player: p, iid: m.iid, cardId };
   if (held) state.log.push(arrival);
-  else emit(state, arrival);
+  else { emit(state, arrival); arrived(state, p, m); }
   return m;
 }
 

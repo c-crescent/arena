@@ -133,12 +133,19 @@ export function log(state: GameState, type: string, data: Record<string, unknown
   state.log.push({ type, ...data });
 }
 
+// "After you summon": Knife Juggler and Sword of Justice, once every "whenever" has had its turn. Not logged, as the
+// summon already is.
+export function arrived(state: GameState, p: PlayerId, m: Minion): void {
+  react(state, { type: 'afterSummon', player: p, iid: m.iid, cardId: m.cardId });
+}
+
 function summonAt(state: GameState, p: PlayerId, cardId: string, position: number): Minion | null {
   const pl = state.players[p];
   if (pl.board.length >= 7) return null;
   const m = createMinion(state, cardId, p, position);
   refreshAll(state);
   emit(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId });
+  arrived(state, p, m);
   return m;
 }
 
