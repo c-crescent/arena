@@ -282,6 +282,30 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
     ['AT_072', 1], // Varian Wrynn
   ) },
+  // Kitkatz's Control Warrior of August 2015, hearthstonetopdecks.com/decks/kitkatzs-tgt-season-17-control-warrior
+  { id: 'control-warrior', heroClass: 'WARRIOR', cards: list(
+    ['VAN_CS2_108', 2], // Execute
+    ['VAN_EX1_410', 2], // Shield Slam
+    ['VAN_EX1_402', 2], // Armorsmith
+    ['VAN_EX1_603', 2], // Cruel Taskmaster
+    ['VAN_CS2_106', 2], // Fiery War Axe
+    ['AT_064', 1], // Bash
+    ['VAN_EX1_606', 1], // Shield Block
+    ['VAN_EX1_005', 1], // Big Game Hunter
+    ['VAN_EX1_007', 2], // Acolyte of Pain
+    ['FP1_021', 2], // Death's Bite
+    ['VAN_EX1_407', 1], // Brawl
+    ['VAN_EX1_558', 1], // Harrison Jones
+    ['FP1_012', 2], // Sludge Belcher
+    ['GVG_053', 2], // Shieldmaiden
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['AT_132', 1], // Justicar Trueheart
+    ['GVG_110', 1], // Dr. Boom
+    ['VAN_EX1_414', 1], // Grommash Hellscream
+    ['VAN_EX1_561', 1], // Alexstrasza
+    ['VAN_EX1_572', 1], // Ysera
+  ) },
   // Zoo Warlock, the owner's own list
   { id: 'zoolock', heroClass: 'WARLOCK', winRate: 52.9, cards: list(
     ['VAN_EX1_308', 1], // Soulfire
