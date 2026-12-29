@@ -5,7 +5,7 @@ import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES,
+  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, MAX_CRYSTALS, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES, WILD_GROWTH,
 } from './knowledge';
 import { effigyWorth, waitingEgg } from './plans';
 
@@ -65,9 +65,11 @@ export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, 
 
 // Mana sunk into the minions played from hand: the tempo a side has banked, in the units the game is played in.
 // Tokens cost nothing to count here; their mana went into the card or hero power that made them.
+// Druid of the Claw's forms are tokens too, but are the card itself.
+const CLAW_FORMS = new Set(['VAN_EX1_165t1', 'VAN_EX1_165t2']);
 export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
   const def = cardDef(m.cardId);
-  return sum + (m.corruption || m.dieAtTurnEnd || !def.collectible ? 0 : def.cost);
+  return sum + (m.corruption || m.dieAtTurnEnd || !(def.collectible || CLAW_FORMS.has(m.cardId)) ? 0 : def.cost);
 }, 0);
 
 export function pressureOn(state: GameState, p: PlayerId): number {
@@ -121,6 +123,8 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
     return CARD + (inReach ? 0.7 : 0.5 * cramped) * BURN[id];
   }
   if (isSecretCard(id)) return 2.7;
+  // Only a card draw still to be paid for, so the card it draws is worth more than holding it.
+  if (id === WILD_GROWTH && me.maxMana >= MAX_CRYSTALS) return CARD - 1;
   if ((id === 'VAN_EX1_066' || id === 'VAN_EX1_558') && WEAPON_CLASSES.has(foe.heroClass) && !foe.weapon) return CARD + 0.5 * cramped;
   if (id === 'VAN_NEW1_003' && foe.heroClass !== 'WARLOCK' && !me.board.some((m) => cardDef(m.cardId).race === 'DEMON')) return 0.3;
   if (id === 'VAN_EX1_244' && me.heroClass !== 'SHAMAN') return 0.3;

@@ -662,6 +662,66 @@ test('cards played while another is still landing wait where they were dropped',
   await expect(page.locator('.hand-card')).toBeVisible();
 });
 
+test('Alexstrasza breathes fire at the hero she aims at', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_561'], 0, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  const [board, foe] = [await center(page, '.board.mine'), await center(page, '.hero-row.foe .hero')];
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      const [orb, alex] = ['#fx > [style*="radial-gradient"]', '.board.mine button.minion'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+      if (!orb || !alex || orb.width > 80) return;
+      document.body.dataset.off = String(Math.hypot(orb.x + orb.width / 2 - alex.x - alex.width / 2, orb.y + orb.height / 2 - alex.y - alex.height / 2));
+      watch.disconnect();
+    }).observe(document.getElementById('fx')!, { childList: true, subtree: true });
+  });
+  await drag(page, await center(page, '.hand-card'), board);
+  await drag(page, await center(page, '.minion.placed'), foe);
+  await expect(page.locator(foeHp)).toHaveText('15');
+  await expect(page.locator('body')).toHaveAttribute('data-off', /./);
+  expect(Number(await page.locator('body').getAttribute('data-off'))).toBeLessThan(40);
+});
+
+test('a hero power tapped right after playing a card is not lost', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroPowerId: 'VAN_HERO_01bp', heroPowerUsed: false, armor: 0 }, foe: { board: [], secrets: [] } }); // Armor Up!
+  const [power, board] = [await center(page, '.hero-row.mine .power'), await center(page, '.board.mine')];
+  await drag(page, await center(page, '.hand-card'), board);
+  await (await press(page, power)).up();
+  await expect(page.locator('.hero-row.mine .hero .armor')).toHaveText('2');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+});
+
+test('an aimed hero power is chosen with one tap, or dragged while a card is landing', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroPowerId: 'VAN_HERO_08bp', heroPowerUsed: false }, foe: { board: [], secrets: [], hp: 30, armor: 0 } }); // Fireblast
+  const [power, board, foe] = [await center(page, '.hero-row.mine .power'), await center(page, '.board.mine'), await center(page, '.hero-row.foe .hero')];
+  const tap = async () => (await press(page, power)).up();
+  await tap();
+  await expect(page.locator('.hero-row.mine .power')).toHaveClass(/selected/);
+  await page.waitForTimeout(150); // a click that follows must not undo it
+  await expect(page.locator('.hero-row.mine .power')).toHaveClass(/selected/);
+  await tap();
+  await expect(page.locator('.hero-row.mine .power')).not.toHaveClass(/selected/);
+  await drag(page, await center(page, '.hand-card'), board);
+  await drag(page, power, foe);
+  await expect(page.locator(foeHp)).toHaveText('29');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+});
+
+test('a hero power used while a card is still landing waits its turn', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 10, { me: { heroPowerId: 'VAN_HERO_01bp', heroPowerUsed: false, armor: 0 }, foe: { board: [], secrets: [] } }); // Armor Up!
+  const power = await center(page, '.hero-row.mine .power');
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  const pressed = (await page.locator('.hero-row.mine .power').elementHandle())!;
+  const finger = await press(page, power);
+  await page.waitForFunction((el) => !el.isConnected, pressed); // the board is drawn again under the pointer
+  await finger.up();
+  await expect(page.locator('.hero-row.mine .hero .armor')).toHaveText('2');
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+  expect(await saved(page)).toMatchObject({ mana: 4 });
+});
+
 test('a minion played during an animation keeps its place on the board', async ({ page }) => {
   await page.clock.install();
   await quickMatch(page);
@@ -1454,7 +1514,7 @@ test('numbers on the board are green above the card and red once damaged', async
     { cardId: YETI, attack: 4, maxHealth: 5, damage: 0 },
     { cardId: YETI, attack: 6, maxHealth: 8, damage: 0 },
     { cardId: YETI, attack: 4, maxHealth: 8, damage: 1 }, // 7 is still above its 5
-    { cardId: 'VAN_EX1_165', attack: 4, maxHealth: 6, baseHealth: 6, damage: 0 }, // Bear Form
+    { cardId: 'VAN_EX1_165t2', attack: 4, maxHealth: 6, baseHealth: 6, damage: 0 }, // Bear Form
   ];
   await setUp(page, [YETI], board.length);
   await page.evaluate(({ key, board }) => {

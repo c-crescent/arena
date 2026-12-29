@@ -453,6 +453,25 @@ describe('misplays seen in play', () => {
     expect(played(s, turn(s).actions)).toEqual(['VAN_CS2_013']);
   });
 
+  it('saves Wild Growth at 9 crystals', () => {
+    for (const hand of [[], [YETI], ['VAN_EX1_178']]) {
+      const s = table('DRUID', 'ROGUE', 9);
+      for (const id of ['VAN_CS2_013', ...hand]) giveCard(s, 0, id);
+      expect(played(s, turn(s).actions)).toEqual(hand);
+    }
+  });
+
+  it('draws with Wild Growth at 10 crystals before anything else, but not in place of a full turn', () => {
+    const card = (hand: string[]) => {
+      const s = table('DRUID', 'ROGUE', 10);
+      for (const id of ['VAN_CS2_013', ...hand]) giveCard(s, 0, id);
+      return played(s, turn(s).actions);
+    };
+    expect(card([OGRE])[0]).toBe('VAN_CS2_013');
+    expect(card(['VAN_EX1_178'])[0]).toBe('VAN_CS2_013'); // and not the hero power with the last 3 mana
+    expect(card([OGRE, YETI])).not.toContain('VAN_CS2_013');
+  });
+
   it('swings a weapon it could otherwise leave idle', () => {
     for (const [cardId, attack] of [['VAN_CS2_082', 1], ['VAN_CS2_106', 3]] as const) {
       const s = table('ROGUE', 'PRIEST');

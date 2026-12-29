@@ -1,9 +1,10 @@
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { boardMana, reach, type Stance } from './evaluate';
+import { MAX_CRYSTALS, WILD_GROWTH } from './knowledge';
 
 // How the owner wants the constructed decks played. Arena drafts are played without any of this.
-// The rules go by card, so they hold for whichever deck runs it.
+// The rules go by card, so they hold for whichever deck runs it. Wild Growth's is the exception, and holds everywhere.
 
 const FORCE_OF_NATURE = 'VAN_EX1_571', SAVAGE_ROAR = 'VAN_CS2_011', KILL_COMMAND = 'VAN_EX1_539', ALEXSTRASZA = 'VAN_EX1_561',
   GROMMASH = 'VAN_EX1_414', DOOMGUARD = 'VAN_EX1_310', POWER_OVERWHELMING = 'VAN_EX1_316', BIG_GAME_HUNTER = 'VAN_EX1_005', EGG = 'FP1_007';
@@ -26,10 +27,13 @@ export function planned(state: GameState, p: PlayerId, stance: Stance): Stance {
 
 // What a card loses by being played now instead of in its moment: more than the mana and the trades it would bring, less than a lost game. A sure kill is found before any of this counts.
 export function misplay(state: GameState, p: PlayerId, action: Action, stance: Stance): number {
-  if (!stance.plans || action.type !== 'PLAY') return 0;
+  if (action.type !== 'PLAY') return 0;
   const me = state.players[p];
   const foe = state.players[1 - p];
   const id = me.hand.find((h) => h.iid === action.iid)?.cardId;
+  // The tenth crystal comes by itself next turn, and from then on the card draws. This holds in Arena too.
+  if (id === WILD_GROWTH) return me.maxMana === MAX_CRYSTALS - 1 ? 10 : 0;
+  if (!stance.plans) return 0;
   const target = action.target;
   const life = foe.hp + foe.armor;
   switch (id) {

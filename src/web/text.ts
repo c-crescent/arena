@@ -113,6 +113,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     } else if (e.type === 'drawCast') lines.push({ who, text: `${verb('draw')} ${cardName(cardId!)}, which casts itself`, cardId });
     else if (e.type === 'shuffled') lines.push({ who, text: `${start(whose(e.iid))} is shuffled into ${side(who)} deck`, cardId });
     else if (e.type === 'explode') lines.push({ who, text: `${cardName(cardId!)} explodes`, cardId });
+    else if (e.type === 'heroHealth') lines.push({ who, text: `${start(hero(who))} is set to ${String(e.hp)} Health` });
     else if (e.type === 'heroReplaced') lines.push({ who, text: `${you ? 'You become' : 'Opponent becomes'} Ragnaros the Firelord`, cardId });
     else if (e.type === 'secretStolen') lines.push({ who, text: `${verb('take')} the secret ${cardName(cardId!)}`, cardId });
     else if (e.type === 'burn') lines.push({ who, text: `${cardName(cardId!)} burned, hand full`, cardId });

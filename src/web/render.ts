@@ -167,13 +167,12 @@ export function minionTile(m: Minion, cls: string, act: string): string {
   const rattles = hasDeathrattle(m);
   const trigger = showsTrigger(m);
   const tags = [...states, ...(rattles ? ['deathrattle'] : []), ...(trigger ? ['trigger'] : []), ...(m.spellDamage > 0 ? [`spell damage +${m.spellDamage}`] : []), ...(hasWindfury(m) ? ['windfury'] : []), ...(m.silenced ? ['silenced'] : [])];
-  const health = m.cardId === 'VAN_EX1_165' ? Math.max(def.health!, m.baseHealth) : def.health; // Bear Form is a 4/6
   return `<button class="minion ${states.join(' ')} ${cls}" data-key="m:${m.iid}" data-card="${m.cardId}" data-act="${act}" data-arg="m:${m.iid}"
     aria-label="${m.owner === ME ? 'Your' : 'Enemy'} ${cardName(m.cardId)}, ${m.attack} attack, ${hp} health${tags.length ? `, ${tags.join(', ')}` : ''}${/\bready\b/.test(cls) ? ', can attack' : ''}${m.silenced || !def.text ? '' : `. ${esc(plainText(m.cardId))}`}">
     <span class="oval art ${def.type.toLowerCase()} ${art.cls}"><span class="plain">${cardName(m.cardId)}</span>${art.img}</span>${m.spellDamage > 0 ? spellLight(m.spellDamage) : ''}${m.frozen ? ICE : ''}${m.divineShield ? BUBBLE : ''}
     ${hasWindfury(m) ? wind() : ''}${m.silenced ? '<em>silenced</em>' : ''}
     ${rattles ? SKULL : ''}${trigger ? BOLT : ''}<b class="atk ${statColor(m.attack, def.attack)}">${m.attack}</b>
-    <b class="hp ${statColor(m.maxHealth, health, m.damage > 0)}">${hp}</b></button>`;
+    <b class="hp ${statColor(m.maxHealth, def.health, m.damage > 0)}">${hp}</b></button>`;
 }
 
 function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {

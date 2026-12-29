@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../src/engine/game';
 import type { Action, GameState } from '../src/engine/types';
 import { dealsDamage, destroys, hitsAll, lookOf, splits } from '../src/web/looks';
-import { changes, toBeats, type Beat } from '../src/web/playback';
+import { applyBeat, changes, toBeats, type Beat } from '../src/web/playback';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
 const [YETI, FIREBALL, ARCHER, JUGGLER, SPIDER] = ['VAN_CS2_182', 'VAN_CS2_029', 'VAN_CS2_189', 'VAN_NEW1_019', 'VAN_EX1_097'];
@@ -45,6 +45,37 @@ describe('what caused a hit', () => {
     const s = mine();
     const juggler = putMinion(s, 0, JUGGLER);
     expect(hits(cast(s, YETI).beats)[0].cause).toEqual({ who: 0, cardId: null, from: `m:${juggler.iid}` });
+  });
+  it('is the minion whose turn or spell effect it is', () => {
+    for (const id of ['VAN_EX1_298', 'VAN_EX1_249']) { // Ragnaros the Firelord, Baron Geddon
+      const s = mine();
+      const m = putMinion(s, 0, id);
+      const [hit] = hits(play(s, { type: 'END_TURN', player: 0 }).beats);
+      expect([id, hit.cause]).toEqual([id, { who: 0, cardId: null, from: `m:${m.iid}` }]);
+      expect([id, hit.hits.length]).toEqual([id, id === 'VAN_EX1_298' ? 1 : 2]);
+    }
+    const s = mine();
+    const demolisher = putMinion(s, 1, 'VAN_EX1_102');
+    expect(hits(play(s, { type: 'END_TURN', player: 0 }).beats)[0].cause).toEqual({ who: 1, cardId: null, from: `m:${demolisher.iid}` });
+    const t = mine();
+    const pyro = putMinion(t, 0, 'VAN_NEW1_020');
+    const [spell, burst] = hits(cast(t, FIREBALL, putMinion(t, 1, YETI).iid).beats);
+    expect(spell.cause).toMatchObject({ cardId: FIREBALL });
+    expect(burst.cause).toEqual({ who: 0, cardId: null, from: `m:${pyro.iid}` });
+  });
+  it('is Alexstrasza when she sets the Health of a hero', () => {
+    for (const [player, was] of [[0, 4], [1, 30]] as const) {
+      const s = mine();
+      s.players[player].hp = was;
+      const { state, beats } = play(s, { type: 'PLAY', player: 0, iid: giveCard(s, 0, 'VAN_EX1_561'), target: { kind: 'hero', player } });
+      expect(beats.map((b) => b.kind)).toEqual(['card', 'summon', 'aim', 'health']);
+      const from = `m:${state.players[0].board[0].iid}`;
+      expect(beats[2]).toMatchObject({ from, strikes: true });
+      expect(beats[3]).toEqual({ kind: 'health', who: player, hp: 15, from });
+      applyBeat(s, beats[3], state);
+      expect(s.players[player].hp).toBe(15);
+    }
+    expect(lookOf('VAN_EX1_561')).toBe('fire');
   });
   it('is Flamewaker for its missiles, not the spell that set it off', () => {
     const s = mine();

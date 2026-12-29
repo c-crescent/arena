@@ -4,7 +4,7 @@ import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, PLAY_TRIGGERS } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, MAX_CRYSTALS, PLAY_TRIGGERS, WILD_GROWTH } from './knowledge';
 import { findLethal, run } from './lethal';
 import { misplay, planned } from './plans';
 import type { Policy } from './policy';
@@ -172,6 +172,9 @@ function triggersFirst(state: GameState, p: PlayerId, actions: Action[]): Action
 }
 
 function draws(s: GameState, p: PlayerId, a: Action): boolean {
+  const me = s.players[p];
+  // Its Excess Mana is free, so the card is as good as drawn.
+  if (a.type === 'PLAY' && me.maxMana >= MAX_CRYSTALS && me.hand.find((h) => h.iid === a.iid)?.cardId === WILD_GROWTH) return me.deck.length > 0;
   try { return apply(s, a).state.players[p].deck.length < s.players[p].deck.length; } catch { return false; }
 }
 

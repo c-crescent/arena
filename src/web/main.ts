@@ -501,6 +501,25 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (beat.battlecry && (slow || tempo.calm || !beat.strikes)) await aim(keyEl(beat.from) ? beat.from : `h:${beat.who}`, beat.to, slow ? 600 : 200);
       else if (slow && !beat.battlecry) await aim(beat.from, beat.to, 450);
       return;
+    case 'health': { // Alexstrasza: her fire takes a hero's Health down, or builds it up
+      const find = () => keyEl(`h:${beat.who}`);
+      const origin = originOf({ who: action.player, cardId: null, from: beat.from }, shown);
+      const loss = shown.players[beat.who].hp - beat.hp;
+      const f = force(Math.abs(loss));
+      if (origin) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
+      if (origin?.from) await strike(origin.look, origin.from, placeOf(`h:${beat.who}`), f);
+      await menuClosed();
+      step();
+      if (v.game !== shown) return;
+      if (tempo.calm) fadeIn(find);
+      else if (loss > 0) boom(find(), f, origin?.look ?? 'fire');
+      else swell(find);
+      if (loss < 0) sound('heal');
+      if (loss > 0 && beat.who === ME) hurtFlash(loss);
+      pop(() => find()?.querySelector<HTMLElement>('b.hp'));
+      await pause(slow ? 450 : 220);
+      return;
+    }
     case 'attack': {
       if (v.game === shown) draw(); // clears the aiming marks
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
@@ -1540,23 +1559,28 @@ function readCard(iid: number): void {
 }
 
 // A redraw between press and release replaces the button, and the browser then drops the click. The press still counts
-// if it is released over the new one.
+// if it is released over the new one. A touch screen may also send no click for a tap soon after a drag, so the hero power
+// and End turn always go by the release.
 let pressed: HTMLElement | null = null;
 let counted = 0;
-app.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn'); }, true);
+let held = false;
+app.addEventListener('pointerdown', (e) => {
+  counted = 0; // a new press is never the click of the last one
+  pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn, .mine .power');
+}, true);
 addEventListener('pointerup', (e) => {
   const old = pressed;
   pressed = null;
-  if (!old || old.isConnected) return;
-  const now = app.querySelector<HTMLElement>(`button[data-act="${old.dataset.act}"][data-arg="${old.dataset.arg}"]:enabled`);
+  if (!old || (old.isConnected && !old.matches('.power, .end-turn')) || v.dragging || held) return; // aiming, or reading the card with a finger, is no click
+  const { act: name, arg = '' } = old.dataset;
+  const now = [...app.querySelectorAll<HTMLElement>(`button[data-act="${name}"]:enabled`)].find((el) => (el.dataset.arg ?? '') === arg);
   const b = now?.getBoundingClientRect();
   if (!b || e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
   counted = e.timeStamp;
-  click(old.dataset.act!, old.dataset.arg!);
+  click(name!, arg);
 }, true);
 
 let holdTimer = 0;
-let held = false;
 
 app.addEventListener('click', (e) => {
   if (counted && e.isTrusted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it

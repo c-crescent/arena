@@ -24,6 +24,7 @@ export type Beat = { lit?: string[] } & (
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' | 'exploded' }
   | { kind: 'hits'; hits: Hit[]; cause?: Cause; more?: boolean }
   | { kind: 'deaths'; iids: number[]; cause?: Cause }
+  | { kind: 'health'; who: PlayerId; hp: number; from: string } // a hero's Health set outright, by the minion at `from`
   | { kind: 'changes' }
   | { kind: 'hero'; who: PlayerId; cardId: string }
   | { kind: 'leave' | 'steal' | 'transform'; iid: number }
@@ -124,6 +125,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
         else beats.push({ kind: 'hits', hits: [h] });
         break;
       }
+      case 'heroHealth': beats.push({ kind: 'health', who, hp: e.hp as number, from: `m:${iid}` }); break;
       case 'shield': hit({ key: `m:${iid}`, amount: 0, type: 'shield' }, e); break;
       case 'minionDies': {
         const last = beats.at(-1);
@@ -153,7 +155,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     const shows = beats[n] ?? (JOINS.has(e.type) ? beats.at(-1) : undefined);
     if (shows && lit.length) (shows.lit ??= []).push(...lit.splice(0));
   }
-  for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield'));
+  for (const b of beats) if (b.kind === 'aim' && b.battlecry) b.strikes = beats.some((x) => (x.kind === 'health' && x.from === b.from) || (x.kind === 'hits' && x.cause?.from === b.from && x.hits.some((h) => h.type === 'damage' || h.type === 'shield')));
   if (action.type === 'PLAY') {
     const from = beats.findIndex((b) => b.kind === 'summon' && b.iid === cried);
     const crier = beats[from];
@@ -277,6 +279,12 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
         if (h.type === 'damage') m.frozen ||= findMinion(after, m.iid)?.frozen ?? false;
       }
       return;
+    case 'health': {
+      const pl = shown.players[beat.who];
+      pl.hp = beat.hp;
+      pl.maxHp = Math.max(pl.maxHp, beat.hp);
+      return;
+    }
     case 'deaths': beat.iids.forEach((iid) => removeMinion(shown, iid)); return;
     case 'leave': {
       const m = findMinion(shown, beat.iid);
