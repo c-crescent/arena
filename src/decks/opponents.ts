@@ -280,6 +280,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['FP1_013', 1], // Kel'Thuzad
   ) },
+  // Kolento's Oil Rogue of June 2015, hearthstonetopdecks.com/decks/kolentos-season-15-oil-rogue
+  { id: 'oil-rogue', heroClass: 'ROGUE', cards: list(
+    ['VAN_CS2_072', 2], // Backstab
+    ['VAN_EX1_145', 2], // Preparation
+    ['VAN_CS2_074', 2], // Deadly Poison
+    ['VAN_CS2_146', 1], // Southsea Deckhand
+    ['VAN_CS2_233', 2], // Blade Flurry
+    ['VAN_EX1_012', 1], // Bloodmage Thalnos
+    ['VAN_EX1_124', 2], // Eviscerate
+    ['VAN_EX1_581', 2], // Sap
+    ['VAN_CS2_117', 2], // Earthen Ring Farseer
+    ['VAN_EX1_129', 2], // Fan of Knives
+    ['VAN_EX1_134', 2], // SI:7 Agent
+    ['GVG_096', 2], // Piloted Shredder
+    ['GVG_022', 2], // Tinker's Sharpsword Oil
+    ['VAN_NEW1_026', 1], // Violet Teacher
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['FP1_030', 1], // Loatheb
+    ['VAN_CS2_077', 2], // Sprint
+  ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
   { id: 'dragon-warrior', heroClass: 'WARRIOR', winRate: 46.0, cards: list(
     ['VAN_CS2_108', 1], // Execute
