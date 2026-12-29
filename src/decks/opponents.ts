@@ -53,6 +53,28 @@ export const OPPONENTS: readonly Opponent[] = [
     ['BRM_029', 1], // Rend Blackhand
     ['VAN_EX1_572', 1], // Ysera
   ) },
+  // Trump's Control Priest of August 2015, hearthstonetopdecks.com/decks/trumps-season-17-control-priest
+  { id: 'control-priest', heroClass: 'PRIEST', cards: list(
+    ['VAN_EX1_621', 2], // Circle of Healing
+    ['GVG_012', 1], // Light of the Naaru
+    ['VAN_CS2_235', 2], // Northshire Cleric
+    ['VAN_CS2_004', 2], // Power Word: Shield
+    ['FP1_001', 2], // Zombie Chow
+    ['VAN_NEW1_020', 2], // Wild Pyromancer
+    ['VAN_EX1_622', 1], // Shadow Word: Death
+    ['VAN_EX1_339', 1], // Thoughtsteal
+    ['FP1_023', 2], // Dark Cultist
+    ['FP1_009', 2], // Deathlord
+    ['VAN_CS2_181', 2], // Injured Blademaster
+    ['VAN_EX1_334', 1], // Shadow Madness
+    ['VAN_EX1_591', 2], // Auchenai Soulpriest
+    ['VAN_CS1_112', 1], // Holy Nova
+    ['FP1_012', 2], // Sludge Belcher
+    ['VAN_EX1_091', 2], // Cabal Shadow Priest
+    ['GVG_008', 1], // Lightbomb
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['VAN_EX1_572', 1], // Ysera
+  ) },
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
   { id: 'secrets-paladin', heroClass: 'PALADIN', winRate: 57.6, cards: list(
     ['FP1_020', 2], // Avenge
