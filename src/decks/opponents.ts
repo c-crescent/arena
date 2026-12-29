@@ -32,6 +32,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['VAN_NEW1_010', 1], // Al'Akir the Windlord
   ) },
+  // Xixo's Mech Shaman of August 2015, hearthstonetopdecks.com/decks/xixos-archon-league-w-5-aggro-mech-shaman
+  { id: 'mech-shaman', heroClass: 'SHAMAN', cards: list(
+    ['VAN_EX1_245', 1], // Earth Shock
+    ['VAN_EX1_238', 2], // Lightning Bolt
+    ['VAN_CS2_045', 2], // Rockbiter Weapon
+    ['GVG_013', 2], // Cogmaster
+    ['GVG_038', 2], // Crackle
+    ['GVG_085', 2], // Annoy-o-Tron
+    ['GVG_006', 2], // Mechwarper
+    ['GVG_037', 2], // Whirling Zap-o-matic
+    ['VAN_EX1_241', 2], // Lava Burst
+    ['GVG_036', 2], // Powermace
+    ['GVG_044', 2], // Spider Tank
+    ['BRM_012', 2], // Fireguard Destroyer
+    ['GVG_078', 1], // Mechanical Yeti
+    ['GVG_096', 2], // Piloted Shredder
+    ['VAN_EX1_567', 2], // Doomhammer
+    ['FP1_030', 1], // Loatheb
+    ['VAN_EX1_116', 1], // Leeroy Jenkins
+  ) },
   // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
   { id: 'dragon-priest', heroClass: 'PRIEST', winRate: 58.0, cards: list(
     ['VAN_CS1_130', 2], // Holy Smite
