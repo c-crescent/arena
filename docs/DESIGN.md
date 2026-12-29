@@ -33,24 +33,34 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
   opponent holds to the same limit. It uses your list to choose its opening hand.
-- **Opponents:** all their decks are chosen by the owner. These AI decks and your own can be chosen for
-  either side, and the last choices are remembered. There is one for every class:
+- **Opponents:** the AI decks are real lists of 2015, apart from the owner's Zoo Warlock. These and your own can be
+  chosen for either side, and the last choices are remembered. There are two for every class. Only the first of each was
+  picked by the owner; the second plays by the opponent's general rules, plus the plans that go by card or class:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
+  - Xixo's Mech Shaman of August 2015. It fills the board with cheap Mechs, then finishes with burn and Doomhammer.
   - Reynad's Dragon Priest of August 2015. Its plan is to hold the board early with minions that grow while it holds a
     Dragon, and win late with Ysera.
+  - Trump's Control Priest of August 2015. It clears the board and heals, and wins late.
   - Rdu's Secrets Paladin of August 2015. Secrets go down early only with mana nothing else needs; Mysterious Challenger is
     for turn 6.
+  - Chakki's Aggro Paladin of August 2015. It attacks early with small minions and weapons, and has no Secrets.
   - Eloise's Dragon Druid of August 2015. It gains mana early, then plays Dragons and other large minions.
   - Varranis' Token Druid of August 2015. It fills the board with small minions, makes them bigger with Power of the Wild,
     and saves Force of Nature and Savage Roar for the kill.
   - Orange's Midrange Hunter of August 2015. It fights for the board, goes for the face from turn 6, and saves Kill Command
     for the kill.
+  - Jab's Face Hunter of September 2015. It is built to attack the hero from the start, but follows the Hunter plan above, so
+    the opponent fights for the board until turn 6.
   - Amaz's Tempo Mage of August 2015. It fills the curve first. Effigy waits for a minion of 4 mana or more, and nothing is
     saved for Antonidas.
+  - Zalae's Mech Mage of February 2015. It floods the board with cheap Mechs, then finishes with Frostbolt and Fireball.
   - Hyped's Midrange Rogue of March 2015. It fills the curve, with cheap removal early and strong minions late.
+  - Kolento's Oil Rogue of June 2015. It controls the board with cheap spells, then buffs its weapon with Deadly Poison and
+    Tinker's Sharpsword Oil for a big hit or a Blade Flurry.
   - Orange's Dragon Warrior of August 2015. It removes threats and wins late. Alexstrasza is for the enemy hero, or its own
     when low, and Grommash for the kill.
+  - Kitkatz's Control Warrior of August 2015. It gains Armor, removes threats and wins late.
   - The owner's Zoo Warlock. Its many buffs go on Nerubian Egg, and Doomguard waits until at most two other cards are in hand.
   - Trump's Demon Handlock of August 2015. It is a slow deck of Giants, Twilight Drakes and Taunts, with Voidcaller to bring out
     Mal'Ganis. It has no plan of its own yet, so the opponent does not hold back cards to keep a large hand.

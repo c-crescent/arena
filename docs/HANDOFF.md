@@ -69,7 +69,7 @@ Decisions:
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
+| `src/decks/opponents.ts` | The opponents' decks, two per class; the owner chose the first of each. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
 | `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
@@ -244,6 +244,7 @@ rule. A change to what the bot does should keep them passing.
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
+| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.

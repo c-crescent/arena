@@ -10,7 +10,7 @@ export const tierOf = (winRate: number): Tier => (winRate >= 55 ? 'S' : winRate 
 
 export const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
-// Chosen by the owner. The hero's name is the opponent's.
+// Two per class, the first chosen by the owner. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
   { id: 'totem-shaman', heroClass: 'SHAMAN', winRate: 47.4, cards: list(
