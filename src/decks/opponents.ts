@@ -114,6 +114,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_534', 2], // Savannah Highmane
     ['GVG_110', 1], // Dr. Boom
   ) },
+  // Jab's Face Hunter of September 2015, hearthstonetopdecks.com/decks/jabs-season-18-tgt-face-hunter
+  { id: 'face-hunter', heroClass: 'HUNTER', cards: list(
+    ['VAN_CS2_188', 2], // Abusive Sergeant
+    ['VAN_EX1_008', 1], // Argent Squire
+    ['VAN_EX1_029', 2], // Leper Gnome
+    ['VAN_EX1_610', 2], // Explosive Trap
+    ['GVG_043', 1], // Glaivezooka
+    ['BRM_013', 2], // Quick Shot
+    ['FP1_002', 2], // Haunted Creeper
+    ['VAN_NEW1_019', 2], // Knife Juggler
+    ['AT_084', 2], // Lance Carrier
+    ['FP1_004', 2], // Mad Scientist
+    ['VAN_CS2_203', 1], // Ironbeak Owl
+    ['VAN_NEW1_031', 2], // Animal Companion
+    ['VAN_EX1_536', 2], // Eaglehorn Bow
+    ['VAN_EX1_539', 2], // Kill Command
+    ['VAN_EX1_538', 2], // Unleash the Hounds
+    ['VAN_EX1_089', 1], // Arcane Golem
+    ['AT_087', 2], // Argent Horserider
+  ) },
   // Amaz's Tempo Mage of August 2015, hearthstonetopdecks.com/decks/amazs-grand-tournament-tempo-mage
   { id: 'tempo-mage', heroClass: 'MAGE', winRate: 51.3, cards: list(
     ['VAN_NEW1_012', 2], // Mana Wyrm
