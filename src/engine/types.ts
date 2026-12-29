@@ -175,6 +175,8 @@ export interface GameState {
   pool?: PoolId;
   // Constructed: both players may read the other's deck list, though not the hand or the draw order.
   openLists?: true;
+  // Constructed: each player's deck by id, so the opponent can play an AI deck to its own plan.
+  deckIds?: readonly [string | null, string | null];
   // Stalagg and Feugen, once either has died this game.
   fallen?: string[];
 }

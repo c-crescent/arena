@@ -234,6 +234,7 @@ rule. A change to what the bot does should keep them passing.
 | `evaluate.ts` | Position, hand, secret, danger, overextension and tempo scores. |
 | `mulligan.ts` | Opening hand. |
 | `plans.ts` | How the owner wants the constructed decks played: `misplay` is what a card loses by being played before its moment, and `planned` sets who goes for the face. Only with `openLists`, so Arena never uses it. |
+| `decks/` | Plans for single AI decks, by the deck's id, where the general rules and `plans.ts` do not fit. `plan.ts` says what a plan can decide, and `index.ts` lists the decks that have one. Only with `openLists`. |
 | `knowledge.ts` | Card lists by role and what each class can plausibly do. New card pools need entries here. |
 
 `PlayerState.ruledOut` is kept by the engine: for each set secret, what it has been shown not to be.
@@ -245,6 +246,7 @@ rule. A change to what the bot does should keep them passing.
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
 | `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
+| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.

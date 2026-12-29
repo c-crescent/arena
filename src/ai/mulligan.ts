@@ -1,5 +1,6 @@
 import { cardDef } from '../engine/data';
 import type { GameState, PlayerId } from '../engine/types';
+import { deckPlan } from './decks';
 import { AREA_DAMAGE, COIN, FLOOD_CLASSES, SPELL_BODIES } from './knowledge';
 
 // Minions that need something already on the board, or do nothing on an empty one.
@@ -40,5 +41,7 @@ export function chooseMulligan(state: GameState, p: PlayerId): number[] {
   // Minions that Overload the next turn fill turn 3 only when turn 2 is covered and nothing smoother does.
   const spirits = early(2) && !early(3) ? defs.findIndex((def) => def.cost === 3 && SPELL_BODIES.has(def.id) && def.overload) : -1;
   if (spirits >= 0) keep[spirits] = true;
+  const plan = deckPlan(state, p);
+  if (plan?.keep) defs.forEach((def, i) => { if (def.id !== COIN) keep[i] = plan.keep!(state, p, def.id) ?? keep[i]; });
   return keep.flatMap((k, i) => (k ? [] : [i]));
 }

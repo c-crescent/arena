@@ -30,7 +30,7 @@ export function fixtures(decks: readonly Opponent[], from: number, to: number): 
 // Each deck goes first in every other round.
 export function playFixture(f: Fixture, decks: readonly Opponent[] = OPPONENTS): Result {
   const [a, b] = [f.a, f.b].map((id) => decks.find((d) => d.id === id)!);
-  const end = playGame({ seed: `matchup-${f.key}`, pool: 'TGT', openLists: true, firstPlayer: (f.round % 2) as PlayerId,
+  const end = playGame({ seed: `matchup-${f.key}`, pool: 'TGT', openLists: true, deckIds: [a.id, b.id], firstPlayer: (f.round % 2) as PlayerId,
     classes: [a.heroClass, b.heroClass], decks: [[...a.cards], [...b.cards]] }, [defaultPolicy, defaultPolicy], undefined, chooseMulligan);
   return { ...f, winner: end.winner };
 }

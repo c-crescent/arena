@@ -7,6 +7,7 @@ import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } f
 import {
   AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, MAX_CRYSTALS, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES, WILD_GROWTH,
 } from './knowledge';
+import type { DeckPlan } from './decks/plan';
 import { effigyWorth, waitingEgg } from './plans';
 
 export const WIN = 1e6;
@@ -57,6 +58,8 @@ export interface Stance {
   turn: number;
   // A constructed deck, played the way the owner wants it (plans.ts).
   plans?: boolean;
+  // What this AI deck does its own way (decks/).
+  deck?: DeckPlan;
   // What the aggressor pays for a point of the enemy's life, if not the usual 0.3.
   push?: number;
 }
@@ -198,6 +201,7 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   if (me.hand.length >= 10) v -= 2;
   if (me.deck.length < 4) v -= (4 - me.deck.length) * (1 + 0.5 * me.fatigue);
   v += danger(state, p) - exposure(state, p);
+  if (stance.deck?.worth) v += stance.deck.worth(state, p, stance);
   const burn = me.hand.reduce((sum, h) => sum + (cardDef(h.cardId).type === 'SPELL' && cardDef(h.cardId).cost <= me.maxMana + 1 ? BURN[h.cardId] ?? 0 : 0), 0);
   if (!foe.board.some((m) => m.taunt) && reach(me, foe) + burn >= foe.hp + foe.armor) v += 8;
   return v;
