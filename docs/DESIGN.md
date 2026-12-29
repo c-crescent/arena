@@ -44,7 +44,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   - Trump's Control Priest of August 2015. It clears the board and heals, and wins late.
   - Rdu's Secrets Paladin of August 2015. Secrets go down early only with mana nothing else needs; Mysterious Challenger is
     for turn 6.
-  - Chakki's Aggro Paladin of August 2015. It attacks early with small minions and weapons, and has no Secrets.
+  - Chakki's Aggro Paladin of August 2015. It goes for the hero from turn 1, puts Ironbeak Owl and Arcane Golem back from its
+    opening hand, and saves the Owl for a Taunt, a Divine Shield or a minion with 4 or more Attack.
   - Eloise's Dragon Druid of August 2015. It gains mana early, then plays Dragons and other large minions.
   - Varranis' Token Druid of August 2015. It fills the board early, starting with Living Roots, and keeps it full. Force of
     Nature and Savage Roar wait for the kill while it holds both; one alone is used when it clearly pays.
