@@ -38,7 +38,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   picked by the owner; the second plays by the opponent's general rules, plus the plans that go by card or class:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
-  - Xixo's Mech Shaman of August 2015. It fills the board with cheap Mechs, then finishes with burn and Doomhammer.
+  - Xixo's Mech Shaman of August 2015. It races from the start: burn is for the enemy hero and Leeroy Jenkins for the kill,
+    unless the board is being lost.
   - Reynad's Dragon Priest of August 2015. Its plan is to hold the board early with minions that grow while it holds a
     Dragon, and win late with Ysera.
   - Trump's Control Priest of August 2015. It clears the board and heals, and wins late.
