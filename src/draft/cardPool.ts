@@ -10,7 +10,7 @@ export interface PoolInfo {
   name: string;
   about: string;
   sets: readonly string[];
-  // The newest set, whose cards the draft offers more often (NEWEST_SET_WEIGHT).
+  // The newest set, whose minions the draft offers more often (NEWEST_SET_WEIGHT).
   boosted?: string;
   ready: boolean;
 }

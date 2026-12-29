@@ -67,20 +67,20 @@ describe('arena offers', () => {
     expect(ratio).toBeLessThan(2.55);
   });
 
-  it('boosts only the newest set of each pool', () => {
+  it('boosts only minions of the newest set, so no card gets two bonuses beside the class one', () => {
     for (const [pool, newest] of [['CLASSIC', null], ['GVG', 'GVG'], ['TGT', 'TGT']] as const) {
       for (const c of cardPool('MAGE', pool)) {
-        expect(draftWeight(c, pool) / cardWeight(c)).toBeCloseTo(c.set === newest ? NEWEST_SET_WEIGHT : 1);
+        expect(draftWeight(c, pool) / cardWeight(c)).toBeCloseTo(c.set === newest && c.type === 'MINION' ? NEWEST_SET_WEIGHT : 1);
       }
     }
   });
 
-  it('offers a newest-set card about 1.5 times as often as its equals', () => {
+  it('offers a newest-set minion about 1.5 times as often as its equals', () => {
     for (const pool of ['GVG', 'TGT'] as const) {
       const rng = rngOf(`newest ${pool}`);
       const seen: Record<string, number> = {};
       for (let i = 0; i < 6000; i++) for (const id of offerCards(rng, 'MAGE', 2, pool)) seen[id] = (seen[id] ?? 0) + 1;
-      const alike = cardPool('MAGE', pool).filter((c) => c.cardClass === 'NEUTRAL' && draftRarity(c) === 'COMMON');
+      const alike = cardPool('MAGE', pool).filter((c) => c.cardClass === 'NEUTRAL' && c.type === 'MINION' && draftRarity(c) === 'COMMON');
       const mean = (newest: boolean) => {
         const cards = alike.filter((c) => (c.set === pool) === newest);
         return cards.reduce((sum, c) => sum + (seen[c.id] ?? 0), 0) / cards.length;

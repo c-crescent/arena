@@ -27,10 +27,11 @@ export function cardWeight(def: CardDef): number {
   return (def.cardClass === 'NEUTRAL' ? 1 : CLASS_WEIGHT) * (def.type === 'MINION' ? 1 : SPELL_WEAPON_WEIGHT);
 }
 
-// The weight in one pool's drafts, where cards of the pool's newest set come up more often.
+// The weight in one pool's drafts, where cards of the pool's newest set come up more often. As in the 2019 rules, a
+// card gets the spell and weapon bonus or the newest-set one, never both.
 export function draftWeight(def: CardDef, pool: PoolId): number {
   const boosted = poolInfo(pool).boosted;
-  return cardWeight(def) * (boosted && def.set === boosted ? NEWEST_SET_WEIGHT : 1);
+  return cardWeight(def) * (boosted && def.set === boosted && def.type === 'MINION' ? NEWEST_SET_WEIGHT : 1);
 }
 
 export function rollRarity(rng: Rng, pickNumber: number): DraftRarity {
