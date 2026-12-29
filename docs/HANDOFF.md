@@ -245,7 +245,7 @@ rule. A change to what the bot does should keep them passing.
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
-| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
+| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
 | `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 

@@ -17,7 +17,8 @@ Notable changes to Classic HS, newest first. The format follows
   your last choice.
 - A second AI deck for every class in Constructed: Xixo's Mech Shaman, Trump's Control Priest and Demon Handlock, Chakki's
   Aggro Paladin, Varranis' Token Druid, Jab's Face Hunter, Zalae's Mech Mage, Kolento's Oil Rogue and Kitkatz's Control
-  Warrior, all real lists of 2015. The opponent has a plan for the Token Druid, Face Hunter, Aggro Paladin and Mech Shaman.
+  Warrior, all real lists of 2015. The opponent has a plan for the Token Druid, Face Hunter, Aggro Paladin, Mech Shaman
+  and Demon Handlock.
 - Choose any deck for either side in Constructed. Both lists show your own decks first, then a line, then the AI decks, so
   you can play an AI deck yourself or face a deck you built. View deck works for both sides.
 - A shield on each AI deck in Constructed shows its tier: S, A, B or C, by its win rate in games between the AI decks.

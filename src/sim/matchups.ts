@@ -70,10 +70,11 @@ const read = (file: string): Result[] => (existsSync(file) ? readFileSync(file, 
 
 async function main(): Promise<void> {
   const [count, file, minutes = 'Infinity'] = process.argv.slice(2);
-  const rounds = Number(count);
+  // "50" is rounds 0 to 49, and "10-15" rounds 10 to 14, so that several machines can share a run.
+  const [from, to] = (count?.includes('-') ? count : `0-${count}`).split('-').map(Number);
   const limit = Number(minutes);
-  if (!Number.isInteger(rounds) || rounds < 1 || !file || !(limit > 0)) throw new Error('usage: npm run matchups -- [games per matchup] [results file] [stop after minutes]');
-  const all = fixtures(OPPONENTS, 0, rounds);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || !file || !(limit > 0)) throw new Error('usage: npm run matchups -- [games per matchup, or from-to] [results file] [stop after minutes]');
+  const all = fixtures(OPPONENTS, from, to);
   const done = new Set(read(file).map((r) => r.key));
   const queue = all.filter((f) => !done.has(f.key));
   const stopAt = performance.now() + limit * 60_000;

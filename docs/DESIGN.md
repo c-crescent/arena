@@ -66,7 +66,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   - Kitkatz's Control Warrior of August 2015. It gains Armor, removes threats and wins late.
   - The owner's Zoo Warlock. Its many buffs go on Nerubian Egg, and Doomguard waits until at most two other cards are in hand.
   - Trump's Demon Handlock of August 2015. It is a slow deck of Giants, Twilight Drakes and Taunts, with Voidcaller to bring out
-    Mal'Ganis. It has no plan of its own yet, so the opponent does not hold back cards to keep a large hand.
+    Mal'Ganis. It keeps a full hand while it holds Mountain Giant, so the Giant comes down early, and saves Sunfury Protector
+    and Defender of Argus for minions to put beside them.
   - In every deck Big Game Hunter waits for a target. Any card saved may be used when the board is being lost.
 - **Records:** each deck you built counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.
