@@ -34,8 +34,9 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
   opponent holds to the same limit. It uses your list to choose its opening hand.
 - **Opponents:** the AI decks are real lists of 2015, apart from the owner's Zoo Warlock. These and your own can be
-  chosen for either side, and the last choices are remembered. There are two for every class. Only the first of each was
-  picked by the owner; the second plays by the opponent's general rules, plus the plans that go by card or class:
+  chosen for either side, and the last choices are remembered. There are two for every class, the first of
+  each picked by the owner. The opponent plays each to its plan where that wins more games, and otherwise by its general
+  rules:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
   - Xixo's Mech Shaman of August 2015. It races from the start: burn is for the enemy hero and Leeroy Jenkins for the kill,
