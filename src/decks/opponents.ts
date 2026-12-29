@@ -234,6 +234,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_032', 2], // Flamestrike
     ['AT_009', 1], // Rhonin
   ) },
+  // Zalae's Mech Mage of February 2015, hearthstonetopdecks.com/decks/zalaes-esl-grand-final-mech-mage
+  { id: 'mech-mage', heroClass: 'MAGE', cards: list(
+    ['GVG_082', 2], // Clockwork Gnome
+    ['GVG_013', 2], // Cogmaster
+    ['VAN_CS2_024', 2], // Frostbolt
+    ['GVG_085', 2], // Annoy-o-Tron
+    ['FP1_004', 2], // Mad Scientist
+    ['GVG_006', 2], // Mechwarper
+    ['GVG_002', 2], // Snowchugger
+    ['VAN_EX1_556', 1], // Harvest Golem
+    ['VAN_EX1_294', 2], // Mirror Entity
+    ['GVG_044', 2], // Spider Tank
+    ['GVG_102', 1], // Tinkertown Technician
+    ['VAN_CS2_029', 2], // Fireball
+    ['GVG_004', 2], // Goblin Blastmage
+    ['GVG_078', 1], // Mechanical Yeti
+    ['GVG_096', 2], // Piloted Shredder
+    ['FP1_030', 1], // Loatheb
+    ['VAN_EX1_559', 1], // Archmage Antonidas
+    ['GVG_110', 1], // Dr. Boom
+  ) },
   // Hyped's Midrange Rogue of March 2015, hearthstonetopdecks.com/decks/hypeds-kpl-w-4-midrange-rogue
   { id: 'midrange-rogue', heroClass: 'ROGUE', winRate: 42.5, cards: list(
     ['VAN_CS2_072', 2], // Backstab
