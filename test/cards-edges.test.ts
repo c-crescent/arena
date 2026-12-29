@@ -156,6 +156,26 @@ describe('Silence on Classic minions', () => {
     expect(stats(get(play(r, SILENCE, at(m)), m))).toEqual([4, 6]);
   });
 
+  it('gives Druid of the Claw back the stats of its form', () => {
+    for (const [choice, health] of [[0, 4], [1, 6]] as const) {
+      let r = play(ready('DRUID'), 'VAN_EX1_165', undefined, choice);
+      const m = r.players[0].board[0];
+      r = play(r, 'VAN_CS2_084', at(m)); // Hunter's Mark
+      expect(stats(get(r, m))).toEqual([4, 1]);
+      expect(stats(get(play(r, SILENCE, at(m)), m))).toEqual([4, health]);
+    }
+  });
+
+  it('keeps the form of a Druid of the Claw returned to hand', () => {
+    let r = play(ready('DRUID'), 'VAN_EX1_165', undefined, 1);
+    r = play(r, 'VAN_EX1_049', at(r.players[0].board[0])); // Youthful Brewmaster
+    expect(handIds(r, 0)).toEqual(['VAN_EX1_165t2']);
+    r = play(r, 'VAN_EX1_165t2');
+    const bear = r.players[0].board.find((m) => m.cardId === 'VAN_EX1_165t2')!;
+    expect(stats(bear)).toEqual([4, 6]);
+    expect(bear.taunt).toBe(true);
+  });
+
   it('removes Enrage and Windfury', () => {
     const s = ready();
     const g = putMinion(s, 1, 'VAN_EX1_414');

@@ -46,6 +46,23 @@ describe('what caused a hit', () => {
     const juggler = putMinion(s, 0, JUGGLER);
     expect(hits(cast(s, YETI).beats)[0].cause).toEqual({ who: 0, cardId: null, from: `m:${juggler.iid}` });
   });
+  it('is the minion whose turn or spell effect it is', () => {
+    for (const id of ['VAN_EX1_298', 'VAN_EX1_249']) { // Ragnaros the Firelord, Baron Geddon
+      const s = mine();
+      const m = putMinion(s, 0, id);
+      const [hit] = hits(play(s, { type: 'END_TURN', player: 0 }).beats);
+      expect([id, hit.cause]).toEqual([id, { who: 0, cardId: null, from: `m:${m.iid}` }]);
+      expect([id, hit.hits.length]).toEqual([id, id === 'VAN_EX1_298' ? 1 : 2]);
+    }
+    const s = mine();
+    const demolisher = putMinion(s, 1, 'VAN_EX1_102');
+    expect(hits(play(s, { type: 'END_TURN', player: 0 }).beats)[0].cause).toEqual({ who: 1, cardId: null, from: `m:${demolisher.iid}` });
+    const t = mine();
+    const pyro = putMinion(t, 0, 'VAN_NEW1_020');
+    const [spell, burst] = hits(cast(t, FIREBALL, putMinion(t, 1, YETI).iid).beats);
+    expect(spell.cause).toMatchObject({ cardId: FIREBALL });
+    expect(burst.cause).toEqual({ who: 0, cardId: null, from: `m:${pyro.iid}` });
+  });
   it('is Flamewaker for its missiles, not the spell that set it off', () => {
     const s = mine();
     const waker = putMinion(s, 0, 'BRM_002');

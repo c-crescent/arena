@@ -1540,23 +1540,25 @@ function readCard(iid: number): void {
 }
 
 // A redraw between press and release replaces the button, and the browser then drops the click. The press still counts
-// if it is released over the new one.
+// if it is released over the new one. A touch screen may also send no click for a tap soon after a drag, so the hero power
+// and End turn always go by the release.
 let pressed: HTMLElement | null = null;
 let counted = 0;
-app.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn'); }, true);
+let held = false;
+app.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn, .mine .power'); }, true);
 addEventListener('pointerup', (e) => {
   const old = pressed;
   pressed = null;
-  if (!old || old.isConnected) return;
-  const now = app.querySelector<HTMLElement>(`button[data-act="${old.dataset.act}"][data-arg="${old.dataset.arg}"]:enabled`);
+  if (!old || (old.isConnected && !old.matches('.power, .end-turn')) || v.dragging || held) return; // aiming, or reading the card with a finger, is no click
+  const { act: name, arg = '' } = old.dataset;
+  const now = [...app.querySelectorAll<HTMLElement>(`button[data-act="${name}"]:enabled`)].find((el) => (el.dataset.arg ?? '') === arg);
   const b = now?.getBoundingClientRect();
   if (!b || e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
   counted = e.timeStamp;
-  click(old.dataset.act!, old.dataset.arg!);
+  click(name!, arg);
 }, true);
 
 let holdTimer = 0;
-let held = false;
 
 app.addEventListener('click', (e) => {
   if (counted && e.isTrusted && e.timeStamp - counted < 100) { counted = 0; return; } // touch screens may still send it

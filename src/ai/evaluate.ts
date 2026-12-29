@@ -65,9 +65,11 @@ export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, 
 
 // Mana sunk into the minions played from hand: the tempo a side has banked, in the units the game is played in.
 // Tokens cost nothing to count here; their mana went into the card or hero power that made them.
+// Druid of the Claw's forms are tokens too, but are the card itself.
+const CLAW_FORMS = new Set(['VAN_EX1_165t1', 'VAN_EX1_165t2']);
 export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
   const def = cardDef(m.cardId);
-  return sum + (m.corruption || m.dieAtTurnEnd || !def.collectible ? 0 : def.cost);
+  return sum + (m.corruption || m.dieAtTurnEnd || !(def.collectible || CLAW_FORMS.has(m.cardId)) ? 0 : def.cost);
 }, 0);
 
 export function pressureOn(state: GameState, p: PlayerId): number {
