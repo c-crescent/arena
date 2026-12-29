@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardWeight, GUARANTEED_PICKS, offerCards, offerClasses, RARITY_MIX } from '../src/draft/arena';
+import { cardWeight, draftWeight, GUARANTEED_PICKS, NEWEST_SET_WEIGHT, offerCards, offerClasses, RARITY_MIX } from '../src/draft/arena';
+import { likelyCard } from '../src/ai/knowledge';
 import { ARENA_EXCLUDED, cardPool, draftRarity, type DraftRarity } from '../src/draft/cardPool';
 import { choosePick, draftDeck } from '../src/draft/drafter';
 import { cardRating, CURVE, curveMisses, deckScore, pickValue } from '../src/draft/judge';
@@ -64,6 +65,38 @@ describe('arena offers', () => {
     const ratio = seen['VAN_CS2_029'] / seen['VAN_CS2_182'];
     expect(ratio).toBeGreaterThan(1.95);
     expect(ratio).toBeLessThan(2.55);
+  });
+
+  it('boosts only the newest set of each pool', () => {
+    for (const [pool, newest] of [['CLASSIC', null], ['GVG', 'GVG'], ['TGT', 'TGT']] as const) {
+      for (const c of cardPool('MAGE', pool)) {
+        expect(draftWeight(c, pool) / cardWeight(c)).toBeCloseTo(c.set === newest ? NEWEST_SET_WEIGHT : 1);
+      }
+    }
+  });
+
+  it('offers a newest-set card about 1.5 times as often as its equals', () => {
+    for (const pool of ['GVG', 'TGT'] as const) {
+      const rng = rngOf(`newest ${pool}`);
+      const seen: Record<string, number> = {};
+      for (let i = 0; i < 6000; i++) for (const id of offerCards(rng, 'MAGE', 2, pool)) seen[id] = (seen[id] ?? 0) + 1;
+      const alike = cardPool('MAGE', pool).filter((c) => c.cardClass === 'NEUTRAL' && draftRarity(c) === 'COMMON');
+      const mean = (newest: boolean) => {
+        const cards = alike.filter((c) => (c.set === pool) === newest);
+        return cards.reduce((sum, c) => sum + (seen[c.id] ?? 0), 0) / cards.length;
+      };
+      expect(mean(true) / mean(false)).toBeGreaterThan(1.35);
+      expect(mean(true) / mean(false)).toBeLessThan(1.65);
+    }
+  });
+
+  it('guesses drafted hands with the boost and Constructed hands without it', () => {
+    const share = (drafted: boolean) => {
+      let hits = 0;
+      for (let i = 0; i < 2000; i++) hits += cardDef(likelyCard('MAGE', (i + 0.5) / 2000, 'TGT', drafted)).set === 'TGT' ? 1 : 0;
+      return hits / 2000;
+    };
+    expect(share(true)).toBeGreaterThan(share(false) + 0.04);
   });
 });
 

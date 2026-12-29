@@ -1,7 +1,7 @@
 import { cardPool, DEFAULT_POOL, draftRarity, poolInfo } from '../draft/cardPool';
-import { cardWeight, RARITY_MIX } from '../draft/arena';
+import { cardWeight, draftWeight, RARITY_MIX } from '../draft/arena';
 import { cardDef } from '../engine/data';
-import type { CardClass, PoolId } from '../engine/types';
+import type { CardClass, CardDef, PoolId } from '../engine/types';
 
 export const COIN = 'VAN_GAME_002';
 
@@ -124,16 +124,19 @@ export function classSecrets(cls: CardClass, pool?: PoolId): string[] {
   return (CLASS_SECRETS[cls] ?? []).filter((id) => sets.includes(cardDef(id).set ?? ''));
 }
 
-// A card a member of this class could plausibly hold, drawn with the odds the draft offers it.
-export function likelyCard(cls: CardClass, roll: number, from: PoolId = DEFAULT_POOL): string {
-  let pool = pools.get(`${cls}:${from}`);
+// A card a member of this class could plausibly hold, drawn with the odds the draft offers it. A deck built for
+// Constructed was never drafted, so its cards get no newest-set boost.
+export function likelyCard(cls: CardClass, roll: number, from: PoolId = DEFAULT_POOL, drafted = true): string {
+  const key = `${cls}:${from}:${drafted}`;
+  let pool = pools.get(key);
   if (!pool) {
     const cards = cardPool(cls, from);
+    const weight = (c: CardDef) => (drafted ? draftWeight(c, from) : cardWeight(c));
     const perRarity = new Map<string, number>();
-    for (const c of cards) perRarity.set(draftRarity(c), (perRarity.get(draftRarity(c)) ?? 0) + cardWeight(c));
+    for (const c of cards) perRarity.set(draftRarity(c), (perRarity.get(draftRarity(c)) ?? 0) + weight(c));
     let total = 0;
-    pool = cards.map((c) => ({ id: c.id, upTo: (total += cardWeight(c) * RARITY_MIX[draftRarity(c)] / perRarity.get(draftRarity(c))!) }));
-    pools.set(`${cls}:${from}`, pool);
+    pool = cards.map((c) => ({ id: c.id, upTo: (total += weight(c) * RARITY_MIX[draftRarity(c)] / perRarity.get(draftRarity(c))!) }));
+    pools.set(key, pool);
   }
   const at = roll * pool[pool.length - 1].upTo;
   return (pool.find((c) => at < c.upTo) ?? pool[pool.length - 1]).id;

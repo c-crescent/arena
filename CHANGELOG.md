@@ -7,6 +7,9 @@ Notable changes to Classic HS, newest first. The format follows
 ## [Unreleased]
 
 ### Added
+- Arena offers the newest set more often, as Hearthstone did after a release. Each Goblins vs Gnomes card is 50% more
+  likely to come up in Classic to Goblins vs Gnomes, and each Grand Tournament card in Classic to The Grand Tournament.
+  Your opponents draft with the same odds. Classic is unchanged.
 - Eight more opponents in Constructed, so there is one of every class: Reynad's Dragon Priest, Rdu's Secrets Paladin,
   Eloise's Dragon Druid, Orange's Midrange Hunter and Dragon Warrior and Amaz's Tempo Mage, all of August 2015,
   Hyped's Midrange Rogue of March 2015, and a Zoo Warlock. Choose whom to play on the Constructed screen, which remembers

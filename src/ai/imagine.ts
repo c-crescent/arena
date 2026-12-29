@@ -13,7 +13,7 @@ export function imagine(state: GameState, rng: Rng): GameState {
   const foe = s.players[1 - s.active];
   shuffle(rng, me.deck.sort((a, b) => a.iid - b.iid));
   const unseen = (n: number, from: number): CardInstance[] =>
-    Array.from({ length: n }, (_, i) => ({ iid: -(from + i), cardId: likelyCard(foe.heroClass, nextRandom(rng), s.pool), costMod: 0 }));
+    Array.from({ length: n }, (_, i) => ({ iid: -(from + i), cardId: likelyCard(foe.heroClass, nextRandom(rng), s.pool, !s.openLists), costMod: 0 }));
   const coin = foe.hand.some((h) => h.cardId === COIN);
   foe.hand = unseen(foe.hand.length - (coin ? 1 : 0), 100);
   if (coin) foe.hand.push({ iid: -99, cardId: COIN, costMod: 0 });

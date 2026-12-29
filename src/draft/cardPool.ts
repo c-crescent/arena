@@ -10,14 +10,16 @@ export interface PoolInfo {
   name: string;
   about: string;
   sets: readonly string[];
+  // The newest set, whose cards the draft offers more often (NEWEST_SET_WEIGHT).
+  boosted?: string;
   ready: boolean;
 }
 
 // Each pool builds on the last. A pool that is not ready is shown but cannot be chosen.
 export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: POOL_SETS.CLASSIC, ready: true },
-  { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds Naxxramas and Goblins vs Gnomes, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, ready: true },
-  { id: 'TGT', name: 'Classic to The Grand Tournament', about: 'Everything to August 2015, with Dragons, Inspire and Joust.', sets: POOL_SETS.TGT, ready: true },
+  { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds Naxxramas and Goblins vs Gnomes, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, boosted: 'GVG', ready: true },
+  { id: 'TGT', name: 'Classic to The Grand Tournament', about: 'Everything to August 2015, with Dragons, Inspire and Joust.', sets: POOL_SETS.TGT, boosted: 'TGT', ready: true },
 ];
 
 // Saves from when Naxxramas and Blackrock Mountain had formats of their own move to the next one up.
