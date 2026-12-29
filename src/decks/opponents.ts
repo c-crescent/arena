@@ -92,6 +92,25 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_561', 1], // Alexstrasza
     ['VAN_EX1_572', 1], // Ysera
   ) },
+  // Varranis' Token Druid of August 2015, hearthstonetopdecks.com/decks/varranis-grand-tournament-token-druid
+  { id: 'token-druid', heroClass: 'DRUID', cards: list(
+    ['VAN_EX1_169', 2], // Innervate
+    ['AT_037', 2], // Living Roots
+    ['AT_038', 2], // Darnassus Aspirant
+    ['AT_042', 2], // Druid of the Saber
+    ['VAN_EX1_160', 2], // Power of the Wild
+    ['FP1_002', 2], // Haunted Creeper
+    ['VAN_NEW1_019', 2], // Knife Juggler
+    ['VAN_CS2_011', 2], // Savage Roar
+    ['VAN_CS2_012', 2], // Swipe
+    ['VAN_EX1_166', 2], // Keeper of the Grove
+    ['VAN_NEW1_026', 2], // Violet Teacher
+    ['VAN_EX1_165', 2], // Druid of the Claw
+    ['VAN_EX1_571', 2], // Force of Nature
+    ['VAN_NEW1_008', 2], // Ancient of Lore
+    ['GVG_110', 1], // Dr. Boom
+    ['VAN_EX1_573', 1], // Cenarius
+  ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
   { id: 'midrange-hunter', heroClass: 'HUNTER', winRate: 46.4, cards: list(
     ['VAN_CS2_084', 1], // Hunter's Mark

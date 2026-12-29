@@ -42,6 +42,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   - Rdu's Secrets Paladin of August 2015. Secrets go down early only with mana nothing else needs; Mysterious Challenger is
     for turn 6.
   - Eloise's Dragon Druid of August 2015. It gains mana early, then plays Dragons and other large minions.
+  - Varranis' Token Druid of August 2015. It fills the board with small minions, makes them bigger with Power of the Wild,
+    and saves Force of Nature and Savage Roar for the kill.
   - Orange's Midrange Hunter of August 2015. It fights for the board, goes for the face from turn 6, and saves Kill Command
     for the kill.
   - Amaz's Tempo Mage of August 2015. It fills the curve first. Effigy waits for a minion of 4 mana or more, and nothing is
