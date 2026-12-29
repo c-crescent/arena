@@ -1346,7 +1346,7 @@ function startDuel(deck: Playable): void {
   v.settings.deck = deck.id;
   saveSettings();
   v.place = 'constructed';
-  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
+  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
   save();
   draw();
   openMatch();

@@ -23,7 +23,7 @@ function matchFor(seed: string, pool: Format): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
   if (pool === 'CONSTRUCTED') {
     const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, [...OPPONENTS, ...SPARRING])];
-    return { seed, pool: 'TGT', openLists: true, classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
+    return { seed, pool: 'TGT', openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
   }
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];
   return { seed, pool, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL, pool), draftDeck(rng, classes[1], DRAFT_SKILL, pool)] };

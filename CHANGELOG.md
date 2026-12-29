@@ -15,9 +15,13 @@ Notable changes to Classic HS, newest first. The format follows
   Eloise's Dragon Druid, Orange's Midrange Hunter and Dragon Warrior and Amaz's Tempo Mage, all of August 2015,
   Hyped's Midrange Rogue of March 2015, and a Zoo Warlock. Choose whom to play on the Constructed screen, which remembers
   your last choice.
+- A second AI deck for every class in Constructed: Xixo's Mech Shaman, Trump's Control Priest and Demon Handlock, Chakki's
+  Aggro Paladin, Varranis' Token Druid, Jab's Face Hunter, Zalae's Mech Mage, Kolento's Oil Rogue and Kitkatz's Control
+  Warrior, all real lists of 2015. The opponent has a plan for the Token Druid, Face Hunter, Aggro Paladin, Mech Shaman
+  and Demon Handlock.
 - Choose any deck for either side in Constructed. Both lists show your own decks first, then a line, then the AI decks, so
   you can play an AI deck yourself or face a deck you built. View deck works for both sides.
-- A shield on each AI deck in Constructed shows its tier: S, A, B or C, by its win rate in games between the AI decks.
+- A shield on each AI deck in Constructed shows its tier, from S down to D, by its win rate in games between the AI decks.
 - In Constructed the opponent plays to its deck's plan. It saves Force of Nature, Savage Roar, Kill Command and Grommash
   for the kill, unless it is losing the board. Big Game Hunter waits for a target, Doomguard for a small hand and Effigy for
   a minion worth bringing back. Buffs go on Nerubian Egg, the Hunter goes for your hero from turn 6, and Alexstrasza hits

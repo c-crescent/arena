@@ -1,9 +1,11 @@
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
+import { deckPlan } from './decks';
 import { boardMana, reach, type Stance } from './evaluate';
 import { MAX_CRYSTALS, WILD_GROWTH } from './knowledge';
 
 // How the owner wants the constructed decks played. Arena drafts are played without any of this.
+// A deck's own plan, in decks/, comes before these.
 // The rules go by card, so they hold for whichever deck runs it. Wild Growth's is the exception, and holds everywhere.
 
 const FORCE_OF_NATURE = 'VAN_EX1_571', SAVAGE_ROAR = 'VAN_CS2_011', KILL_COMMAND = 'VAN_EX1_539', ALEXSTRASZA = 'VAN_EX1_561',
@@ -13,9 +15,15 @@ const HUNT_FROM = 6;
 const LOW = 12;
 
 // About to lose the board: well behind on it, and facing enough attack to die within about three turns.
-const overrun = (state: GameState, p: PlayerId, stance: Stance) => stance.pressure > 0.35 && boardMana(state.players[1 - p]) - boardMana(state.players[p]) >= 5;
+export const overrun = (state: GameState, p: PlayerId, stance: Stance) => stance.pressure > 0.35 && boardMana(state.players[1 - p]) - boardMana(state.players[p]) >= 5;
 
 export function planned(state: GameState, p: PlayerId, stance: Stance): Stance {
+  const usual = byClass(state, p, stance);
+  const deck = deckPlan(state, p);
+  return deck ? { ...(deck.stance?.(state, p, { ...stance, plans: true }, usual) ?? usual), deck } : usual;
+}
+
+function byClass(state: GameState, p: PlayerId, stance: Stance): Stance {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const plans = { ...stance, plans: true };
@@ -27,6 +35,8 @@ export function planned(state: GameState, p: PlayerId, stance: Stance): Stance {
 
 // What a card loses by being played now instead of in its moment: more than the mana and the trades it would bring, less than a lost game. A sure kill is found before any of this counts.
 export function misplay(state: GameState, p: PlayerId, action: Action, stance: Stance): number {
+  const own = stance.deck?.misplay?.(state, p, action, stance);
+  if (own !== undefined) return own;
   if (action.type !== 'PLAY') return 0;
   const me = state.players[p];
   const foe = state.players[1 - p];

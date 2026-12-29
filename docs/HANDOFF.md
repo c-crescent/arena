@@ -69,7 +69,7 @@ Decisions:
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, chosen by the owner. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
+| `src/decks/opponents.ts` | The opponents' decks, two per class; the owner chose the first of each. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
 | `src/sim/sparring.ts` | Decks for testing the constructed opponent only, never offered in the game. They were put together for that, not taken from real lists. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
@@ -234,6 +234,7 @@ rule. A change to what the bot does should keep them passing.
 | `evaluate.ts` | Position, hand, secret, danger, overextension and tempo scores. |
 | `mulligan.ts` | Opening hand. |
 | `plans.ts` | How the owner wants the constructed decks played: `misplay` is what a card loses by being played before its moment, and `planned` sets who goes for the face. Only with `openLists`, so Arena never uses it. |
+| `decks/` | Plans for single AI decks, by the deck's id, where the general rules and `plans.ts` do not fit. `plan.ts` says what a plan can decide, and `index.ts` lists the decks that have one. Only with `openLists`. |
 | `knowledge.ts` | Card lists by role and what each class can plausibly do. New card pools need entries here. |
 
 `PlayerState.ruledOut` is kept by the engine: for each set secret, what it has been shown not to be.
@@ -244,6 +245,8 @@ rule. A change to what the bot does should keep them passing.
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
+| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
+| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
@@ -266,21 +269,45 @@ Compare a change only against the bot on `main`, never against earlier versions.
 
 ### How the AI decks fare
 
-Measured on 28 December 2026: 3,600 games, 100 per matchup, with the bot as of `bca390a` playing both sides and lists open.
-Each deck went first in half of its games. The columns under deck names are wins out of 100 for the deck on the left.
+Measured on 29 December 2026: 7,650 games, 50 per matchup, with the bot as of `c468ed6` playing both sides and lists open.
+Each deck went first in half of its games. The columns after Overall are the percentage of games the deck on the left won. They
+stand in the same order as the rows: MMag is Mech Mage, and so on.
 
-| | Overall | Priest | Paladin | Zoolock | Mage | Druid | Shaman | Hunter | Warrior | Rogue |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Dragon Priest | 58% | · | 60 | 55 | 53 | 62 | 57 | 61 | 41 | 75 |
-| Secrets Paladin | 58% | 40 | · | 64 | 59 | 40 | 62 | 74 | 69 | 53 |
-| Zoolock | 53% | 45 | 36 | · | 53 | 47 | 58 | 59 | 62 | 63 |
-| Tempo Mage | 51% | 47 | 41 | 47 | · | 62 | 45 | 44 | 68 | 56 |
-| Dragon Druid | 48% | 38 | 60 | 53 | 38 | · | 54 | 52 | 48 | 41 |
-| Totem Shaman | 47% | 43 | 38 | 42 | 55 | 46 | · | 53 | 47 | 55 |
-| Midrange Hunter | 46% | 39 | 26 | 41 | 56 | 48 | 47 | · | 56 | 58 |
-| Dragon Warrior | 46% | 59 | 31 | 38 | 32 | 52 | 53 | 44 | · | 59 |
-| Midrange Rogue | 43% | 25 | 47 | 37 | 44 | 59 | 45 | 42 | 41 | · |
+| | Overall | SPal | DPri | MMag | DWar | DDru | Zoo | TSha | TMag | CPri | TDru | MRog | CWar | MHun | APal | FHun | DHan | MSha | ORog |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Secrets Paladin | 61.9% | · | 52 | 44 | 68 | 36 | 66 | 60 | 62 | 34 | 62 | 58 | 74 | 80 | 72 | 54 | 66 | 86 | 78 |
+| Dragon Priest | 59.9% | 48 | · | 60 | 52 | 50 | 58 | 56 | 40 | 64 | 72 | 70 | 68 | 68 | 58 | 76 | 54 | 66 | 58 |
+| Mech Mage | 59.2% | 56 | 40 | · | 64 | 56 | 42 | 38 | 54 | 40 | 54 | 64 | 72 | 72 | 70 | 58 | 66 | 76 | 84 |
+| Dragon Warrior | 58.6% | 32 | 48 | 36 | · | 58 | 42 | 52 | 56 | 86 | 66 | 52 | 72 | 58 | 50 | 84 | 72 | 54 | 78 |
+| Dragon Druid | 55.2% | 64 | 50 | 44 | 42 | · | 48 | 36 | 30 | 68 | 58 | 46 | 56 | 66 | 60 | 74 | 52 | 70 | 74 |
+| Zoolock | 54.8% | 34 | 42 | 58 | 58 | 52 | · | 56 | 56 | 40 | 60 | 56 | 54 | 64 | 54 | 52 | 62 | 64 | 70 |
+| Totem Shaman | 54.2% | 40 | 44 | 62 | 48 | 64 | 44 | · | 54 | 36 | 76 | 64 | 66 | 60 | 62 | 40 | 56 | 52 | 54 |
+| Tempo Mage | 53.4% | 38 | 60 | 46 | 44 | 70 | 44 | 46 | · | 50 | 60 | 60 | 70 | 50 | 36 | 50 | 70 | 46 | 68 |
+| Control Priest | 53.2% | 66 | 36 | 60 | 14 | 32 | 60 | 64 | 50 | · | 42 | 60 | 30 | 62 | 84 | 80 | 56 | 58 | 50 |
+| Token Druid | 48.4% | 38 | 28 | 46 | 34 | 42 | 40 | 24 | 40 | 58 | · | 42 | 42 | 56 | 76 | 78 | 54 | 70 | 54 |
+| Midrange Rogue | 46.1% | 42 | 30 | 36 | 48 | 54 | 44 | 36 | 40 | 40 | 58 | · | 50 | 50 | 66 | 54 | 44 | 44 | 48 |
+| Control Warrior | 45.5% | 26 | 32 | 28 | 28 | 44 | 46 | 34 | 30 | 70 | 58 | 50 | · | 34 | 58 | 72 | 48 | 48 | 68 |
+| Midrange Hunter | 45.3% | 20 | 32 | 28 | 42 | 34 | 36 | 40 | 50 | 38 | 44 | 50 | 66 | · | 36 | 42 | 62 | 76 | 74 |
+| Aggro Paladin | 43.6% | 28 | 42 | 30 | 50 | 40 | 46 | 38 | 64 | 16 | 24 | 34 | 42 | 64 | · | 40 | 62 | 82 | 40 |
+| Face Hunter | 43.2% | 46 | 24 | 42 | 16 | 26 | 48 | 60 | 50 | 20 | 22 | 46 | 28 | 58 | 60 | · | 58 | 72 | 58 |
+| Demon Handlock | 41.9% | 34 | 46 | 34 | 28 | 48 | 38 | 44 | 30 | 44 | 46 | 56 | 52 | 38 | 38 | 42 | · | 28 | 66 |
+| Mech Shaman | 39.3% | 14 | 34 | 24 | 46 | 30 | 36 | 48 | 54 | 42 | 30 | 56 | 52 | 24 | 18 | 28 | 72 | · | 60 |
+| Oil Rogue | 36.4% | 22 | 42 | 16 | 22 | 26 | 30 | 46 | 32 | 50 | 46 | 52 | 32 | 26 | 60 | 42 | 34 | 40 | · |
 
-- Overall is 800 games per deck, up to ±3.5 points. A single matchup is up to ±10.
-- The player going first won 53% (1,909 games to 1,691), ±1.6 points.
+- Overall is 850 games per deck, up to ±3.4 points. A single matchup is up to ±14.
+- The player going first won 51% (3,899 games to 3,751), ±1.1 points.
 - The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
+- They cannot be compared one to one with the run of 28 December, when nine decks played only each other.
+
+Gains from the plans in `src/ai/decks/`, on deals not used to choose them, against decks without plans (`npm run plan`):
+
+| Deck | Without | With | Gain |
+|---|---|---|---|
+| Demon Handlock | 36.7% | 45.7% | 9.0 ± 4.2 |
+| Aggro Paladin | 42.9% | 50.9% | 7.9 ± 5.0 |
+| Face Hunter | 37.6% | 43.5% | 5.9 ± 4.3 |
+| Token Druid | 42.4% | 47.4% | 5.0 ± 4.2 |
+| Mech Shaman | 40.0% | 42.6% | 2.6 ± 2.5 |
+
+A plan for the Oil Rogue, holding Preparation for a spell in the same turn, gained nothing (-1.1 ± 2.8 over 476 deals) and was
+left out. Commit `25a9401` has it. The bot still plays Preparation with nothing after it in about one case in six.
