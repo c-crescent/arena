@@ -46,8 +46,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
     for turn 6.
   - Chakki's Aggro Paladin of August 2015. It attacks early with small minions and weapons, and has no Secrets.
   - Eloise's Dragon Druid of August 2015. It gains mana early, then plays Dragons and other large minions.
-  - Varranis' Token Druid of August 2015. It fills the board with small minions, makes them bigger with Power of the Wild,
-    and saves Force of Nature and Savage Roar for the kill.
+  - Varranis' Token Druid of August 2015. It fills the board early, starting with Living Roots, and keeps it full. Force of
+    Nature and Savage Roar wait for the kill while it holds both; one alone is used when it clearly pays.
   - Orange's Midrange Hunter of August 2015. It fights for the board, goes for the face from turn 6, and saves Kill Command
     for the kill.
   - Jab's Face Hunter of September 2015. It is built to attack the hero from the start, but follows the Hunter plan above, so
