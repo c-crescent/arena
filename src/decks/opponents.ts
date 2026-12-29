@@ -203,4 +203,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['VAN_EX1_586', 2], // Sea Giant
   ) },
+  // Trump's Demon Handlock of August 2015, hearthstonetopdecks.com/decks/trumps-onog-tgt-demon-handlock
+  { id: 'demon-handlock', heroClass: 'WARLOCK', cards: list(
+    ['VAN_EX1_302', 2], // Mortal Coil
+    ['VAN_EX1_045', 2], // Ancient Watcher
+    ['GVG_015', 2], // Darkbomb
+    ['VAN_EX1_058', 2], // Sunfury Protector
+    ['VAN_CS2_203', 1], // Ironbeak Owl
+    ['VAN_EX1_005', 1], // Big Game Hunter
+    ['VAN_EX1_093', 2], // Defender of Argus
+    ['VAN_CS2_062', 1], // Hellfire
+    ['VAN_EX1_303', 1], // Shadowflame
+    ['VAN_EX1_043', 2], // Twilight Drake
+    ['FP1_022', 2], // Voidcaller
+    ['GVG_069', 2], // Antique Healbot
+    ['VAN_EX1_310', 1], // Doomguard
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['GVG_110', 1], // Dr. Boom
+    ['VAN_EX1_323', 1], // Lord Jaraxxus
+    ['GVG_021', 1], // Mal'Ganis
+    ['VAN_EX1_105', 2], // Mountain Giant
+    ['VAN_EX1_620', 2], // Molten Giant
+  ) },
 ];

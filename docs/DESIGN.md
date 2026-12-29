@@ -50,6 +50,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
   - Orange's Dragon Warrior of August 2015. It removes threats and wins late. Alexstrasza is for the enemy hero, or its own
     when low, and Grommash for the kill.
   - The owner's Zoo Warlock. Its many buffs go on Nerubian Egg, and Doomguard waits until at most two other cards are in hand.
+  - Trump's Demon Handlock of August 2015. It is a slow deck of Giants, Twilight Drakes and Taunts, with Voidcaller to bring out
+    Mal'Ganis. It has no plan of its own yet, so the opponent does not hold back cards to keep a large hand.
   - In every deck Big Game Hunter waits for a target. Any card saved may be used when the board is being lost.
 - **Records:** each deck you built counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.
