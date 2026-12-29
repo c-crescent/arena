@@ -4,6 +4,9 @@ import { cardDef } from '../engine/data';
 import type { CardClass, CardDef, PoolId } from '../engine/types';
 
 export const COIN = 'VAN_GAME_002';
+// With all 10 Mana Crystals it gives Excess Mana, a free card draw.
+export const WILD_GROWTH = 'VAN_CS2_013';
+export const MAX_CRYSTALS = 10;
 
 export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
   MAGE: ['FP1_018', 'VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010', 'AT_002'],

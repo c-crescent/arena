@@ -53,6 +53,9 @@ Notable changes to Classic HS, newest first. The format follows
 - Ragnaros the Firelord, Baron Geddon, Demolisher and Wild Pyromancer throw their fire or shot from where they stand.
   Until now the damage appeared with no animation.
 - Your hero power joins the queue while a card or attack is still playing out. A click or tap on it was sometimes lost.
+- The opponent treats Wild Growth as card draw once it has all 10 Mana Crystals: it draws before the rest of its turn, and
+  rather than using its hero power. At 9 it saves the card for that.
+- Alexstrasza breathes fire at the hero whose Health she sets, and the log says so. Until now the number just changed.
 - Silence gives Druid of the Claw back the Attack and Health of its form after Hunter's Mark, Equality and the like, and one
   returned to hand stays the Cat or Bear it was.
 - A Warlock opponent no longer ends its turn with mana to spare for Life Tap because it is behind on the board. It still
