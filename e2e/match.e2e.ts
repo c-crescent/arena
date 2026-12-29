@@ -662,6 +662,25 @@ test('cards played while another is still landing wait where they were dropped',
   await expect(page.locator('.hand-card')).toBeVisible();
 });
 
+test('Alexstrasza breathes fire at the hero she aims at', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_561'], 0, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  const [board, foe] = [await center(page, '.board.mine'), await center(page, '.hero-row.foe .hero')];
+  await page.evaluate(() => {
+    new MutationObserver((_, watch) => {
+      const [orb, alex] = ['#fx > [style*="radial-gradient"]', '.board.mine button.minion'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+      if (!orb || !alex || orb.width > 80) return;
+      document.body.dataset.off = String(Math.hypot(orb.x + orb.width / 2 - alex.x - alex.width / 2, orb.y + orb.height / 2 - alex.y - alex.height / 2));
+      watch.disconnect();
+    }).observe(document.getElementById('fx')!, { childList: true, subtree: true });
+  });
+  await drag(page, await center(page, '.hand-card'), board);
+  await drag(page, await center(page, '.minion.placed'), foe);
+  await expect(page.locator(foeHp)).toHaveText('15');
+  await expect(page.locator('body')).toHaveAttribute('data-off', /./);
+  expect(Number(await page.locator('body').getAttribute('data-off'))).toBeLessThan(40);
+});
+
 test('a hero power tapped right after playing a card is not lost', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, { me: { heroPowerId: 'VAN_HERO_01bp', heroPowerUsed: false, armor: 0 }, foe: { board: [], secrets: [] } }); // Armor Up!

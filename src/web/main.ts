@@ -501,6 +501,25 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (beat.battlecry && (slow || tempo.calm || !beat.strikes)) await aim(keyEl(beat.from) ? beat.from : `h:${beat.who}`, beat.to, slow ? 600 : 200);
       else if (slow && !beat.battlecry) await aim(beat.from, beat.to, 450);
       return;
+    case 'health': { // Alexstrasza: her fire takes a hero's Health down, or builds it up
+      const find = () => keyEl(`h:${beat.who}`);
+      const origin = originOf({ who: action.player, cardId: null, from: beat.from }, shown);
+      const loss = shown.players[beat.who].hp - beat.hp;
+      const f = force(Math.abs(loss));
+      if (origin) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
+      if (origin?.from) await strike(origin.look, origin.from, placeOf(`h:${beat.who}`), f);
+      await menuClosed();
+      step();
+      if (v.game !== shown) return;
+      if (tempo.calm) fadeIn(find);
+      else if (loss > 0) boom(find(), f, origin?.look ?? 'fire');
+      else swell(find);
+      if (loss < 0) sound('heal');
+      if (loss > 0 && beat.who === ME) hurtFlash(loss);
+      pop(() => find()?.querySelector<HTMLElement>('b.hp'));
+      await pause(slow ? 450 : 220);
+      return;
+    }
     case 'attack': {
       if (v.game === shown) draw(); // clears the aiming marks
       const [from, to] = [keyEl(beat.from), keyEl(beat.to)];
@@ -1545,7 +1564,10 @@ function readCard(iid: number): void {
 let pressed: HTMLElement | null = null;
 let counted = 0;
 let held = false;
-app.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn, .mine .power'); }, true);
+app.addEventListener('pointerdown', (e) => {
+  counted = 0; // a new press is never the click of the last one
+  pressed = (e.target as Element).closest<HTMLElement>('.end-turn:enabled, .btn, .mine .power');
+}, true);
 addEventListener('pointerup', (e) => {
   const old = pressed;
   pressed = null;

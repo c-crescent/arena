@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../src/engine/game';
 import type { Action, GameState } from '../src/engine/types';
 import { dealsDamage, destroys, hitsAll, lookOf, splits } from '../src/web/looks';
-import { changes, toBeats, type Beat } from '../src/web/playback';
+import { applyBeat, changes, toBeats, type Beat } from '../src/web/playback';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
 const [YETI, FIREBALL, ARCHER, JUGGLER, SPIDER] = ['VAN_CS2_182', 'VAN_CS2_029', 'VAN_CS2_189', 'VAN_NEW1_019', 'VAN_EX1_097'];
@@ -62,6 +62,20 @@ describe('what caused a hit', () => {
     const [spell, burst] = hits(cast(t, FIREBALL, putMinion(t, 1, YETI).iid).beats);
     expect(spell.cause).toMatchObject({ cardId: FIREBALL });
     expect(burst.cause).toEqual({ who: 0, cardId: null, from: `m:${pyro.iid}` });
+  });
+  it('is Alexstrasza when she sets the Health of a hero', () => {
+    for (const [player, was] of [[0, 4], [1, 30]] as const) {
+      const s = mine();
+      s.players[player].hp = was;
+      const { state, beats } = play(s, { type: 'PLAY', player: 0, iid: giveCard(s, 0, 'VAN_EX1_561'), target: { kind: 'hero', player } });
+      expect(beats.map((b) => b.kind)).toEqual(['card', 'summon', 'aim', 'health']);
+      const from = `m:${state.players[0].board[0].iid}`;
+      expect(beats[2]).toMatchObject({ from, strikes: true });
+      expect(beats[3]).toEqual({ kind: 'health', who: player, hp: 15, from });
+      applyBeat(s, beats[3], state);
+      expect(s.players[player].hp).toBe(15);
+    }
+    expect(lookOf('VAN_EX1_561')).toBe('fire');
   });
   it('is Flamewaker for its missiles, not the spell that set it off', () => {
     const s = mine();

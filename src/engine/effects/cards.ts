@@ -95,7 +95,7 @@ reg('VAN_EX1_012', { deathrattle: (c) => P.drawCards(c.state, c.player, 1) });
 reg('VAN_EX1_110', { deathrattle: (c) => P.summon(c.state, c.player, 'VAN_EX1_110t') });
 reg('VAN_EX1_016', { deathrattle: (c) => { const m = P.randomEnemyMinion(c.state, c.player); if (m) P.steal(c.state, m, c.player); } });
 reg('VAN_EX1_577', { deathrattle: (c) => P.summon(c.state, foe(c), 'VAN_EX1_finkle') });
-reg('VAN_EX1_561', { battlecry: (c) => { const t = c.target; if (t?.kind === 'hero') { const pl = c.state.players[t.player]; pl.hp = 15; pl.maxHp = Math.max(pl.maxHp, 15); if (pl.hp > pl.maxHp) pl.hp = pl.maxHp; } } });
+reg('VAN_EX1_561', { battlecry: (c) => { const t = c.target; if (t?.kind === 'hero') { const pl = c.state.players[t.player]; pl.hp = 15; pl.maxHp = Math.max(pl.maxHp, 15); log(c.state, 'heroHealth', { player: t.player, hp: pl.hp, iid: c.source!.iid }); } } });
 reg('VAN_NEW1_030', { battlecry: (c) => { for (const m of allMinions(c.state)) if (m !== c.source) P.destroy(m); const pl = c.state.players[c.player]; pl.hand.splice(0, pl.hand.length); } });
 reg('VAN_EX1_562', { battlecry: (c) => { while (c.state.players[c.player].board.length < 7) P.summon(c.state, c.player, 'EX1_116t'); } });
 reg('VAN_EX1_559', { triggers: { spellCast: (c, ev) => { if (ev.player === c.player) P.addCardToHand(c.state, c.player, 'VAN_CS2_029'); } } });
