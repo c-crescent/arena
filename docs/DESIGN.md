@@ -52,8 +52,8 @@ to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with 
     Nature and Savage Roar wait for the kill while it holds both; one alone is used when it clearly pays.
   - Orange's Midrange Hunter of August 2015. It fights for the board, goes for the face from turn 6, and saves Kill Command
     for the kill.
-  - Jab's Face Hunter of September 2015. It is built to attack the hero from the start, but follows the Hunter plan above, so
-    the opponent fights for the board until turn 6.
+  - Jab's Face Hunter of September 2015. It goes for the face from the first turn, turns to the board only when it is about to
+    lose it, and saves Kill Command for the kill.
   - Amaz's Tempo Mage of August 2015. It fills the curve first. Effigy waits for a minion of 4 mana or more, and nothing is
     saved for Antonidas.
   - Zalae's Mech Mage of February 2015. It floods the board with cheap Mechs, then finishes with Frostbolt and Fireball.
