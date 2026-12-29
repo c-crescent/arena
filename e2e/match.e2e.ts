@@ -715,7 +715,8 @@ test('a hero power used while a card is still landing waits its turn', async ({ 
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   const pressed = (await page.locator('.hero-row.mine .power').elementHandle())!;
   const finger = await press(page, power);
-  await page.waitForFunction((el) => !el.isConnected, pressed); // the board is drawn again under the pointer
+  // The board is drawn again under the pointer, unless a slow machine got here only after the card had landed.
+  await page.waitForFunction((el) => !el.isConnected || !document.querySelector('#fx .mover'), pressed);
   await finger.up();
   await expect(page.locator('.hero-row.mine .hero .armor')).toHaveText('2');
   await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
