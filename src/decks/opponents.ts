@@ -93,6 +93,24 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_012', 2], // Sludge Belcher
     ['AT_079', 2], // Mysterious Challenger
   ) },
+  // Chakki's Aggro Paladin of August 2015, hearthstonetopdecks.com/decks/chakkis-archon-league-w-5-aggro-paladin
+  { id: 'aggro-paladin', heroClass: 'PALADIN', cards: list(
+    ['VAN_CS2_087', 2], // Blessing of Might
+    ['VAN_CS2_188', 2], // Abusive Sergeant
+    ['VAN_EX1_008', 2], // Argent Squire
+    ['VAN_EX1_029', 2], // Leper Gnome
+    ['VAN_CS2_146', 2], // Southsea Deckhand
+    ['VAN_EX1_010', 2], // Worgen Infiltrator
+    ['GVG_058', 2], // Shielded Minibot
+    ['VAN_NEW1_019', 2], // Knife Juggler
+    ['VAN_CS2_203', 2], // Ironbeak Owl
+    ['VAN_EX1_349', 2], // Divine Favor
+    ['GVG_061', 2], // Muster for Battle
+    ['VAN_EX1_089', 2], // Arcane Golem
+    ['VAN_CS2_092', 2], // Blessing of Kings
+    ['VAN_CS2_093', 2], // Consecration
+    ['VAN_CS2_097', 2], // Truesilver Champion
+  ) },
   // Eloise's Dragon Druid of August 2015, hearthstonetopdecks.com/decks/eloises-grand-tournament-dragon-druid
   { id: 'dragon-druid', heroClass: 'DRUID', winRate: 48.0, cards: list(
     ['VAN_EX1_169', 2], // Innervate
