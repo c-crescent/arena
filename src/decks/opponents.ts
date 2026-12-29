@@ -1,13 +1,19 @@
 import type { CardClass } from '../engine/types';
 
-export interface Opponent { id: string; heroClass: CardClass; cards: readonly string[]; }
+// `winRate` is the percentage of games won against the other opponents' decks, 100 games each, bot against bot (commit bca390a).
+// It belongs to these exact lists: leave it out when a list changes, until the decks have played again.
+export interface Opponent { id: string; heroClass: CardClass; winRate?: number; cards: readonly string[]; }
+
+export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
+// S from 55%, then a tier for every 5 points down.
+export const tierOf = (winRate: number): Tier => (winRate >= 55 ? 'S' : winRate >= 50 ? 'A' : winRate >= 45 ? 'B' : winRate >= 40 ? 'C' : 'D');
 
 export const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
 // Chosen by the owner. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
-  { id: 'totem-shaman', heroClass: 'SHAMAN', cards: list(
+  { id: 'totem-shaman', heroClass: 'SHAMAN', winRate: 47.4, cards: list(
     ['VAN_EX1_244', 1], // Totemic Might
     ['VAN_CS2_045', 2], // Rockbiter Weapon
     ['FP1_001', 2], // Zombie Chow
@@ -27,7 +33,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_NEW1_010', 1], // Al'Akir the Windlord
   ) },
   // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
-  { id: 'dragon-priest', heroClass: 'PRIEST', cards: list(
+  { id: 'dragon-priest', heroClass: 'PRIEST', winRate: 58.0, cards: list(
     ['VAN_CS1_130', 2], // Holy Smite
     ['VAN_CS2_235', 2], // Northshire Cleric
     ['VAN_CS2_004', 2], // Power Word: Shield
@@ -48,7 +54,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
-  { id: 'secrets-paladin', heroClass: 'PALADIN', cards: list(
+  { id: 'secrets-paladin', heroClass: 'PALADIN', winRate: 57.6, cards: list(
     ['FP1_020', 2], // Avenge
     ['AT_073', 2], // Competitive Spirit
     ['VAN_EX1_130', 2], // Noble Sacrifice
@@ -66,7 +72,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_079', 2], // Mysterious Challenger
   ) },
   // Eloise's Dragon Druid of August 2015, hearthstonetopdecks.com/decks/eloises-grand-tournament-dragon-druid
-  { id: 'dragon-druid', heroClass: 'DRUID', cards: list(
+  { id: 'dragon-druid', heroClass: 'DRUID', winRate: 48.0, cards: list(
     ['VAN_EX1_169', 2], // Innervate
     ['VAN_CS2_013', 2], // Wild Growth
     ['VAN_EX1_154', 2], // Wrath
@@ -87,7 +93,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
-  { id: 'midrange-hunter', heroClass: 'HUNTER', cards: list(
+  { id: 'midrange-hunter', heroClass: 'HUNTER', winRate: 46.4, cards: list(
     ['VAN_CS2_084', 1], // Hunter's Mark
     ['FP1_011', 2], // Webspinner
     ['AT_060', 1], // Bear Trap
@@ -109,7 +115,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
   ) },
   // Amaz's Tempo Mage of August 2015, hearthstonetopdecks.com/decks/amazs-grand-tournament-tempo-mage
-  { id: 'tempo-mage', heroClass: 'MAGE', cards: list(
+  { id: 'tempo-mage', heroClass: 'MAGE', winRate: 51.3, cards: list(
     ['VAN_NEW1_012', 2], // Mana Wyrm
     ['GVG_001', 2], // Flamecannon
     ['VAN_CS2_024', 2], // Frostbolt
@@ -130,7 +136,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_009', 1], // Rhonin
   ) },
   // Hyped's Midrange Rogue of March 2015, hearthstonetopdecks.com/decks/hypeds-kpl-w-4-midrange-rogue
-  { id: 'midrange-rogue', heroClass: 'ROGUE', cards: list(
+  { id: 'midrange-rogue', heroClass: 'ROGUE', winRate: 42.5, cards: list(
     ['VAN_CS2_072', 2], // Backstab
     ['VAN_EX1_145', 1], // Preparation
     ['VAN_EX1_131', 1], // Defias Ringleader
@@ -155,7 +161,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_013', 1], // Kel'Thuzad
   ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
-  { id: 'dragon-warrior', heroClass: 'WARRIOR', cards: list(
+  { id: 'dragon-warrior', heroClass: 'WARRIOR', winRate: 46.0, cards: list(
     ['VAN_CS2_108', 1], // Execute
     ['VAN_EX1_410', 2], // Shield Slam
     ['AT_071', 2], // Alexstrasza's Champion
@@ -178,7 +184,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_072', 1], // Varian Wrynn
   ) },
   // Zoo Warlock, the owner's own list
-  { id: 'zoolock', heroClass: 'WARLOCK', cards: list(
+  { id: 'zoolock', heroClass: 'WARLOCK', winRate: 52.9, cards: list(
     ['VAN_EX1_308', 1], // Soulfire
     ['VAN_CS2_188', 2], // Abusive Sergeant
     ['VAN_EX1_319', 2], // Flame Imp

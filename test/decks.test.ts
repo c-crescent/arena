@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, CONSTRUCTED_CARDS, deckCards, defaultName, isLegal, isPlayable, newDeck, recordOf, refusal, removeCard, renameDeck, withResult, type Deck } from '../src/decks/deck';
+import { tierOf } from '../src/decks/opponents';
 import { cardPool } from '../src/draft/cardPool';
 import { PLAYABLE_CLASSES, poolCards } from '../src/engine/data';
 import { DAMAGED_KEY, DECKS_KEY, deleteDeck, loadDecks, saveDeck } from '../src/web/deckStore';
@@ -15,6 +16,10 @@ const mage = (cards: string[] = [], id = 'a'): Deck => ({ ...newDeck(id, 'MAGE')
 const plain = deckCards('MAGE').filter((c) => c.rarity !== 'LEGENDARY' && ![YETI, FIREBALL].includes(c.id)).map((c) => c.id);
 const pairs = (n: number) => plain.slice(0, n).flatMap((id) => [id, id]);
 const full = () => pairs(15);
+
+it('starts a new tier every 5 points down from 55%', () => {
+  expect([58, 55, 54.9, 50, 49.9, 45, 44.9, 40, 39.9].map(tierOf).join('')).toBe('SSAABBCCD');
+});
 
 describe('deck rules', () => {
   it('offers all 698 cards, each class its own and the neutral ones', () => {
