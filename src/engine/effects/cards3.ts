@@ -1,9 +1,9 @@
 import { cardDef } from '../data';
 import { destroyWeapon, processDeaths } from '../events';
 import { pick, randInt } from '../rng';
-import { allMinions, findMinion, health, refreshAll, weaponAttack } from '../state';
+import { allMinions, findMinion, health, neighbours, refreshAll, weaponAttack } from '../state';
 import type { Target } from '../types';
-import { adjacents, buffOther, dmg, enemyMinions, foe, friendlyMinions, healRandom, reg, tm, atOnce, type Ctx } from './cards';
+import { buffOther, dmg, enemyMinions, foe, friendlyMinions, healRandom, reg, tm, atOnce, type Ctx } from './cards';
 import { setPower } from '../power';
 import * as P from './primitives';
 
@@ -29,7 +29,7 @@ reg('VAN_CS2_076', { spell: (c) => { const m = tm(c); if (m) P.destroy(m); } });
 reg('VAN_CS2_077', { spell: (c) => P.drawCards(c.state, c.player, 4) });
 reg('VAN_CS2_233', { spell: atOnce((c) => { const pl = c.state.players[c.player]; const w = pl.weapon; if (!w) return; const atk = weaponAttack(c.state, c.player) + c.sd; destroyWeapon(c.state, c.player); for (const m of enemyMinions(c)) P.damageMinion(c.state, m, atk, { player: c.player }); P.damageHero(c.state, foe(c), atk, { player: c.player }); }) });
 reg('VAN_EX1_124', { spell: (c) => c.target && dmg(c, c.target, (c.combo ? 4 : 2) + c.sd) });
-reg('VAN_EX1_126', { spell: atOnce((c) => { const m = tm(c); if (m) for (const a of adjacents(c, m)) P.damageMinion(c.state, a, m.attack, { player: m.owner, iid: m.iid }); }) });
+reg('VAN_EX1_126', { spell: atOnce((c) => { const m = tm(c); if (m) for (const a of neighbours(c.state, m)) P.damageMinion(c.state, a, m.attack, { player: m.owner, iid: m.iid }); }) });
 reg('VAN_EX1_128', { spell: (c) => { for (const m of friendlyMinions(c)) if (!m.stealth) { m.stealth = true; m.tempStealth = true; } } });
 reg('VAN_EX1_129', { spell: (c) => { P.together(c.state, () => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 1 + c.sd, { player: c.player }); }); P.drawCards(c.state, c.player, 1); } });
 reg('VAN_EX1_131', { battlecry: (c) => { if (c.combo) P.summon(c.state, c.player, 'EX1_131t'); } });
@@ -74,7 +74,7 @@ reg('VAN_CS2_059', { triggers: { turnEnd: (c, ev) => { if (ev.player === c.playe
 reg('VAN_EX1_301', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.maxMana = Math.max(0, pl.maxMana - 1); pl.mana = Math.min(pl.mana, pl.maxMana); } });
 reg('VAN_EX1_302', { spell: (c) => { const m = tm(c); if (!m) return; const iid = m.iid; dmg(c, c.target!, 1 + c.sd); processDeaths(c.state); if (!findMinion(c.state, iid)) P.drawCards(c.state, c.player, 1); } });
 reg('VAN_EX1_303', { spell: atOnce((c) => { const m = tm(c); if (!m) return; const atk = m.attack + c.sd; P.destroy(m); for (const e of enemyMinions(c)) P.damageMinion(c.state, e, atk, { player: c.player }); }) });
-reg('VAN_EX1_304', { battlecry: (c) => { let atk = 0, hp = 0; for (const a of adjacents(c, c.source!)) { atk += a.attack; hp += health(a); P.destroy(a); } P.buff(c.source!, atk, hp); refreshAll(c.state); } });
+reg('VAN_EX1_304', { battlecry: (c) => { let atk = 0, hp = 0; for (const a of neighbours(c.state, c.source!)) { atk += a.attack; hp += health(a); P.destroy(a); } P.buff(c.source!, atk, hp); refreshAll(c.state); } });
 reg('VAN_EX1_306', { battlecry: (c) => P.discardRandom(c.state, c.player, 1) });
 reg('VAN_EX1_308', { spell: (c) => { if (c.target) dmg(c, c.target, 4 + c.sd); P.discardRandom(c.state, c.player, 1); } });
 reg('VAN_EX1_309', { spell: (c) => { const m = tm(c); if (m) P.destroy(m); P.healHero(c.state, c.player, 3); } });

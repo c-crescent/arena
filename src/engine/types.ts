@@ -2,12 +2,11 @@ export type PlayerId = 0 | 1;
 export type CardClass =
   | 'DRUID' | 'HUNTER' | 'MAGE' | 'PALADIN' | 'PRIEST'
   | 'ROGUE' | 'SHAMAN' | 'WARLOCK' | 'WARRIOR' | 'NEUTRAL';
-export type CardType = 'MINION' | 'SPELL' | 'WEAPON' | 'HERO_POWER' | 'HERO';
+type CardType = 'MINION' | 'SPELL' | 'WEAPON' | 'HERO_POWER' | 'HERO';
 export type Rarity = 'FREE' | 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
 export interface CardDef {
   id: string;
-  dbfId?: number;
   name: string;
   cardClass: CardClass;
   type: CardType;
@@ -16,16 +15,12 @@ export interface CardDef {
   attack?: number;
   health?: number;
   durability?: number;
-  armor?: number;
   text?: string;
   mechanics?: string[];
-  referencedTags?: string[];
-  playRequirements?: Record<string, number>;
   overload?: number;
   spellDamage?: number;
   race?: string;
   collectible?: boolean;
-  elite?: boolean;
   set?: string;
 }
 

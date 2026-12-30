@@ -2,7 +2,7 @@
 // The service worker keeps the game and its sounds, so the installed game plays offline. Card art stays online only: the wiki
 // allows no cross-origin reads, and Chrome counts each unreadable picture it keeps as megabytes, so a few hundred would fill the
 // space the game has. Offline, cards show their plain faces, as they do whenever a picture fails.
-export const PHONE = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const PHONE = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const OFFLINE = PHONE && import.meta.env.PROD && 'serviceWorker' in navigator;
 
 let registration: ServiceWorkerRegistration | null = null;

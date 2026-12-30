@@ -16,7 +16,7 @@ function isRace(m: Minion, race: string): boolean {
   return cardDef(m.cardId).race === race;
 }
 
-export const AURAS: Record<string, AuraFn> = {
+const AURAS: Record<string, AuraFn> = {
   VAN_CS2_122: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 0)),
   VAN_CS2_222: (s, src, add) => friendly(s, src).forEach((m) => m !== src && add(m, 1, 1)),
   VAN_EX1_162: (s, src, add) => adjacent(s, src).forEach((m) => add(m, 1, 0)),

@@ -150,12 +150,6 @@ describe('Silence on Classic minions', () => {
     expect(stats(get(play(play(s, 'VAN_EX1_059', at(m)), SILENCE, at(m)), m))).toEqual([6, 7]);
   });
 
-  it('keeps the form Druid of the Claw chose', () => {
-    const r = play(ready('DRUID'), 'VAN_EX1_165', undefined, 1);
-    const m = r.players[0].board[0];
-    expect(stats(get(play(r, SILENCE, at(m)), m))).toEqual([4, 6]);
-  });
-
   it('gives Druid of the Claw back the stats of its form', () => {
     for (const [choice, health] of [[0, 4], [1, 6]] as const) {
       let r = play(ready('DRUID'), 'VAN_EX1_165', undefined, choice);

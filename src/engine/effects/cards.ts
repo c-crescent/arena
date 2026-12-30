@@ -1,7 +1,7 @@
 import { cardDef } from '../data';
 import { destroyWeapon, log } from '../events';
 import { pick, randInt } from '../rng';
-import { allMinions, findMinion, health, other, refreshAll } from '../state';
+import { allMinions, findMinion, health, neighbours, other, refreshAll } from '../state';
 import type { CardInstance, GameEvent, GameState, Minion, PlayerId, Target } from '../types';
 import * as P from './primitives';
 
@@ -36,11 +36,6 @@ export const atOnce = <A extends unknown[]>(fn: (c: Ctx, ...args: A) => void) =>
 
 export const dmg = (c: Ctx, t: Target, n: number) => P.dealDamage(c.state, t, n, { player: c.player, iid: c.source?.iid });
 
-export function adjacents(c: Ctx, m: Minion): Minion[] {
-  const b = c.state.players[m.owner].board;
-  const i = b.indexOf(m);
-  return [b[i - 1], b[i + 1]].filter(Boolean) as Minion[];
-}
 export function enemyMinions(c: Ctx): Minion[] { return c.state.players[foe(c)].board; }
 export function friendlyMinions(c: Ctx): Minion[] { return c.state.players[c.player].board; }
 
@@ -141,9 +136,9 @@ reg('VAN_EX1_084', { triggers: { minionSummoned: (c, ev) => { if (ev.player === 
 reg('VAN_EX1_522', { triggers: { damage: (c, ev) => { if (ev.sourceIid === c.source!.iid && ev.kind === 'minion') { const m = findMinion(c.state, ev.iid as number); if (m) P.destroy(m); } } } });
 reg('VAN_CS2_033', { triggers: { damage: (c, ev) => { if (ev.sourceIid === c.source!.iid) P.freeze(c.state, ev.kind === 'minion' ? { kind: 'minion', iid: ev.iid as number } : { kind: 'hero', player: ev.player as PlayerId }); } } });
 reg('VAN_EX1_363', { spell: (c) => { tm(c)?.wisdom.push(c.player); } });
-reg('VAN_EX1_584', { battlecry: (c) => { for (const m of adjacents(c, c.source!)) m.spellDamage += 1; } });
-reg('VAN_EX1_093', { battlecry: (c) => { for (const m of adjacents(c, c.source!)) { P.buff(m, 1, 1); m.taunt = true; } refreshAll(c.state); } });
-reg('VAN_EX1_058', { battlecry: (c) => { for (const m of adjacents(c, c.source!)) m.taunt = true; } });
+reg('VAN_EX1_584', { battlecry: (c) => { for (const m of neighbours(c.state, c.source!)) m.spellDamage += 1; } });
+reg('VAN_EX1_093', { battlecry: (c) => { for (const m of neighbours(c.state, c.source!)) { P.buff(m, 1, 1); m.taunt = true; } refreshAll(c.state); } });
+reg('VAN_EX1_058', { battlecry: (c) => { for (const m of neighbours(c.state, c.source!)) m.taunt = true; } });
 reg('VAN_EX1_556', { deathrattle: (c) => P.summon(c.state, c.player, 'VAN_skele21') });
 reg('VAN_EX1_096', { deathrattle: (c) => P.drawCards(c.state, c.player, 1) });
 reg('VAN_EX1_015', { battlecry: (c) => P.drawCards(c.state, c.player, 1) });
@@ -185,4 +180,3 @@ reg('VAN_EX1_573', { chooseOne: true, battlecry: (c) => { if (c.choice === 1) { 
 reg('VAN_EX1_578', { spell: (c) => { const m = tm(c); if (m) P.damageMinion(c.state, m, c.state.players[c.player].heroAttack + c.sd, { player: c.player }); } });
 
 export { S as SCRIPTS };
-export type { Ctx as EffectCtx };

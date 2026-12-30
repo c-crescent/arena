@@ -188,11 +188,3 @@ export function usePower(state: GameState, p: PlayerId, target?: Target, choice?
   refreshAll(state);
   processDeaths(state);
 }
-
-export function handCard(state: GameState, p: PlayerId, iid: number): CardInstance | undefined {
-  return state.players[p].hand.find((h) => h.iid === iid);
-}
-
-export function targetExists(state: GameState, t: Target): boolean {
-  return t.kind === 'hero' || findMinion(state, t.iid) !== undefined;
-}

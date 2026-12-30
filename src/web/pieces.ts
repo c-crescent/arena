@@ -9,7 +9,7 @@ export const button = (act: string, label: string, cls = '', arg = '') =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 
 // Drawn in the picture's own measure (235 by 306), so that it stays in place at every size.
-export function patch(id: string): string {
+function patch(id: string): string {
   const parts = PATCHES[id];
   if (!parts) return '';
   const def = cardDef(id);

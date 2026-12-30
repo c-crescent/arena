@@ -40,7 +40,7 @@ export function createMinion(state: GameState, cardId: string, owner: PlayerId, 
   return m;
 }
 
-export function refreshStats(state: GameState, m: Minion): void {
+function refreshStats(state: GameState, m: Minion): void {
   const maxHealth = m.baseHealth + m.buffHealth + m.auraHealth;
   // Losing max Health only lowers current Health that no longer fits.
   if (maxHealth < m.maxHealth) m.damage = Math.max(0, m.damage - (m.maxHealth - maxHealth));

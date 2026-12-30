@@ -2,7 +2,7 @@ import { apply, newGame } from '../src/engine/game';
 import { createMinion, refreshAll } from '../src/engine/state';
 import type { CardClass, GameState, Minion, PlayerId } from '../src/engine/types';
 
-export const FILLER = 'VAN_CS2_182';
+const FILLER = 'VAN_CS2_182';
 
 export function deck30(cardId = FILLER): string[] {
   return Array.from({ length: 30 }, () => cardId);

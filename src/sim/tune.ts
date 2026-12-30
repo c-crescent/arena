@@ -11,7 +11,6 @@ import { PLAYABLE_CLASSES, type NewGameOptions } from '../engine/game';
 import { pick, seedFromString } from '../engine/rng';
 import { formatReport, type VariantResult } from './report';
 import { playGame } from './run';
-import { SPARRING } from './sparring';
 
 const DRAFT_SKILL = 0.5;
 
@@ -22,7 +21,7 @@ interface Part { pairs: number[]; turns: number; ms: number; }
 function matchFor(seed: string, pool: Format): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
   if (pool === 'CONSTRUCTED') {
-    const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, [...OPPONENTS, ...SPARRING])];
+    const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, OPPONENTS)];
     return { seed, pool: 'TGT', openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
   }
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];

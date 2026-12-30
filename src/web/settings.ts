@@ -13,7 +13,7 @@ export const paceOf = (speed: Speed): number => SPEEDS[speed] * TEST_PACE;
 
 export const VOLUMES: readonly number[] = [0, 25, 50, 75, 100];
 
-export const TIPS = ['class', 'draft', 'record', 'match', 'constructed'] as const;
+const TIPS = ['class', 'draft', 'record', 'match', 'constructed'] as const;
 export type Tip = (typeof TIPS)[number];
 
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.

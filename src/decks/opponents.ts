@@ -8,7 +8,7 @@ export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 // S from 55%, then a tier for every 5 points down.
 export const tierOf = (winRate: number): Tier => (winRate >= 55 ? 'S' : winRate >= 50 ? 'A' : winRate >= 45 ? 'B' : winRate >= 40 ? 'C' : 'D');
 
-export const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
+const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
 // Two per class, the first chosen by the owner. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [

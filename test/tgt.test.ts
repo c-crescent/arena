@@ -3,13 +3,12 @@ import { cardPool } from '../src/draft/cardPool';
 import { cardRating } from '../src/draft/judge';
 import { allCards, cardDef, PLAYABLE_CLASSES } from '../src/engine/data';
 import { apply, effectiveCost, legalActions, newGame } from '../src/engine/game';
-import { processDeaths } from '../src/engine/events';
-import { damageMinion } from '../src/engine/effects/primitives';
 import { health } from '../src/engine/state';
 import type { Action, CardClass, GameState, Target } from '../src/engine/types';
 import { randomPolicy } from '../src/ai/policy';
 import { createPolicy } from '../src/ai/planner';
 import { breathe, clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { attack, end, face as hero, hit } from './cardkit';
 
 afterEach(breathe);
 
@@ -23,7 +22,6 @@ function ready(cls: CardClass = 'MAGE', foe: CardClass = 'WARRIOR'): GameState {
   setMana(s, 0, 10);
   return s;
 }
-const hero = (player: 0 | 1): Target => ({ kind: 'hero', player });
 const at = (m: { iid: number }): Target => ({ kind: 'minion', iid: m.iid });
 function play(from: GameState, cardId: string, target?: Target, choice?: number): GameState {
   const s = structuredClone(from);
@@ -31,12 +29,9 @@ function play(from: GameState, cardId: string, target?: Target, choice?: number)
   return apply(s, { type: 'PLAY', player: s.active, iid, target, choice }).state;
 }
 const power = (s: GameState, target?: Target, choice?: number) => apply(s, { type: 'POWER', player: s.active, target, choice }).state;
-const end = (s: GameState) => apply(s, { type: 'END_TURN', player: s.active }).state;
-const attack = (s: GameState, attacker: number, target: Target) => apply(s, { type: 'ATTACK', player: s.active, attacker, target }).state;
 const names = (s: GameState, p: 0 | 1 = 0) => s.players[p].board.map((m) => m.cardId);
 const hand = (s: GameState, p: 0 | 1 = 0) => s.players[p].hand.map((h) => h.cardId);
 const stats = (s: GameState, i = 0, p: 0 | 1 = 0) => { const m = s.players[p].board[i]; return [m.attack, health(m)]; };
-const hit = (s: GameState, iid: number, n: number) => { damageMinion(s, s.players.flatMap((p) => p.board).find((m) => m.iid === iid)!, n); processDeaths(s); };
 const stack = (s: GameState, p: 0 | 1, ...ids: string[]) => { s.players[p].deck = ids.map((cardId, i) => ({ iid: 5000 + p * 100 + i, cardId, costMod: 0 })); };
 // A Joust is won with an expensive minion against a cheap one, and lost the other way round.
 const jousting = (s: GameState, won: boolean) => { stack(s, 0, won ? DRAKE : WISP); stack(s, 1, won ? WISP : DRAKE); return s; };

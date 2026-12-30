@@ -9,7 +9,6 @@ import './gvg';
 import './brm';
 import './tgt';
 
-export { SCRIPTS };
 export { HERO_POWER_TARGETS } from './cards3';
 
 export function getScript(cardId: string): CardScript | undefined {

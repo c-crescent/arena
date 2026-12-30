@@ -75,7 +75,7 @@ export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
   return sum + (m.corruption || m.dieAtTurnEnd || !(def.collectible || CLAW_FORMS.has(m.cardId)) ? 0 : def.cost);
 }, 0);
 
-export function pressureOn(state: GameState, p: PlayerId): number {
+function pressureOn(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const attack = foe.board.reduce((sum, m) => sum + attackOf(m), 0) + (foe.weapon?.attack ?? 0);
@@ -215,7 +215,7 @@ function bestSpend(costs: number[], mana: number): number {
 }
 
 // Whether an Inspire minion is waiting for the Hero Power.
-export const inspired = (pl: PlayerState) => pl.board.some((m) => !m.silenced && hasInspire(m.cardId));
+const inspired = (pl: PlayerState) => pl.board.some((m) => !m.silenced && hasInspire(m.cardId));
 
 // How well this turn used its mana and attacks and sets up the next one. Judged as the turn ends, before the enemy moves.
 export function tempo(state: GameState, p: PlayerId): number {

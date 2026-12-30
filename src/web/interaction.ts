@@ -17,7 +17,7 @@ export function targetKey(t: Target): string {
   return t.kind === 'hero' ? `h:${t.player}` : `m:${t.iid}`;
 }
 
-export function matching(legal: Action[], sel: Selection): Action[] {
+function matching(legal: Action[], sel: Selection): Action[] {
   return legal.filter((a) => {
     if (sel.src === 'power') return a.type === 'POWER' && (sel.choice === undefined || a.choice === sel.choice);
     if (sel.src === 'attack') return a.type === 'ATTACK' && a.attacker === sel.attacker;

@@ -8,7 +8,7 @@ export const COIN = 'VAN_GAME_002';
 export const WILD_GROWTH = 'VAN_CS2_013';
 export const MAX_CRYSTALS = 10;
 
-export const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
+const CLASS_SECRETS: Partial<Record<CardClass, string[]>> = {
   MAGE: ['FP1_018', 'VAN_EX1_287', 'VAN_EX1_289', 'VAN_EX1_294', 'VAN_EX1_295', 'VAN_tt_010', 'AT_002'],
   HUNTER: ['VAN_EX1_533', 'VAN_EX1_554', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'AT_060'],
   PALADIN: ['FP1_020', 'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_379', 'AT_073'],
