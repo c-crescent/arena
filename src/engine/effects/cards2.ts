@@ -1,8 +1,8 @@
 import { cardDef } from '../data';
 import { destroyWeapon } from '../events';
 import { pick, randInt } from '../rng';
-import { allMinions, health, refreshAll } from '../state';
-import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, adjacents, atOnce } from './cards';
+import { allMinions, health, neighbours, refreshAll } from '../state';
+import { dmg, enemyMinions, foe, friendlyMinions, reg, tm, atOnce } from './cards';
 import * as P from './primitives';
 
 // ---------------- Hunter ----------------
@@ -16,7 +16,7 @@ reg('VAN_DS1_183', { spell: atOnce((c) => { const foes = [...enemyMinions(c)]; f
 reg('VAN_EX1_617', { spell: (c) => { const m = P.randomEnemyMinion(c.state, c.player); if (m) P.destroy(m); } });
 reg('VAN_EX1_538', { spell: (c) => { const n = enemyMinions(c).length; for (let i = 0; i < n; i++) { const m = P.summon(c.state, c.player, 'EX1_538t'); if (m) m.charge = true; } } });
 reg('VAN_EX1_544', { spell: (c) => { c.state.players[foe(c)].secrets = []; for (const m of allMinions(c.state)) { m.stealth = false; m.tempStealth = false; } P.drawCards(c.state, c.player, 1); } });
-reg('VAN_EX1_537', { spell: atOnce((c) => { const m = tm(c); if (!m) return; P.damageMinion(c.state, m, 5 + c.sd, { player: c.player }); for (const a of adjacents(c, m)) P.damageMinion(c.state, a, 2 + c.sd, { player: c.player }); }) });
+reg('VAN_EX1_537', { spell: atOnce((c) => { const m = tm(c); if (!m) return; P.damageMinion(c.state, m, 5 + c.sd, { player: c.player }); for (const a of neighbours(c.state, m)) P.damageMinion(c.state, a, 2 + c.sd, { player: c.player }); }) });
 reg('VAN_EX1_549', { spell: (c) => { const m = tm(c); if (m && cardDef(m.cardId).race === 'BEAST') { P.tempBuff(m, 2); m.immune = true; m.immuneTurn = true; refreshAll(c.state); } } });
 reg('VAN_EX1_534', { deathrattle: (c) => { P.summon(c.state, c.player, 'EX1_534t'); P.summon(c.state, c.player, 'EX1_534t'); } });
 reg('VAN_EX1_536', { triggers: { secretRevealed: (c) => { const w = c.state.players[c.player].weapon; if (w && w.cardId === 'VAN_EX1_536') w.durability += 1; } } });
@@ -32,7 +32,7 @@ reg('VAN_CS2_027', { spell: (c) => { P.summon(c.state, c.player, 'VAN_CS2_mirror
 reg('VAN_CS2_022', { spell: (c) => { const m = tm(c); if (m) P.transform(c.state, m, 'VAN_CS2_tk1'); } });
 reg('VAN_CS2_032', { spell: atOnce((c) => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 4 + c.sd, { player: c.player }); }) });
 reg('VAN_CS2_031', { spell: (c) => { if (!c.target) return; const frozen = c.target.kind === 'hero' ? c.state.players[c.target.player].heroFrozen : tm(c)?.frozen; if (frozen) dmg(c, c.target, 4 + c.sd); else P.freeze(c.state, c.target); } });
-reg('VAN_EX1_275', { spell: atOnce((c) => { const m = tm(c); if (!m) return; const targets = [m, ...adjacents(c, m)]; for (const t of targets) { P.damageMinion(c.state, t, 1 + c.sd, { player: c.player }); t.frozen = true; } }) });
+reg('VAN_EX1_275', { spell: atOnce((c) => { const m = tm(c); if (!m) return; const targets = [m, ...neighbours(c.state, m)]; for (const t of targets) { P.damageMinion(c.state, t, 1 + c.sd, { player: c.player }); t.frozen = true; } }) });
 // The freeze follows the answers to the damage, so a minion they bring out is frozen too.
 reg('VAN_CS2_028', { spell: (c) => { P.together(c.state, () => { for (const m of enemyMinions(c)) P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); }); for (const m of enemyMinions(c)) m.frozen = true; } });
 reg('VAN_EX1_279', { spell: (c) => c.target && dmg(c, c.target, 10 + c.sd) });

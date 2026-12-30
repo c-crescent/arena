@@ -2,7 +2,7 @@ import type { CardDef, Minion } from './types';
 
 export interface EnrageSpec { attack: number; windfury?: boolean; }
 
-export const ENRAGE: Record<string, EnrageSpec> = {
+const ENRAGE: Record<string, EnrageSpec> = {
   VAN_EX1_393: { attack: 3 },
   VAN_EX1_412: { attack: 1, windfury: true },
   VAN_EX1_390: { attack: 3 },
@@ -11,7 +11,7 @@ export const ENRAGE: Record<string, EnrageSpec> = {
   GVG_051: { attack: 1 },
 };
 
-export const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298', 'AT_109']);
+const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298', 'AT_109']);
 
 export function hasMechanic(def: CardDef, m: string): boolean {
   return (def.mechanics ?? []).includes(m);

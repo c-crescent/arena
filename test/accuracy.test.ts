@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { apply, cardDef, legalActions } from '../src/engine/game';
 import type { GameState, PlayerId, Target } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { end as endTurn, face, YETI } from './cardkit';
 
-const YETI = 'VAN_CS2_182';
 const PACT = 'VAN_NEW1_003';
 const JARAXXUS = 'VAN_EX1_323';
 
@@ -18,8 +18,6 @@ function play(before: GameState, id: string, target?: Target, p: PlayerId = 0): 
   setMana(s, p, 10);
   return apply(s, { type: 'PLAY', player: p, iid: giveCard(s, p, id), target }).state;
 }
-const face = (player: PlayerId): Target => ({ kind: 'hero', player });
-const endTurn = (s: GameState) => apply(s, { type: 'END_TURN', player: s.active }).state;
 const targetsOf = (s: GameState, cardId: string) => {
   const t = structuredClone(s);
   setMana(t, 0, 10);

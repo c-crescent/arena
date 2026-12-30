@@ -10,7 +10,7 @@ function randomDeck(rng: { rngState: number }, cls: CardClass): string[] {
   return Array.from({ length: 30 }, () => pool[Math.floor(nextRandom(rng) * pool.length)].id);
 }
 
-export function playRandomGame(seed: string, classes?: [CardClass, CardClass]): GameState {
+function playRandomGame(seed: string, classes?: [CardClass, CardClass]): GameState {
   const deckRng = { rngState: seedFromString(seed + ':decks') };
   const cls: [CardClass, CardClass] = classes ?? [
     PLAYABLE_CLASSES[Math.floor(nextRandom(deckRng) * 9)],
@@ -23,7 +23,7 @@ export function playRandomGame(seed: string, classes?: [CardClass, CardClass]): 
   );
 }
 
-export function checkInvariants(s: GameState): void {
+function checkInvariants(s: GameState): void {
   for (const p of [0, 1] as PlayerId[]) {
     const pl = s.players[p];
     if (pl.board.length > 7) throw new Error('board over 7');
@@ -57,14 +57,11 @@ describe('determinism', () => {
 
 describe('headless game completion', () => {
   it('20 random AI-vs-AI games reach a legal conclusion with invariants held', () => {
-    let finished = 0;
     for (let i = 0; i < 20; i++) {
       const s = playRandomGame(`sim-${i}`);
       expect(s.phase).toBe('ENDED');
       expect(s.players[0].hp <= 0 || s.players[1].hp <= 0).toBe(true);
-      finished++;
     }
-    expect(finished).toBe(20);
   });
 
   it('all nine classes can play a game', () => {

@@ -3,11 +3,10 @@ import { cardPool, poolInfo } from '../src/draft/cardPool';
 import { cardRating } from '../src/draft/judge';
 import { allCards, cardDef } from '../src/engine/data';
 import { apply, effectiveCost, legalActions } from '../src/engine/game';
-import { processDeaths } from '../src/engine/events';
-import { damageMinion } from '../src/engine/effects/primitives';
 import { health } from '../src/engine/state';
 import type { CardClass, GameState, Target } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { face as hero, hit, ids as names } from './cardkit';
 
 const YETI = 'VAN_CS2_182', DRAKE = 'VAN_EX1_284';
 
@@ -19,16 +18,13 @@ function ready(cls: CardClass = 'MAGE'): GameState {
   setMana(s, 0, 10);
   return s;
 }
-const hero = (player: 0 | 1): Target => ({ kind: 'hero', player });
 const at = (iid: number): Target => ({ kind: 'minion', iid });
 function play(from: GameState, cardId: string, target?: Target, choice?: number): GameState {
   const s = structuredClone(from);
   const iid = giveCard(s, 0, cardId);
   return apply(s, { type: 'PLAY', player: 0, iid, target, choice }).state;
 }
-const names = (s: GameState, p: 0 | 1) => s.players[p].board.map((m) => m.cardId);
 const stats = (s: GameState, i = 0) => { const m = s.players[0].board[i]; return [m.attack, health(m)]; };
-const hit = (s: GameState, iid: number, n: number) => { damageMinion(s, s.players.flatMap((p) => p.board).find((m) => m.iid === iid)!, n); processDeaths(s); };
 
 describe('Blackrock Mountain', () => {
   it('has 31 cards at their launch stats, all rated', () => {

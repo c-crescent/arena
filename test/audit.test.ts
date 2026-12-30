@@ -1,39 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { apply, health, HERO_ATTACKER, legalActions } from '../src/engine/game';
-import type { CardClass, GameState, Minion, PlayerId, Target } from '../src/engine/types';
-import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
-
-const YETI = 'VAN_CS2_182';
-const WISP = 'VAN_CS2_231';
-const RAPTOR = 'VAN_CS2_172';
-const FIREBALL = 'VAN_CS2_029';
-const COIN = 'VAN_GAME_002';
-
-function ready(cls: CardClass = 'MAGE'): GameState {
-  const s = startGame('audit', [cls, 'WARRIOR']);
-  clearHand(s, 0);
-  clearHand(s, 1);
-  setMana(s, 0, 10);
-  return s;
-}
-const at = (m: Minion): Target => ({ kind: 'minion', iid: m.iid });
-const face = (player: PlayerId): Target => ({ kind: 'hero', player });
-function play(s: GameState, id: string, target?: Target, choice?: number): GameState {
-  const p = s.active;
-  setMana(s, p, 10);
-  return apply(s, { type: 'PLAY', player: p, iid: giveCard(s, p, id), target, choice }).state;
-}
-const end = (s: GameState) => apply(s, { type: 'END_TURN', player: s.active }).state;
-const attack = (s: GameState, attacker: number, target: Target) => apply(s, { type: 'ATTACK', player: s.active, attacker, target }).state;
-const get = (s: GameState, m: Minion) => [...s.players[0].board, ...s.players[1].board].find((x) => x.iid === m.iid)!;
-const stats = (m: Minion) => [m.attack, health(m)];
-const equip = (s: GameState, p: PlayerId, cardId: string, attackValue: number, durability: number) => {
-  s.players[p].weapon = { cardId, attack: attackValue, durability };
-};
-function canPlay(s: GameState, id: string): boolean {
-  const iid = giveCard(s, 0, id);
-  return legalActions(s, 0).some((a) => a.type === 'PLAY' && a.iid === iid);
-}
+import { apply, health, legalActions } from '../src/engine/game';
+import { at, attack, canPlay, COIN, end, equip, face, FIREBALL, get, giveCard, HERO_ATTACKER, play, putMinion, RAPTOR, ready, stats, WISP, YETI } from './cardkit';
 
 describe('cards that did nothing', () => {
   it('Holy Wrath deals the drawn card cost', () => {
@@ -120,8 +87,8 @@ describe('cards with the wrong effect', () => {
       const others = [putMinion(s, 0, YETI), putMinion(s, 0, YETI)];
       expect(others.map(health)).toEqual([5, 5]);
       const r = end(s);
-      expect(others.map((m) => health(get(r, m))).sort()).toEqual([5, 6]);
-      expect(health(get(r, src))).toBe(1);
+      expect(others.map((m) => health(get(r, m)!)).sort()).toEqual([5, 6]);
+      expect(health(get(r, src)!)).toBe(1);
     }
   });
 
@@ -217,7 +184,7 @@ describe('cards with the wrong effect', () => {
     const ms = [putMinion(s, 1, YETI), putMinion(s, 1, YETI)];
     ms[0].stealth = true;
     const r = play(s, 'VAN_DS1_183');
-    expect(ms.map((m) => get(r, m).damage)).toEqual([3, 3]);
+    expect(ms.map((m) => get(r, m)!.damage)).toEqual([3, 3]);
   });
 
   it('Ice Lance damages a frozen hero', () => {
@@ -246,7 +213,7 @@ describe('cards with the wrong effect', () => {
   it('Conceal does not end printed Stealth', () => {
     const s = ready('ROGUE');
     const m = putMinion(s, 0, 'VAN_EX1_010');
-    expect(get(end(end(play(s, 'VAN_EX1_128'))), m).stealth).toBe(true);
+    expect(get(end(end(play(s, 'VAN_EX1_128'))), m)!.stealth).toBe(true);
   });
 
   it('Lord Jaraxxus drops the old hero armor', () => {
@@ -321,7 +288,7 @@ describe('shared rules behind card text', () => {
     const s = ready();
     equip(s, 1, 'VAN_CS2_106', 3, 2);
     const m = putMinion(s, 0, YETI);
-    expect(get(attack(s, m.iid, face(1)), m).damage).toBe(0);
+    expect(get(attack(s, m.iid, face(1)), m)!.damage).toBe(0);
   });
 
   it('spell damage does not boost hero powers', () => {
@@ -333,7 +300,7 @@ describe('shared rules behind card text', () => {
   it('secrets count as spells cast', () => {
     const s = ready();
     const m = putMinion(s, 0, 'VAN_NEW1_012');
-    expect(get(play(s, 'VAN_EX1_289'), m).attack).toBe(2);
+    expect(get(play(s, 'VAN_EX1_289'), m)!.attack).toBe(2);
   });
 
   it('a secret already in play cannot be played again', () => {
@@ -346,7 +313,7 @@ describe('shared rules behind card text', () => {
   it('"this turn" attack on an enemy minion ends with the turn', () => {
     const s = ready();
     const m = putMinion(s, 1, YETI);
-    expect(get(end(play(s, 'VAN_CS2_188', at(m))), m).attack).toBe(4);
+    expect(get(end(play(s, 'VAN_CS2_188', at(m))), m)!.attack).toBe(4);
   });
 
   it('the Kirin Tor Mage discount ends with the turn', () => {
@@ -376,7 +343,7 @@ describe('shared rules behind card text', () => {
     const m = putMinion(s, 0, YETI);
     m.damage = 1;
     const r = play(s, 'VAN_CS2_022', at(champ));
-    expect(health(get(r, m))).toBe(5);
+    expect(health(get(r, m)!)).toBe(5);
   });
 
   it('transforming a minion removes its enchantments', () => {

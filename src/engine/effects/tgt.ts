@@ -2,10 +2,10 @@ import { cardDef } from '../data';
 import { log, registerHeroDamageHook, trigger } from '../events';
 import { setPower, TOTEM_CHOICES } from '../power';
 import { pick, randInt } from '../rng';
-import { allMinions, findMinion, health, refreshAll } from '../state';
+import { allMinions, findMinion, health, neighbours, refreshAll } from '../state';
 import { holdsDragon } from '../targets';
 import type { CardDef, CardInstance, GameEvent, Minion, PlayerId } from '../types';
-import { adjacents, atOnce, dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx } from './cards';
+import { atOnce, dmg, enemyMinions, foe, friendlyMinions, reg, tm, type Ctx } from './cards';
 import { daggers } from './cards3';
 import * as P from './primitives';
 
@@ -32,7 +32,7 @@ const mine = (ev: GameEvent, c: Ctx) => ev.player === c.player;
 const inspire = (fn: (c: Ctx) => void) => ({ inspire: (c: Ctx, ev: GameEvent) => { if (mine(ev, c)) fn(c); } });
 
 // Each side reveals a random minion from its deck, which stays there. Yours wins only by costing more.
-export function joust(c: Ctx): { won: boolean; card?: CardInstance } {
+function joust(c: Ctx): { won: boolean; card?: CardInstance } {
   const reveal = (p: PlayerId) => {
     const minions = c.state.players[p].deck.filter((h) => cardDef(h.cardId).type === 'MINION');
     return minions.length ? pick(c.state, minions) : undefined;
@@ -143,7 +143,7 @@ reg('AT_063t', { triggers: { turnEnd: atOnce((c, ev: GameEvent) => {
 reg('AT_056', { spell: atOnce((c) => {
   const m = tm(c);
   if (!m) return;
-  for (const x of [m, ...adjacents(c, m)]) P.damageMinion(c.state, x, 2 + c.sd, { player: c.player });
+  for (const x of [m, ...neighbours(c.state, m)]) P.damageMinion(c.state, x, 2 + c.sd, { player: c.player });
 }) });
 reg('AT_057', { battlecry: (c) => { const m = tm(c); if (m) Object.assign(m, { immune: true, immuneTurn: true }); } });
 reg('AT_010', { battlecry: (c) => {

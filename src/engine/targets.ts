@@ -2,7 +2,7 @@ import { cardDef } from './data';
 import { other } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 
-export type Domain =
+type Domain =
   | 'anyMinion' | 'enemyMinion' | 'friendlyMinion'
   | 'anyCharacter' | 'enemyCharacter' | 'friendlyCharacter';
 
@@ -25,7 +25,7 @@ const race = (r: string) => (m: Minion) => cardDef(m.cardId).race === r;
 export const holdsDragon = (s: GameState, p: PlayerId) => s.players[p].hand.some((c) => cardDef(c.cardId).race === 'DRAGON');
 const hasTaunt = (m: Minion) => m.taunt;
 
-export const TARGET_SPECS: Record<string, TargetSpec> = {
+const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_CS2_189: S('anyCharacter'),
   VAN_CS2_141: S('anyCharacter'),
   VAN_CS2_150: S('anyCharacter'),

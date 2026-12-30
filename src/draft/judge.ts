@@ -37,13 +37,13 @@ const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] 
   // Grim Patron: the Warrior cards that do a little damage to everything.
   whirlwind: { counts: (id) => WHIRLWINDS.has(id), at: [1, 1, 2, 3] },
 };
-export const TOP_RATING = 5;
+const TOP_RATING = 5;
 
 export const CURVE = [
   { to: 1, min: 0, max: 2 }, { to: 2, min: 7, max: 8 }, { to: 3, min: 6, max: 7 }, { to: 4, min: 5, max: 6 },
   { to: 5, min: 3, max: 5 }, { to: 6, min: 2, max: 4 }, { to: Infinity, min: 2, max: 3 },
 ];
-export const CURVE_PENALTY = 1;
+const CURVE_PENALTY = 1;
 
 const slot = (id: string) => CURVE.findIndex((s) => cardDef(id).cost <= s.to);
 
@@ -77,7 +77,7 @@ export function deckScore(deck: readonly string[]): number {
   return ratings - CURVE_PENALTY * curveMisses(deck);
 }
 
-export const PACE_WEIGHT = 0.5;
+const PACE_WEIGHT = 0.5;
 
 // What taking this card adds to an unfinished deck: its rating, and whether its cost is ahead of or behind the curve.
 export function pickValue(id: string, held: readonly string[]): number {

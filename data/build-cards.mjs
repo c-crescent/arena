@@ -1,11 +1,6 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const outPath = join(root, 'data', 'cards.json');
-const cachePath = join(root, 'data', '.cache', 'cards-full.json');
-const API = 'https://api.hearthstonejson.com/v1/latest/enUS/cards.json';
+// Writes data/cards.json with only the Classic cards. Run the build script of every expansion again after it.
+// Usage: node data/build-cards.mjs [latest cards.json]
+import { load, writeCards } from './source.mjs';
 
 const EXTRA_TOKENS = [
   'EX1_538t', 'EX1_534t', 'CS2_boar', 'EX1_025t', 'EX1_116t', 'NEW1_040t',
@@ -16,26 +11,11 @@ const EXTRA_TOKENS = [
 ];
 
 const FIELDS = [
-  'id', 'dbfId', 'name', 'cardClass', 'rarity', 'type', 'cost', 'attack',
-  'health', 'durability', 'armor', 'text', 'mechanics', 'referencedTags',
-  'playRequirements', 'overload', 'spellDamage', 'race', 'collectible',
-  'elite', 'set',
+  'id', 'name', 'cardClass', 'rarity', 'type', 'cost', 'attack', 'health', 'durability', 'text', 'mechanics',
+  'overload', 'spellDamage', 'race', 'collectible', 'set',
 ];
 
-async function loadSource() {
-  const arg = process.argv[2];
-  if (arg && existsSync(arg)) return JSON.parse(readFileSync(arg, 'utf8'));
-  if (existsSync(cachePath)) return JSON.parse(readFileSync(cachePath, 'utf8'));
-  console.log('downloading', API);
-  const res = await fetch(API);
-  if (!res.ok) throw new Error(`download failed: ${res.status}`);
-  const text = await res.text();
-  mkdirSync(dirname(cachePath), { recursive: true });
-  writeFileSync(cachePath, text);
-  return JSON.parse(text);
-}
-
-const all = await loadSource();
+const all = await load('latest', process.argv[2]);
 const byId = new Map(all.map((c) => [c.id, c]));
 
 const USEFUL_TYPES = new Set(['MINION', 'SPELL', 'WEAPON', 'HERO_POWER', 'HERO']);
@@ -63,19 +43,6 @@ picked.set(coin.id, coin);
 const slim = [...picked.values()]
   .map((c) => Object.fromEntries(FIELDS.filter((f) => c[f] !== undefined).map((f) => [f, c[f]])))
   // The source lists Malygos as Spell Damage +1.
-  .map((c) => (c.id === 'VAN_EX1_563' ? { ...c, spellDamage: 5 } : c))
-  .sort((a, b) => a.id.localeCompare(b.id));
-
-writeFileSync(outPath, JSON.stringify(slim));
-
-const collectible = slim.filter((c) => c.collectible);
-const byType = {};
-for (const c of collectible) byType[c.type] = (byType[c.type] ?? 0) + 1;
-console.log('total written:', slim.length, '| collectible:', collectible.length, byType);
-console.log('hero powers:', slim.filter((c) => c.type === 'HERO_POWER').map((c) => c.id).join(', '));
-console.log('coin:', coin?.id, coin?.set);
-console.log('tokens:', slim.filter((c) => !c.collectible && c.type !== 'HERO_POWER').map((c) => `${c.id}:${c.name}`).join(', '));
-for (const id of ['VAN_EX1_538', 'VAN_EX1_571', 'VAN_CS2_013', 'VAN_EX1_169', 'VAN_NEW1_007']) {
-  const c = byId.get(id);
-  console.log('---', id, c?.name, c?.cost, JSON.stringify(c?.text));
-}
+  .map((c) => (c.id === 'VAN_EX1_563' ? { ...c, spellDamage: 5 } : c));
+writeCards(slim);
+console.log('total written:', slim.length, '| collectible:', slim.filter((c) => c.collectible).length);

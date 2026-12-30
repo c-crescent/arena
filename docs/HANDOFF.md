@@ -165,6 +165,7 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
 - Classic weapons have no `durability` in the raw data; the real value sits in `health`. `data.ts` normalizes at load.
 - `npm run data` (`build-cards.mjs`) writes a `cards.json` with only the Classic cards, dropping every expansion. The
   scripts below have to run again after it, and weapon handling needs checking.
+- The scripts below share `data/source.mjs`: loading a build's data, and `addSet`, which puts one expansion into `cards.json`.
 - Naxxramas cards come from `data/build-naxx.mjs`, which swaps them into `cards.json` without touching the rest:
   shape from the latest data, cost, stats and wording from build 6024 (Sept 2014, the oldest served), so Sludge
   Belcher is 3/5 and Reincarnate costs 2 and hits any minion. Their `set` is `NAXX`, which is what pools filter on.
@@ -187,7 +188,7 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
 - `hexfrog` (Hex token) is a pseudo-def in `data.ts`, absent from cards.json.
 - Token ids are inconsistent: some `VAN_`-prefixed, some bare (`EX1_116t`, `CS2_013t`,
   `Mekka1`…). Always copy exact ids from cards.json; `cardDef` throws on unknown ids.
-- `playRequirements` is empty everywhere — targeting lives in `targets.ts`, hand-maintained.
+- The data says nothing about targets: targeting lives in `targets.ts`, hand-maintained.
 - Shadowform hero powers use pseudo-ids `SHADOWFORM_1/2` (no card defs; cost hardcoded 2).
 
 ## Known approximations

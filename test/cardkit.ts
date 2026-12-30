@@ -1,9 +1,11 @@
-// Small helpers shared by the per-card tests (test/cards-*.test.ts).
+// Small helpers shared by the tests of single cards and rules.
 import { apply, effectiveCost, health, HERO_ATTACKER, legalActions } from '../src/engine/game';
+import { damageMinion } from '../src/engine/effects/primitives';
+import { processDeaths } from '../src/engine/events';
 import type { CardClass, GameState, Minion, PlayerId, Target } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
 
-export { HERO_ATTACKER, health, putMinion, giveCard };
+export { HERO_ATTACKER, putMinion, giveCard };
 
 export const YETI = 'VAN_CS2_182'; // 4/5
 export const WISP = 'VAN_CS2_231'; // 1/1
@@ -42,6 +44,12 @@ export const get = (s: GameState, m: Minion) => [...s.players[0].board, ...s.pla
 export const stats = (m: Minion | undefined) => (m ? [m.attack, health(m)] : undefined);
 export const ids = (s: GameState, p: PlayerId) => s.players[p].board.map((m) => m.cardId);
 export const handIds = (s: GameState, p: PlayerId) => s.players[p].hand.map((h) => h.cardId);
+
+/** Damages a minion outside any card, and clears the dead. */
+export function hit(s: GameState, iid: number, n: number): void {
+  damageMinion(s, s.players.flatMap((p) => p.board).find((m) => m.iid === iid)!, n);
+  processDeaths(s);
+}
 
 export function equip(s: GameState, p: PlayerId, cardId: string, attackValue: number, durability: number): void {
   s.players[p].weapon = { cardId, attack: attackValue, durability };

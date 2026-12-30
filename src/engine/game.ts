@@ -10,11 +10,11 @@ import { specForChoice, validTargets } from './targets';
 import type { Action, ApplyResult, GameState, PlayerId } from './types';
 
 export { type NewGameOptions } from './rules';
-export { effectiveCost, canPlayCard, canUsePower } from './resolve';
-export { canMinionAttack, canHeroAttack, attackTargets, heroAttackValue } from './combat';
-export { getScript, hasTrigger, partOfHit } from './effects/index';
-export { cardDef, allCards, PLAYABLE_CLASSES, HERO_POWER_BY_CLASS } from './data';
-export { health, findMinion, other, weaponAttack } from './state';
+export { effectiveCost, canUsePower } from './resolve';
+export { canMinionAttack, heroAttackValue } from './combat';
+export { hasTrigger, partOfHit } from './effects/index';
+export { cardDef, allCards, PLAYABLE_CLASSES } from './data';
+export { health } from './state';
 export type * from './types';
 
 export const HERO_ATTACKER = -1;

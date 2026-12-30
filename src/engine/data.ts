@@ -61,7 +61,3 @@ export function poolCards(pool: PoolId = 'CLASSIC'): CardDef[] {
   }
   return cards;
 }
-
-export function isRace(cardId: string, race: string): boolean {
-  return byId.get(cardId)?.race === race;
-}

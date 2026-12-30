@@ -1,11 +1,11 @@
 import { cardDef } from './data';
 import { emit, noteUntriggered, registerAfterDeathHook, registerHeroDamageHook, registerSecretLookup, revealSecret } from './events';
 import { pick } from './rng';
-import { allMinions, findMinion, health, heroImmune, other, refreshAll, sameTarget, velenMult } from './state';
+import { findMinion, health, heroImmune, other, refreshAll, sameTarget, velenMult } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
-export const SECRET_IDS = new Set([
+const SECRET_IDS = new Set([
   'VAN_EX1_130', 'VAN_EX1_132', 'VAN_EX1_136', 'VAN_EX1_287', 'VAN_EX1_289',
   'VAN_EX1_294', 'VAN_EX1_295', 'VAN_EX1_379', 'VAN_EX1_533', 'VAN_EX1_554',
   'VAN_EX1_594', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'VAN_tt_010',
@@ -250,12 +250,4 @@ export function secretPlayed(state: GameState, player: PlayerId, cardId: string)
   pl.secrets.push(cardId);
   if (pl.ruledOut) pl.ruledOut[pl.secrets.length - 1] = [];
   emit(state, { type: 'secretPlayed', player, cardId });
-}
-
-export function enemyMinionCount(state: GameState, p: PlayerId): number {
-  return state.players[other(p)].board.length;
-}
-
-export function totalMinionCount(state: GameState): number {
-  return allMinions(state).length;
 }

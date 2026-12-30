@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { apply, health, HERO_ATTACKER } from '../src/engine/game';
-import type { CardClass, GameState, Minion, PlayerId, Target } from '../src/engine/types';
+import type { CardClass, GameState, Minion, Target } from '../src/engine/types';
 import { narrate } from '../src/web/text';
-import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { clearHand, putMinion, startGame } from './helpers';
+import { at, face, FIREBALL, OGRE, play, RAPTOR, WISP, YETI } from './cardkit';
 
-const YETI = 'VAN_CS2_182';
-const WISP = 'VAN_CS2_231';
-const OGRE = 'VAN_CS2_200';
-const RAPTOR = 'VAN_CS2_172';
-const FIREBALL = 'VAN_CS2_029';
 const S = {
   noble: 'VAN_EX1_130', eye: 'VAN_EX1_132', redemption: 'VAN_EX1_136', counter: 'VAN_EX1_287', barrier: 'VAN_EX1_289',
   mirror: 'VAN_EX1_294', block: 'VAN_EX1_295', repentance: 'VAN_EX1_379', misdirection: 'VAN_EX1_533', snakes: 'VAN_EX1_554',
@@ -22,14 +18,8 @@ function ready(secrets: string[], cls: CardClass = 'MAGE'): GameState {
   s.players[1].secrets = [...secrets];
   return s;
 }
-const face = (player: PlayerId): Target => ({ kind: 'hero', player });
-const at = (m: Minion): Target => ({ kind: 'minion', iid: m.iid });
 const attack = (s: GameState, m: Minion | null, target: Target = face(1)) =>
   apply(s, { type: 'ATTACK', player: 0, attacker: m ? m.iid : HERO_ATTACKER, target }).state;
-function play(s: GameState, id: string, target?: Target): GameState {
-  setMana(s, 0, 10);
-  return apply(s, { type: 'PLAY', player: 0, iid: giveCard(s, 0, id), target }).state;
-}
 const revealed = (s: GameState) => s.log.filter((e) => e.type === 'secretRevealed').map((e) => e.cardId);
 
 describe('several secrets on one attack', () => {

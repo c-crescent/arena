@@ -40,7 +40,7 @@ export function heft(cardId: string): number {
   return Math.min(1, Math.max(0, ((cardDef(cardId).cost ?? 0) - 1) / 8));
 }
 
-export const JARAXXUS = 'VAN_EX1_323';
+const JARAXXUS = 'VAN_EX1_323';
 export const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
 
 // The engine reports a battlecry or hero power's effects before the card or power itself, and an attack

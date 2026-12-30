@@ -1,4 +1,4 @@
-import { createMinion, findMinion, health, other, refreshAll } from './state';
+import { createMinion, health, other, refreshAll } from './state';
 import type { CardInstance, GameEvent, GameState, Minion, PlayerId } from './types';
 
 export type TriggerFn = (state: GameState, ev: GameEvent, owner: PlayerId, src?: Minion) => void;
@@ -143,12 +143,7 @@ function dispatchSecrets(state: GameState, ev: GameEvent): void {
     for (const id of [...state.players[p].secrets]) {
       const fn = secretLookup(id, ev.type);
       if (!fn) continue;
-      if (fn(state, p, ev)) {
-        const s = state.players[p].secrets;
-        const i = s.indexOf(id);
-        if (i >= 0) { s.splice(i, 1); state.players[p].ruledOut?.splice(i, 1); }
-        emit(state, { type: 'secretRevealed', player: p, cardId: id });
-      }
+      if (fn(state, p, ev)) revealSecret(state, p, id);
     }
   }
 }
@@ -240,8 +235,4 @@ export function checkGameOver(state: GameState): void {
   state.phase = 'ENDED';
   state.winner = dead0 && dead1 ? null : dead0 ? 1 : 0;
   log(state, 'gameOver', { winner: state.winner });
-}
-
-export function minionAlive(state: GameState, iid: number): boolean {
-  return findMinion(state, iid) !== undefined;
 }

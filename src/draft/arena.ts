@@ -9,8 +9,8 @@ export const GUARANTEED_PICKS: ReadonlySet<number> = new Set([1, 10, 20, 30]);
 // Approximations: exact 2014 values are unpublished; these come from Blizzard's 2019 Arena rules post.
 // RARITY_MIX is the average over every card shown in a draft, guaranteed picks included.
 export const RARITY_MIX: Record<DraftRarity, number> = { COMMON: 0.79, RARE: 0.15, EPIC: 0.05, LEGENDARY: 0.01 };
-export const CLASS_WEIGHT = 1.5;
-export const SPELL_WEAPON_WEIGHT = 1.5;
+const CLASS_WEIGHT = 1.5;
+const SPELL_WEAPON_WEIGHT = 1.5;
 // Blizzard's figure for The League of Explorers in January 2016, the closest known to this era.
 export const NEWEST_SET_WEIGHT = 1.5;
 
@@ -34,7 +34,7 @@ export function draftWeight(def: CardDef, pool: PoolId): number {
   return cardWeight(def) * (boosted && def.set === boosted && def.type === 'MINION' ? NEWEST_SET_WEIGHT : 1);
 }
 
-export function rollRarity(rng: Rng, pickNumber: number): DraftRarity {
+function rollRarity(rng: Rng, pickNumber: number): DraftRarity {
   if (!GUARANTEED_PICKS.has(pickNumber) && nextRandom(rng) >= NORMAL_RARE_PLUS) return 'COMMON';
   const roll = nextRandom(rng) * RARE_PLUS;
   if (roll < RARITY_MIX.LEGENDARY) return 'LEGENDARY';

@@ -2,18 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { allCards, apply, cardDef, effectiveCost, health, HERO_ATTACKER } from '../src/engine/game';
 import type { GameState, Minion, PlayerId, Target } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
+import { at, AXE, end as endTurn, face, FIREBALL, ids, MOONFIRE, OGRE, RAPTOR, WISP, YETI } from './cardkit';
 
-const YETI = 'VAN_CS2_182';
-const WISP = 'VAN_CS2_231';
-const RAPTOR = 'VAN_CS2_172';
-const OGRE = 'VAN_CS2_200';
 const GOLEM = 'VAN_EX1_556';
 const LEPER = 'VAN_EX1_029';
 const ARCHER = 'VAN_CS2_189';
-const FIREBALL = 'VAN_CS2_029';
-const MOONFIRE = 'VAN_CS2_008';
 const EXPLOSION = 'VAN_CS2_025';
-const AXE = 'VAN_CS2_106';
 const OOZE = 'VAN_EX1_066';
 const COUNTERSPELL = 'VAN_EX1_287';
 const VOIDWALKER = 'VAN_CS2_065';
@@ -25,16 +19,12 @@ function fresh(): GameState {
   clearHand(s, 1);
   return s;
 }
-const at = (m: Minion): Target => ({ kind: 'minion', iid: m.iid });
-const face = (p: PlayerId): Target => ({ kind: 'hero', player: p });
 function play(s: GameState, id: string, target?: Target, p: PlayerId = 0): GameState {
   setMana(s, p, 10);
   return apply(s, { type: 'PLAY', player: p, iid: giveCard(s, p, id), target }).state;
 }
 const attack = (s: GameState, m: Minion | null, target: Target, p: PlayerId = 0) =>
   apply(s, { type: 'ATTACK', player: p, attacker: m ? m.iid : HERO_ATTACKER, target }).state;
-const endTurn = (s: GameState) => apply(s, { type: 'END_TURN', player: s.active }).state;
-const ids = (s: GameState, p: PlayerId) => s.players[p].board.map((m) => m.cardId);
 const kill = (s: GameState, m: Minion, p: PlayerId = 0) => play(s, FIREBALL, at(m), p);
 
 describe('Naxxramas data', () => {

@@ -64,7 +64,7 @@ export function applyMulligan(state: GameState, player: PlayerId, replace: numbe
   }
 }
 
-export function startTurn(state: GameState, p: PlayerId): void {
+function startTurn(state: GameState, p: PlayerId): void {
   state.active = p;
   state.turn += 1;
   // A game that reaches its 90th turn is a tie, before anything happens in it.

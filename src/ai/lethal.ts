@@ -8,7 +8,7 @@ const GAMBLES = 4;
 const UNSURE = 100;
 
 // A generous ceiling on this turn's damage, so the search only runs when a kill is conceivable.
-export function damageCeiling(state: GameState, p: PlayerId): number {
+function damageCeiling(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const minions = me.board.reduce((sum, m) => sum + m.attack * 2, 0);
   const hero = 2 * ((me.weapon?.attack ?? 0) + me.heroAttack);
