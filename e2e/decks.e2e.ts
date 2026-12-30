@@ -65,7 +65,7 @@ test('no new screen is taller or wider than the window, and each passes the acce
   await check();
   await act(page, 'zoom').first().click();
   await check();
-  await page.locator('.about').getByRole('button', { name: 'Close' }).click();
+  await page.locator('.zoom .close').click();
   await act(page, 'home').click();
   await go(page, 'decks');
   await check();
@@ -113,7 +113,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
   await expect(page.locator('.about')).toContainText('Goblins vs Gnomes');
   await expect(page.locator('.about')).toContainText('Legendary');
   await expect(act(page, 'step', '1')).toBeDisabled();
-  await page.locator('.about').getByRole('button', { name: 'Close' }).click();
+  await page.locator('.zoom .close').click();
   await expect(page.locator('.zoom')).toHaveCount(0);
 });
 
@@ -205,7 +205,7 @@ test('Constructed offers only AI decks until you have built one', async ({ page 
   await expect(page.locator('.rival .tier')).toHaveCount(OPPONENTS.filter((o) => o.winRate !== undefined).length);
   await expect(act(page, 'opponent', 'dragon-priest').getByRole('img', { name: 'S tier' })).toBeVisible();
   await go(page, 'decks');
-  await expect(page.getByRole('heading', { name: 'Your decks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Deck Building' })).toBeVisible();
   await withDecks(page, HALF);
   await go(page, 'constructed');
   await expect(act(page, 'use', 'half')).toHaveCount(0);
@@ -340,4 +340,96 @@ test('the arrows stand beside the cards, and a mouse over a card in the editor s
   await expect(page.locator('#preview')).toBeHidden();
   await page.locator('.deck li').first().hover();
   await expect(page.locator('#preview')).toBeVisible();
+});
+
+test('Back leaves one screen or panel at a time, and never a match', async ({ page, isMobile }) => {
+  const heading = (name: string) => expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+  await withDecks(page, TOTEMS);
+  await go(page, 'constructed');
+  await go(page, 'decks');
+  await go(page, 'hero');
+  await page.goBack();
+  await heading('Deck Building');
+  await go(page, 'hero');
+  await act(page, 'back').click(); // the game's own arrow does the same
+  await heading('Deck Building');
+  await act(page, 'edit', 'totems').click();
+  await page.locator('.deck-name').fill('Renamed');
+  await page.goBack();
+  await expect(page.locator('.shelf-decks strong')).toHaveText('Renamed');
+  await page.goBack();
+  await heading('Constructed');
+  await act(page, 'list', '0').click();
+  await page.goBack();
+  await expect(page.locator('.listing')).toHaveCount(0);
+  await act(page, 'duel').click();
+  await expect(page.locator('.opening h1')).toHaveText('Your opening hand');
+  if (isMobile) {
+    await page.locator('.tracker-toggle').click();
+    await page.goBack();
+    await expect(page.locator('.tracker')).toHaveCount(0);
+  }
+  await page.goBack();
+  await expect(act(page, 'concede')).toBeVisible();
+  await page.goBack();
+  await expect(act(page, 'concede')).toHaveCount(0);
+  await expect(page.locator('.match')).toHaveCount(1);
+  await endWith(page, 0);
+  await page.goBack();
+  await heading('Constructed');
+  await page.goBack();
+  await expect(page.locator('.modes')).toBeVisible();
+  await go(page, 'collection');
+  await act(page, 'home').click();
+  await expect(page.locator('.modes')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.depth ?? 0)).toBe(0); // the next Back leaves the game
+});
+
+test('a card taken out of a deck can be put back', async ({ page }) => {
+  await withDecks(page, HALF);
+  await go(page, 'decks');
+  await act(page, 'edit', 'half').click();
+  await act(page, 'remove', 'VAN_CS2_182').click();
+  await expect(page.locator('.deck .count')).toHaveText('1/30');
+  await act(page, 'undo').click();
+  await expect(page.locator('.deck .count')).toHaveText('2/30');
+  await expect(page.locator('.notice span')).toHaveCount(0);
+  expect((await saved(page))[0].cards.sort()).toEqual([...HALF.cards].sort());
+});
+
+test('controls are large enough for a finger, and tapping a field never zooms in', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await withDecks(page, TOTEMS, HALF);
+  const check = async (screen: string) => expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, select, input')]
+    .filter((el) => el.offsetWidth && !el.closest('[inert]') && !el.matches('.dim, .take'))
+    .filter((el) => el.offsetHeight < 40 || (el.matches('select, input') && parseFloat(getComputedStyle(el).fontSize) < 16)).map((el) => el.outerHTML.slice(0, 120))), screen).toEqual([]);
+  await check('menu');
+  for (const place of ['collection', 'decks', 'constructed']) {
+    await go(page, place);
+    await check(place);
+    if (place !== 'collection') { await act(page, 'home').click(); continue; }
+    await act(page, 'filters').click();
+    await check('filters');
+    await act(page, 'filters').click();
+    await act(page, 'zoom').first().click();
+    await check('zoom');
+    await page.locator('.zoom .close').click();
+    await act(page, 'home').click();
+  }
+  await go(page, 'decks');
+  await act(page, 'edit', 'totems').click();
+  await check('editor');
+});
+
+test('an upright tablet shows every hero, and the editor keeps its cards off the deck', ONE_SIZE, async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await withDecks(page, HALF);
+  await go(page, 'decks');
+  await go(page, 'hero');
+  for (const hero of await page.locator('.hero-pick').all()) await expect(hero).toBeInViewport({ ratio: 1 });
+  await act(page, 'back').click();
+  await act(page, 'edit', 'half').click();
+  const [cards, pager, deck] = await Promise.all([page.locator('.shelved').first(), page.locator('.pager'), page.locator('.deck')].map((l) => l.boundingBox()));
+  expect(cards!.y + cards!.height).toBeLessThanOrEqual(pager!.y);
+  expect(pager!.y + pager!.height).toBeLessThanOrEqual(deck!.y);
 });

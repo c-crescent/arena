@@ -36,6 +36,10 @@ Notable changes to Classic HS, newest first. The format follows
 - A defeated hero's portrait is heard cracking before it explodes.
 - A lightning bolt marks minions and weapons with a trigger, such as Knife Juggler, Emperor Thaurissan and Ysera. It lights
   up each time the trigger does something.
+- The Back button of a phone or browser goes back one step: it closes the open panel, or else returns to the previous
+  screen. In a match it opens the settings, where Concede is, so it never ends one. Choosing a hero for a new deck has a
+  back arrow, and so has Deck Building when opened from Constructed.
+- Undo puts back the card just taken out of a deck.
 - Violet light and rising sparks surround a minion with Spell Damage, with more sparks for a larger bonus. Silence puts them out.
 
 ### Changed
@@ -52,8 +56,18 @@ Notable changes to Classic HS, newest first. The format follows
 - Mana crystals are larger, and a padlock sits on each one Overload has locked. Phones show the locked ones too.
 - In the Collection and Deck Building, the arrows that turn pages stand to the left and right of the cards.
 - Pointing at a card in Deck Building no longer shows a second, larger copy. On a phone, press and hold still does.
+- Buttons, menus and fields are larger on touch screens, and so are the lines of a deck in Deck Building on a phone. Every
+  button darkens while pressed.
+- On a phone, Play, New deck and Keep all are at the bottom right, and the Collection's class menu and Filters at the bottom,
+  within reach of a thumb.
+- Close is at the top right of every panel. Settings has one too.
+- Titles have one size and stand at the top of the screen. The deck list is called Deck Building, like its button.
+- AI decks in Constructed no longer show their hero's name, which left too little room for the deck's own.
 
 ### Fixed
+- On phones and tablets the open deck tracker hid End turn. It now opens on the left, where the log does.
+- The log's lines for a new turn were more than twice as large as the rest.
+- On an upright tablet, three heroes for a new deck were cut off, and cards in Deck Building covered the deck.
 - Ragnaros the Firelord, Baron Geddon, Demolisher and Wild Pyromancer throw their fire or shot from where they stand.
   Until now the damage appeared with no animation.
 - Your hero power joins the queue while a card or attack is still playing out. A click or tap on it was sometimes lost.

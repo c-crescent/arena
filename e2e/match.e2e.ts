@@ -293,6 +293,7 @@ test('the log opens on the left, stays open while playing, and closes', async ({
   expect((await panel.boundingBox())!.width).toBeLessThan(page.viewportSize()!.width * 0.7);
   await page.locator('.end-turn').click();
   await expect(panel).toContainText("Opponent's turn");
+  expect(await panel.locator('li').evaluateAll((all) => new Set(all.map((el) => getComputedStyle(el).fontSize)).size)).toBe(1);
   await panel.locator('[data-act="log"]').click();
   await expect(panel).toHaveCount(0);
 });
@@ -314,7 +315,11 @@ test('the deck tracker opens beside the match, follows a draw and remembers that
     const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.pile, .end-turn, .menu-button, .tracker-toggle')].map((e) => e.getBoundingClientRect().right)));
     expect((await tracker.boundingBox())!.x).toBeGreaterThan(right);
   } else for (const b of ['.menu-button', '.tracker-toggle']) await page.locator(b).click({ trial: true });
-  if (!roomy) await page.locator('.tracker-toggle').click(); // it lies over the board here
+  if (!roomy) { // it lies over the board here, like the log, and leaves End turn free
+    expect((await tracker.boundingBox())!.x).toBe(0);
+    await page.locator('.end-turn').click({ trial: true });
+    await page.locator('.tracker').getByRole('button', { name: 'Close' }).click();
+  }
   await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
   await expect(page.locator('.hand-card')).toHaveCount(2);
   if (!roomy) await page.locator('.tracker-toggle').click();
@@ -931,7 +936,11 @@ test('settings open from the bottom right everywhere, fit the screen and close',
     expect(width - gear.x - gear.width).toBeLessThanOrEqual(most);
     expect(b.y + b.height <= gear.y || b.x + b.width <= gear.x).toBe(true); // above the gear, or beside it on phones
     const inner = await menu.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2);
-    for (const el of await menu.locator('select, :scope > .btn').all()) expect((await el.boundingBox())!.width).toBeCloseTo(inner, 0);
+    // Two beside each other on a phone, which has no height to spare. Concede and New draft keep a line of their own.
+    for (const el of await menu.locator('select, :scope > .btn').all()) {
+      const half = isMobile && !await el.evaluate((e) => e.classList.contains('danger'));
+      expect((await el.boundingBox())!.width).toBeCloseTo(half ? (inner - 5) / 2 : inner, 0);
+    }
     await page.locator('.menu [data-arg="help"]').click();
     await expect(menu).toContainText('Playing cards');
     expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);

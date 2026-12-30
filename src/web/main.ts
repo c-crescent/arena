@@ -1,4 +1,5 @@
 import { trackerPanel } from './tracker';
+import { watchBack } from './back';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
 import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeMatch, upgradeRun, type RunState } from '../draft/run';
@@ -159,6 +160,7 @@ function draw(): void {
   const menu = app.querySelector('.menu-panel');
   if (menu) menu.scrollTop = menuScroll;
   preview.hidden = true;
+  syncBack();
   loadNextPage();
   updateIfSafe();
 }
@@ -1265,12 +1267,14 @@ function clickPage(name: string, arg: string): boolean {
 
 function toggleLog(kind: 'log' | 'foe'): void {
   Object.assign(v, { logOpen: kind === 'log' && !v.logOpen, foeOpen: kind === 'foe' && !v.foeOpen });
+  foldTracker(); // on a small screen it lies in the same place
   draw();
   if (!tempo.calm) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
 // Changes only the panel, so nothing that is playing out is cut short. The table moves over where it needs the room.
 function toggleTracker(): void {
+  if (!roomy.matches && (v.logOpen || v.foeOpen)) toggleLog(v.logOpen ? 'log' : 'foe');
   const open = v.settings.tracker = !v.settings.tracker;
   saveSettings();
   const left = () => one('.field')!.getBoundingClientRect().left;
@@ -1279,14 +1283,16 @@ function toggleTracker(): void {
   else one('.tracker')!.remove();
   one('.tracker-toggle')!.setAttribute('aria-expanded', String(open));
   preview.hidden = true;
+  syncBack();
   if (tempo.calm) return;
   one('.table')!.animate([{ transform: `translateX(${was - left()}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
-  one('.tracker')?.animate([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
+  one('.tracker')?.animate([{ opacity: 0, transform: `translateX(${roomy.matches ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 
 // Where the tracker has to lie over the board, no match starts with it open. The size is also in decks.css.
+const roomy = matchMedia('(min-width: 1260px) and (min-height: 501px)');
 function foldTracker(): void {
-  if (!matchMedia('(min-width: 1260px) and (min-height: 501px)').matches) v.settings.tracker = false;
+  if (!roomy.matches) v.settings.tracker = false;
 }
 
 function beginMatch(game: GameState, duel: Duel | null): void {
@@ -1300,7 +1306,7 @@ function beginMatch(game: GameState, duel: Duel | null): void {
 function pageSize(): number {
   const editing = v.place === 'editor';
   if (innerHeight <= 500) return editing ? (innerWidth < 760 ? 3 : 4) : 5;
-  if (innerWidth <= 860) return 8;
+  if (innerWidth <= 860) return editing ? 4 : 8;
   return editing ? 8 : 10;
 }
 
@@ -1322,13 +1328,14 @@ function keepDeck(deck: Deck): void {
 }
 
 let noticeTimer = 0;
-function notify(text: string): void {
-  v.building.notice = text;
+function notify(text: string, undo: string | null = null): void {
+  Object.assign(v.building, { notice: text, undo });
   clearTimeout(noticeTimer);
-  noticeTimer = window.setTimeout(() => { v.building.notice = ''; const el = one('.notice'); if (el) el.innerHTML = ''; }, 2200);
+  noticeTimer = window.setTimeout(() => { v.building.notice = ''; const el = one('.notice'); if (el) el.innerHTML = ''; }, undo ? 5000 : 2200);
 }
 
 function go(place: Place): void {
+  v.building.via = ['decks', 'hero', 'editor'].includes(place) && (v.place === 'constructed' || v.building.via);
   Object.assign(v, { place });
   Object.assign(v.building, { deck: place === 'editor' ? v.building.deck : null, zoom: null, listOpen: null, curveOpen: false, notice: '' });
   refreshDecks();
@@ -1369,7 +1376,7 @@ function flyToDeck(id: string, from: Shown | null): void {
   void takeCard(from.html, id, from.at, () => deckSpot(id)).then(() => { if (row()) lightRow(row, id, deckSpot(id)); });
 }
 
-const BUILDING = new Set(['go', 'tab', 'cost', 'filters', 'clear', 'page', 'zoom', 'unzoom', 'step', 'hear', 'deck-class', 'edit', 'copy', 'delete', 'add', 'remove', 'curve', 'done', 'use', 'opponent', 'list', 'duel', 'again']);
+const BUILDING = new Set(['go', 'tab', 'cost', 'filters', 'clear', 'page', 'zoom', 'unzoom', 'step', 'hear', 'deck-class', 'edit', 'copy', 'delete', 'add', 'remove', 'curve', 'done', 'use', 'opponent', 'list', 'duel', 'again', 'back', 'undo']);
 // False for a button that belongs to the rest of the game.
 function clickBuilding(name: string, arg: string): boolean {
   if (!BUILDING.has(name)) return false;
@@ -1385,7 +1392,8 @@ function clickBuilding(name: string, arg: string): boolean {
   } else if (name === 'go') {
     stopDraft();
     go(arg as Place);
-  } else if (name === 'done') go('decks');
+  } else if (name === 'back') { stepBack(); return true; }
+  else if (name === 'done') go('decks');
   else if (name === 'use') { v.settings.deck = arg; saveSettings(); }
   else if (name === 'opponent') { v.settings.opponent = arg; saveSettings(); }
   else if (name === 'list') b.listOpen = arg === '' ? null : arg === '0' ? ME : FOE;
@@ -1410,7 +1418,8 @@ function clickBuilding(name: string, arg: string): boolean {
     draw();
     flyToDeck(arg, from);
     return true;
-  } else if (name === 'remove') { b.notice = ''; keepDeck(removeCard(b.deck!, arg)); }
+  } else if (name === 'remove') { keepDeck(removeCard(b.deck!, arg)); notify(`${cardDef(arg).name} removed`, arg); }
+  else if (name === 'undo') { b.notice = ''; if (!refusal(b.deck!, arg)) keepDeck(withCard(b.deck!, arg)); }
   else if (name === 'curve') b.curveOpen = !b.curveOpen;
   else if (name === 'zoom') b.zoom = arg;
   else if (name === 'unzoom') b.zoom = null;
@@ -1515,7 +1524,7 @@ function click(name: string, arg: string): void {
   if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon', 'redraft'].includes(name)) stopDraft();
   if (name === 'new-run') Object.assign(v, { run: null, place: 'arena' });
   else if (name === 'resume') v.place = 'arena';
-  else if (name === 'home') v.place = 'menu';
+  else if (name === 'home') { v.place = 'menu'; v.building.via = false; }
   else if (name === 'pool') {
     v.run = newRun(crypto.randomUUID(), arg as PoolId);
     v.settings.pool = arg as PoolId;
@@ -1800,6 +1809,35 @@ app.addEventListener('change', (e) => {
   saveSettings();
   sound('select');
 });
+
+// ---- the Back button
+
+const sieveOpen = () => ['collection', 'editor'].includes(v.place) && shelfOf(v).open;
+function stepsIn(): number {
+  const { zoom, listOpen, via } = v.building;
+  const place = v.place === 'menu' ? 0 : ['decks', 'hero', 'editor'].includes(v.place) ? (v.place === 'decks' ? 1 : 2) + Number(via) : 1;
+  const open = v.game ? [true, v.logOpen || v.foeOpen, v.settings.tracker && !roomy.matches] : [zoom !== null, listOpen !== null, sieveOpen()];
+  return place + [v.menu !== '', ...open].filter(Boolean).length;
+}
+// Closes what lies on top, or else leaves the screen. A match is never left this way: it shows the menu with Concede.
+function stepBack(): void {
+  (document.activeElement as HTMLElement | null)?.blur(); // a deck name being typed is kept
+  const b = v.building;
+  if (v.menu) openMenu('close');
+  else if (v.game?.phase === 'ENDED') { if (!scene && one('.result')) click('finish', ''); }
+  else if (v.game && v.logOpen) toggleLog('log');
+  else if (v.game && v.foeOpen) toggleLog('foe');
+  else if (v.game && v.settings.tracker && !roomy.matches) toggleTracker();
+  else if (v.game) openMenu('settings');
+  else if (b.zoom !== null || b.listOpen !== null) { b.zoom = b.listOpen = null; draw(); }
+  else if (sieveOpen()) { shelfOf(v).open = false; draw(); }
+  else if (v.place === 'hero' || v.place === 'editor') { go('decks'); draw(); }
+  else if (v.place === 'decks' && b.via) { go('constructed'); draw(); }
+  else if (v.place !== 'menu') click('home', '');
+}
+const syncBack = watchBack(stepsIn, stepBack);
+// Safari shows a pressed button only where the page listens for touches.
+app.addEventListener('touchstart', () => undefined, { passive: true });
 
 setVolume(v.settings.volume);
 watchSound();

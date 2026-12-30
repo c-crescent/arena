@@ -29,9 +29,11 @@ export interface Building {
   curveOpen: boolean; // on a phone, where there is no room for it beside the list
   doomed: string | null; // the deck being asked about
   notice: string;
+  undo: string | null; // the card that Undo in the notice puts back
+  via: boolean; // Deck Building was opened from Constructed, so Back leads there
 }
 export const newBuilding = (): Building => ({
-  decks: [], deck: null, unsaved: false, collection: newShelf(), picks: newShelf(), size: 10, zoom: null, listOpen: null, curveOpen: false, doomed: null, notice: '',
+  decks: [], deck: null, unsaved: false, collection: newShelf(), picks: newShelf(), size: 10, zoom: null, listOpen: null, curveOpen: false, doomed: null, notice: '', undo: null, via: false,
 });
 
 export const shelfOf = (v: View): Shelf => (v.place === 'editor' ? v.building.picks : v.building.collection);
@@ -82,7 +84,7 @@ function shelfCard(id: string, deck: Deck | null): string {
   return `<button class="shelved ${reason ? 'spent' : ''}" data-act="add" data-arg="${id}" data-card="${id}" aria-label="${reason ? `${WHY[reason]}: ` : 'Add '}${cardLabel(id)}${held ? `. ${held} in the deck` : ''}">${cardFace(id)}${held ? `<b class="held" aria-hidden="true">${held}/${copyLimit(id)}</b>` : ''}</button>`;
 }
 
-const arrow = (by: number, label: string, on: boolean) => `<button class="btn turn" data-act="page" data-arg="${by}" aria-label="${label}" ${on ? '' : 'disabled'}>${by < 0 ? '‹' : '›'}</button>`;
+const arrow = (by: number, label: string, on: boolean) => `<button class="btn page-turn" data-act="page" data-arg="${by}" aria-label="${label}" ${on ? '' : 'disabled'}>${by < 0 ? '‹' : '›'}</button>`;
 
 function browser(v: View): string {
   const shelf = shelfOf(v);
@@ -103,7 +105,7 @@ function record(deck: Deck): string {
 const status = (deck: Deck) => (isPlayable(deck) ? record(deck) : `${deck.cards.length}/${DECK_SIZE} cards`);
 
 function decksScreen({ decks, unsaved }: Building): string {
-  return `<main class="screen building"><h1>Your decks</h1>${unsaved ? UNSAVED : ''}
+  return `<main class="screen building"><h1>Deck Building</h1>${unsaved ? UNSAVED : ''}
     ${decks.length ? `<ul class="shelf-decks" tabindex="0" aria-label="Your decks">${decks.map((d) => `<li>${portrait(d.heroClass)}<div><strong>${esc(d.name)}</strong><span>${status(d)}</span></div>
       <div class="deck-actions">${[['edit', 'Edit'], ['copy', 'Copy'], ['delete', 'Delete']].map(([act, label]) => `<button class="btn small ${act === 'delete' ? 'danger' : ''}" data-act="${act}" data-arg="${esc(d.id)}" aria-label="${label} ${esc(d.name)}">${label}</button>`).join('')}</div></li>`).join('')}</ul>`
     : '<p>Build a deck of 30 cards from everything up to The Grand Tournament, and play it in Constructed.</p>'}
@@ -117,7 +119,7 @@ function editorScreen(v: View): string {
   const { deck, curveOpen, unsaved } = v.building;
   const { name, cards } = deck!;
   const names = (id: string) => `<button class="take" data-act="remove" data-arg="${id}" aria-label="Remove one ${esc(cardDef(id).name)}"></button>`;
-  return `<main class="screen with-deck building editor"><section><h1 class="sr-only">Deck Building</h1>${browser(v)}</section>
+  return `<main class="screen with-deck building editor"><section><h1 class="sr-only">Edit deck</h1>${browser(v)}</section>
     <aside class="deck ${curveOpen ? 'curve-open' : ''}" aria-label="Your deck"><header><input class="deck-name" data-filter="name" aria-label="Deck name" maxlength="${NAME_LENGTH}" value="${esc(name)}" autocomplete="off" spellcheck="false">
       <button class="count" data-act="curve" data-arg="" aria-label="${cards.length} of ${DECK_SIZE} cards. Mana curve" aria-expanded="${curveOpen}">${cards.length}/${DECK_SIZE}</button></header>
     ${unsaved ? UNSAVED : ''}${manaCurve(cards)}<ul tabindex="0" aria-label="Cards in your deck">${deckTiles(cards, names)}</ul>${button('done', 'Done', 'primary small')}</aside></main>`;
@@ -144,7 +146,7 @@ function choices(v: View, side: PlayerId): string {
   const own = decks.map((d) => (isPlayable(d) ? row(d, side === 0 ? record(d) : className(d.heroClass))
     : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('');
   return `<div class="choices" tabindex="0" role="group" aria-label="${title}">${own ? `<ul aria-label="Your own decks">${own}</ul><hr>` : ''}
-    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, HERO_NAMES[d.heroClass] + (d.winRate === undefined ? '' : tierBadge(d.winRate)))).join('')}</ul></div>`;
+    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, d.winRate === undefined ? '' : tierBadge(d.winRate))).join('')}</ul></div>`;
 }
 
 function constructedScreen(v: View, tip: string): string {
@@ -157,7 +159,8 @@ function constructedScreen(v: View, tip: string): string {
 }
 
 export function buildingScreen(v: View, tip: string): string {
-  const notice = `<div class="notice" role="status">${v.building.notice ? `<span>${v.building.notice}</span>` : ''}</div>`;
+  const { notice: text, undo } = v.building;
+  const notice = `<div class="notice" role="status">${text ? `<span>${text}${undo ? button('undo', 'Undo', 'small', undo) : ''}</span>` : ''}</div>`;
   switch (v.place) {
     case 'collection': return `<main class="screen building collection"><h1>Collection</h1>${browser(v)}</main>`;
     case 'decks': return decksScreen(v.building);
@@ -173,8 +176,8 @@ function zoomed(v: View, id: string): string {
   return `<div class="modal zoom" role="dialog" aria-modal="true" aria-label="${esc(cardDef(id).name)}"><button class="dim" data-act="unzoom" data-arg="" aria-label="Close" tabindex="-1"></button>
     <button class="btn step" data-act="step" data-arg="-1" aria-label="Previous card" ${at > 0 ? '' : 'disabled'}>‹</button>
     <div role="img" aria-label="${cardLabel(id)}">${cardFace(id)}</div>
-    <div class="about"><strong>${setName(id)}</strong><span>${cardKind(id)}</span>${voiceUrl(id, 'play') ? button('hear', 'Hear it', 'small', id) : ''}${button('unzoom', 'Close', 'small primary')}</div>
-    <button class="btn step" data-act="step" data-arg="1" aria-label="Next card" ${at + 1 < ids.length ? '' : 'disabled'}>›</button></div>`;
+    <div class="about"><strong>${setName(id)}</strong><span>${cardKind(id)}</span>${voiceUrl(id, 'play') ? button('hear', 'Hear it', 'small', id) : ''}</div>
+    <button class="btn step" data-act="step" data-arg="1" aria-label="Next card" ${at + 1 < ids.length ? '' : 'disabled'}>›</button>${button('unzoom', 'Close', 'small close')}</div>`;
 }
 
 const listBody = (cards: readonly string[], who: PlayerId) => `${manaCurve(cards)}<ul tabindex="0" aria-label="Cards in ${who === 0 ? 'your' : "the opponent's"} deck">${deckTiles(cards)}</ul>`;
@@ -186,7 +189,7 @@ export function buildingOverlay(v: View): string {
   if (v.place !== 'constructed' || listOpen === null) return '';
   const { name, cards } = listOpen === 0 ? chosenDeck(v) : chosenFoe(v);
   return `<div class="modal listing" role="dialog" aria-modal="true" aria-label="${listOpen === 0 ? 'Your' : "Opponent's"} deck"><button class="dim" data-act="list" data-arg="" aria-label="Close" tabindex="-1"></button>
-    <div class="deck"><h2>${esc(name)} <span class="count">${cards.length} cards</span></h2>${listBody(cards, listOpen)}${button('list', 'Close', 'small primary')}</div></div>`;
+    <div class="deck"><header><h2>${esc(name)} <span class="count">${cards.length} cards</span></h2>${button('list', 'Close', 'small')}</header>${listBody(cards, listOpen)}</div></div>`;
 }
 
 // During a match: the list as it was at the start, with nothing crossed off.

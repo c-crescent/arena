@@ -27,8 +27,10 @@ ul:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .btn.small { padding: 5px 14px; font-size: 14px; }
 .btn.quiet { background: none; border-color: transparent; color: var(--muted); font-size: 14px; }
 .btn.quiet:hover { color: var(--text); }
+button:active:enabled:not(.hand-card, .minion, .hero, .power), .deck li:has(.take:active) { filter: brightness(.75); }
 
 .screen { min-height: 100vh; max-width: 1240px; margin: auto; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+.screen > .offer { margin-block: auto; } .screen:has(> .offer) { justify-content: flex-start; }
 .screen p { color: var(--muted); max-width: 52ch; }
 .with-deck { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; }
 @media (min-width: 861px) and (max-width: 1340px) { .with-deck { padding-right: 56px; } } /* beside the settings button */
@@ -65,7 +67,7 @@ button.pick:hover { transform: translateY(-6px); }
 .modes { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); }
 .modes h1 { margin-bottom: 6px; white-space: nowrap; }
 .modes .btn small { display: block; font-size: 12px; font-weight: normal; }
-.home-button { position: fixed; z-index: 3; left: calc(8px + var(--edge)); top: 8px; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+.home-button { position: fixed; z-index: 3; left: calc(8px + var(--edge)); top: 8px; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; } .back-button { top: 56px; }
 @media (orientation: portrait) { .start { flex-direction: column; } }
 .fan { --w: clamp(100px, min(27vw, 26vh), 200px); display: flex; justify-content: center; filter: drop-shadow(0 12px 22px #000); }
 .fan div:first-child { transform: translate(22%, 6%) rotate(-10deg); } .fan div:nth-child(2) { z-index: 1; } .fan div:last-child { transform: translate(-22%, 6%) rotate(10deg); }
@@ -110,6 +112,7 @@ button.pick:hover { transform: translateY(-6px); }
 }
 
 .progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --tall: calc(var(--title, 40px) + var(--gap, 24px) + var(--pick, 200px) * 324 / 235); --laurel: calc(var(--tall) - var(--rest)); min-height: var(--tall); } /* as tall as a title and picks */
+.progress:not(.done) { justify-content: flex-start; }
 .marks { display: flex; flex-direction: column; align-items: center; gap: 14px; } .score { font-size: 20px; color: var(--text) !important; }
 .pips { display: flex; gap: 7px; } .pips i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
 .pips .win.on { background: radial-gradient(circle at 35% 30%, #fff6c8, #f0b53a); border-color: #ffe27a; } .pips .loss { border-radius: 3px; } .pips .loss.on { border-color: #e2452f; background: linear-gradient(45deg, #0000 42%, #ff6a50 42% 58%, #0000 58%), linear-gradient(-45deg, #3a0d08 42%, #ff6a50 42% 58%, #3a0d08 58%); }
@@ -251,6 +254,7 @@ button.pick:hover { transform: translateY(-6px); }
 .menu { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 12px; pointer-events: none; } .popup { place-items: end; padding: 8px calc(8px + var(--right)) 56px 8px; }
 .menu-panel { width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; padding: 0 24px 20px; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; font-size: 15px; pointer-events: auto; }
 .popup .menu-panel { width: max-content; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 34px #000c; } .popup hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+.popup .menu-panel header { position: static; padding: 0; } .popup header h2 { font-size: 16px; }
 .popup label { display: grid; gap: 3px; } .popup label span { font-size: 13px; line-height: 1.2; color: var(--muted); } .popup select, .popup > * > .btn { min-height: 42px; padding: 6px 12px; font: inherit; }
 .popup select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); cursor: pointer; } .popup select:hover { border-color: var(--gold); }
 .danger { border-color: #a5452f; color: #ffab97; }
@@ -308,8 +312,8 @@ button.pick:hover { transform: translateY(-6px); }
 }
 @media (max-width: 860px) {
   :root { --m: min(12.4vw, 13vh); --hand: min(27vw, 17vh); --hero: clamp(56px, 12vh, 104px); } .table { padding-inline: 6px; } .board { gap: 2px; }
-  .screen { justify-content: flex-start; padding-top: 52px; } .start { justify-content: center; }
-  .with-deck { grid-template-columns: minmax(0, 1fr); } .deck { height: auto; max-height: none; }
+  .screen { justify-content: flex-start; padding-top: 14px; } .start { justify-content: center; }
+  .with-deck { grid-template-columns: minmax(0, 1fr); align-content: start; } .deck { height: auto; max-height: none; }
   .match { --log: min(62vw, 260px); }
   /* No room beside the board, so the buttons sit in a gap between its two halves. */
   .middle-row { grid-template-columns: minmax(0, 1fr); } .log-toggle, .end-turn { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; } .log-toggle { left: 2px; } .end-turn { right: 2px; width: 92px; }
@@ -326,12 +330,13 @@ button.pick:hover { transform: translateY(-6px); }
   .reveal { --w: min(200px, 48vh); left: 16px; margin-left: 0; }
   .middle-row { grid-template-columns: minmax(0, 1fr) minmax(0, var(--field)) minmax(0, 1fr); } .log-toggle, .end-turn { position: static; translate: none; } .end-turn { height: 64px; }
   .middle { position: absolute; left: auto; right: calc(100% + var(--beside)); top: calc(50% + 24px); width: min(150px, (100vw - 12px - var(--field)) / 2 - var(--beside)); display: block; height: auto; padding: 0; } .prompt { flex-direction: column; font-size: 13px; gap: 4px; } .thinking { display: none; } .board.foe { border-radius: 14px 14px 0 0 !important; } .board.mine { border-radius: 0 0 14px 14px !important; }
-  .table { padding-top: 4px; } .board { gap: 3px; } .btn.small { padding: 2px 14px; }
+  .table { padding-top: 4px; } .board { gap: 3px; } h1 { font-size: 24px; }
   .hero-row { padding: 2px 0; } .hero .armor { bottom: 1.5em; }
   .power, .foe .power { width: 12vh; height: 12vh; font-size: 9px; padding: 1px; }
   .weapon, .foe .weapon { width: 12vh; height: 12vh; }
 }
 @media (hover: none) {
+  .btn { min-height: 40px; } .home-button, .menu-button, .tracker-toggle { width: 44px; height: 44px; } .tracker-toggle { bottom: 58px; } .back-button { top: 60px; }
   .on-touch { display: revert; } .on-mouse { display: none; }
   .reader { display: block; --w: min(235px, (50dvh - 130px) * .72); left: 50%; bottom: calc(var(--hand) * 1.53 + 8px); transform: translateX(-50%); }
   .reader.picking { left: 6px; bottom: calc(var(--hand) * .55); width: calc(50% - var(--hero) / 2 - 14px); transform: none; }
@@ -342,17 +347,18 @@ button.pick:hover { transform: translateY(-6px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-height: 500px) and (orientation: landscape) {
-  .screen { padding: 14px 52px; gap: 10px; justify-content: center; }
-  .with-deck { grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding-left: 14px; } .deck { height: calc(100dvh - 28px); padding: 7px 10px; gap: 5px; } .with-deck > section { gap: 10px; }
-  .picking { --title: calc(clamp(24px, 4vw, 36px) * 1.15); --gap: 10px; --pick: min(17vw, (100dvh - 170px) * .72); }
+  .screen { padding: 8px 52px; gap: 10px; justify-content: center; }
+  .with-deck { grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding-left: 14px; } .deck { height: calc(100dvh - 16px); padding: 7px 10px; gap: 5px; } .with-deck > section { gap: 10px; }
+  .picking { align-self: start; --title: 27.6px; --gap: 10px; --pick: min(17vw, (100dvh - 170px) * .72); }
   .progress { gap: 6px; } .progress .btn { padding-block: 6px; } .progress .marks { flex-direction: row; gap: 14px; } .progress .pips { gap: 6px; }
   .offer.draft { --w: var(--pick); flex-wrap: nowrap; } .draft .pick { --w: inherit; }
   .curve, .summary { --bar: 26px; } .curve { width: min(100%, 250px); }
   .mulligan { flex-wrap: nowrap; } .mulligan .pick { --w: min(16vw, (100dvh - 170px) * .72); }
   .hero-pick { --p: min(150px, 38vh); padding: 10px; } .fan { --w: 21vh; } .start h1 { font-size: 28px; line-height: 1.1; }
-  .modes { gap: 4px; } .modes h1 { margin-bottom: 2px; } .modes .btn { padding: 4px 12px; min-height: 36px; font-size: 14px; line-height: 1.15; } .modes .btn small { font-size: 11px; }
+  .modes { gap: 4px; } .modes h1 { margin-bottom: 2px; } .modes .btn { padding: 4px 12px; font-size: 14px; line-height: 1.15; } .modes .btn small { font-size: 11px; }
   .done { --rest: 118px; } .done h1 { font-size: clamp(26px, 4.4vw, 38px); line-height: 1; } .done .score { font-size: 16px; } .pips i { width: 15px; height: 15px; }
-  .popup { padding: 8px 56px 8px 8px; } .popup .menu-panel { gap: 5px; padding-block: 10px; } .popup hr { margin: 1px 0; } .popup label { gap: 1px; } .popup select, .popup > * > .btn { min-height: 36px; padding-block: 4px; }
+  .popup { padding: 8px 56px 8px 8px; } .popup .menu-panel { gap: 5px; padding-block: 10px; } .popup hr { margin: 1px 0; } .popup label { gap: 1px; } .popup select, .popup > * > .btn { min-height: 40px; padding-block: 4px; }
+  .popup .menu-panel { display: grid; grid-template-columns: 1fr 1fr; align-items: end; } .popup :is(header, hr, .danger) { grid-column: 1 / -1; }
   .result { gap: 6px; --p: 74px; } .result .btn { padding-block: 7px; }
 }
 /* Upright phones are not supported. The size is also in main.ts, which holds the match still meanwhile. */
