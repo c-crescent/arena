@@ -21,3 +21,6 @@ playwright-report/
 # Android signing keys never go in the repository
 *.jks
 *.keystore
+
+# Python cache from the scripts in .claude/skills
+__pycache__/
