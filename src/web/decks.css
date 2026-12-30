@@ -1,12 +1,11 @@
 /* The Collection, Deck Building and Constructed. */
 input { user-select: text; -webkit-user-select: text; }
 .building { height: 100vh; height: 100dvh; min-height: 0; justify-content: flex-start; gap: 14px; }
-.building > h1 { font-size: 26px; }
 .tab { padding: 5px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font-size: 14px; }
 .tab:hover { border-color: var(--gold); } .tab[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #241804; font-weight: bold; }
-.browser { container-type: inline-size; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; --cols: 5; --rows: 2; --gap: 8px; --rest: 216px; --arrows: 112px; }
+.browser { container-type: inline-size; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; --cols: 5; --rows: 2; --gap: 8px; --rest: 226px; --arrows: 112px; }
 .editor .browser { --cols: 4; --rest: 178px; }
-.pages { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 44px minmax(0, 1fr) 44px; gap: 12px; } .turn { align-self: center; height: 96px; padding: 0; font-size: 28px; }
+.pages { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 44px minmax(0, 1fr) 44px; gap: 12px; } .page-turn { align-self: center; height: 96px; padding: 0; font-size: 28px; }
 .tabs, .sieve, .fine, .costs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .sieve, .fine { gap: 8px 12px; } .sieve > select, .more { display: none; } .costs { gap: 4px; } .costs span { margin-right: 4px; color: var(--muted); font-size: 14px; } .costs .tab { min-width: 32px; padding-inline: 6px; }
 .sieve select, .sieve input, .deck-name { min-width: 0; height: 34px; padding: 4px 10px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
@@ -21,9 +20,9 @@ input { user-select: text; -webkit-user-select: text; }
 .editor > section { align-self: stretch; min-height: 0; } .editor { align-items: stretch; }
 .editor .deck { height: 100%; min-height: 0; } .deck header { display: flex; align-items: center; gap: 8px; } .deck-name { flex: 1; color: var(--gold); font-size: 16px; font-weight: bold; } .deck header .count { flex: none; padding: 4px; color: var(--muted); }
 .deck .curve { --bar: 34px; width: 100%; } .take { position: absolute; z-index: 2; inset: 0; } .take:focus-visible { outline-offset: -3px; } .deck li:has(.take) { cursor: pointer; }
-.deck > .btn { flex: none; align-self: end; }
+.deck > .btn { flex: none; align-self: end; } .deck header h2 { flex: 1; gap: 8px; }
 .unsaved { max-width: none !important; padding: 8px 12px; border: 1px solid #a5452f; border-radius: 8px; background: #3a150c; color: #ffc9ba !important; font-size: 14px; line-height: 1.3; text-align: left; }
-.notice { position: fixed; z-index: 16; left: 50%; bottom: 60px; translate: -50%; pointer-events: none; } .notice span { display: block; padding: 9px 18px; border: 1px solid var(--gold); border-radius: 10px; background: #14100bf2; white-space: nowrap; box-shadow: 0 6px 22px #000; }
+.notice { position: fixed; z-index: 16; left: 50%; bottom: 60px; translate: -50%; pointer-events: none; } .notice span { display: flex; align-items: center; gap: 14px; padding: 9px 18px; border: 1px solid var(--gold); border-radius: 10px; background: #14100bf2; white-space: nowrap; box-shadow: 0 6px 22px #000; } .notice .btn { pointer-events: auto; }
 
 .shelf-decks, .choices { width: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7a6440 #0000; }
 .shelf-decks { max-width: 720px; display: grid; gap: 8px; align-content: start; }
@@ -43,6 +42,7 @@ input { user-select: text; -webkit-user-select: text; }
 .unfinished > strong { color: var(--muted); } .unfinished .portrait { opacity: .6; }
 
 .dim { position: absolute; inset: 0; cursor: default; } .modal > :not(.dim, .rays) { position: relative; }
+.modal.zoom > .close { position: absolute; top: 8px; right: calc(8px + var(--edge)); }
 .modal.zoom { flex-direction: row; --w: min(300px, (100dvh - 40px) * .725); } .about { width: 170px; display: grid; justify-items: start; gap: 10px; text-align: left; } .about strong { color: var(--gold); } .about span { color: var(--muted); }
 .listing .deck { width: min(340px, 100%); height: min(760px, 100%); } .listing { padding-block: 24px; }
 .result .ask-buttons { justify-content: center; }
@@ -51,36 +51,48 @@ input { user-select: text; -webkit-user-select: text; }
 .opening .foe-toggle { position: static; width: auto; padding: 8px 18px; } .opening { gap: 16px; }
 .foe-deck .deck { flex: 1; min-height: 0; height: auto; padding: 0; border: 0; }
 
+/* Fingers need larger controls than a mouse. Below 16px an iPhone would also zoom in on a field that is tapped. */
+@media (hover: none) {
+  .sieve :is(select, input), .deck-name { height: 40px; font-size: 16px; } .tab { min-height: 40px; min-width: 40px; }
+  .browser { --rest: 240px; } .editor .browser { --rest: 200px; }
+}
+
 @media (max-width: 860px) {
-  .building { padding-top: 14px; } .collection, .building > h1 { padding-inline: 44px; } .browser, .editor .browser { --cols: 4; --rest: 300px; }
+  .collection, .building > h1 { padding-inline: 44px; } .browser, .editor .browser { --cols: 4; --rest: 340px; } .editor .browser { --rows: 1; --rest: 60dvh; }
+  .nine { grid-template-columns: repeat(3, auto); }
   .toggles { position: absolute; z-index: 2; left: 2px; top: 50%; translate: 0 -50%; } .toggles .log-toggle { position: static; translate: none; } .foe-toggle { right: auto; left: 0; width: 60px; padding: 6px 2px; font-size: 12px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .building { padding: 8px 52px; gap: 8px; } .building > h1 { font-size: 20px; padding: 0; } .collection > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .collection { padding-bottom: 6px; } .browser { --cols: 5; --rows: 1; --gap: 8px; --rest: 86px; --arrows: 0px; gap: 6px; } .editor .browser { --cols: 4; --rest: 86px; --arrows: 44px; }
+  .building { padding: 8px 52px; gap: 8px; } .building > h1 { padding: 0; }
+  .collection { padding-bottom: 8px; } .editor .browser, .browser { --cols: 5; --rows: 1; --gap: 8px; --rest: 126px; --arrows: 0px; } .editor .browser { --cols: 4; --rest: 108px; --arrows: 44px; }
+  /* Class and Filters lie at the bottom, in reach of both thumbs. Search stays on top, clear of the phone's keyboard. */
+  .browser { position: relative; display: grid; grid-template: auto minmax(0, 1fr) 40px / minmax(0, 172px) minmax(0, 1fr) minmax(0, 172px); gap: 6px; } .sieve { display: contents; }
+  .sieve input { grid-area: 1 / 1 / 2 / 4; justify-self: center; width: min(260px, 100%); } .pages { grid-area: 2 / 1 / 3 / 4; } .sieve > select { grid-area: 3 / 1; } .building .pager { grid-area: 3 / 2; } .sieve .more { grid-area: 3 / 3; justify-self: end; display: block; margin-right: 8px; }
+  @media (max-width: 759px) { .editor .browser { --cols: 3; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) auto; } }
   /* The arrows use the margins beside the home button and the gear. */
-  .pages { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; margin: 0 -44px; } .editor .pages { margin-right: 0; } .turn { height: 72px; }
-  .editor { padding: 8px 52px 6px; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; } .editor .deck { padding: 6px 8px; gap: 5px; } .editor .deck .curve { display: none; } .editor .deck.curve-open .curve { display: grid; --bar: 26px; } .deck header .count { text-decoration: underline; } .deck-name { height: 30px; font-size: 14px; padding-inline: 6px; }
-  .tabs { display: none; } .sieve { position: relative; flex-wrap: nowrap; gap: 6px; } .sieve > select, .more { display: block; } .sieve input { flex: 0 1 160px; width: 0; } .sieve > select { flex: 0 1 172px; } .sieve .more { flex: none; height: 34px; padding: 4px 10px; }
-  .fine { display: none; } .sieve.open .fine { position: absolute; z-index: 4; top: calc(100% + 6px); left: 50%; translate: -50%; width: max-content; max-width: 100cqw; padding: 10px; display: flex; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 24px #000; }
-  .shelf { align-content: center; } .building .pager { font-size: 13px; line-height: 1.2; } .notice { bottom: 44px; }
-  .shelf-decks { gap: 5px; } .shelf-decks li { --p: 38px; padding: 4px 10px; gap: 10px; } .building > .btn.primary { padding-block: 6px; }
-  .nine { gap: 0 10px; } .nine .hero-pick { --p: min(80px, 21vh); padding: 4px 8px; gap: 0; } .nine strong { font-size: 15px; line-height: 1.2; } .nine span:last-child { font-size: 12px; line-height: 1.2; }
-  .sides { flex: 1 1 0; gap: 12px; } .sides section { padding: 8px; gap: 5px; } .sides h2 { font-size: 15px; line-height: 1.2; } .choose { --p: 30px; padding-block: 2px; } .tier { height: 24px; } .choices ul { gap: 4px; } .choices hr { margin-block: 7px; }
+  .pages { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; margin: 0 -44px; } .editor .pages { margin-right: 0; } .page-turn { height: 72px; }
+  .editor { padding: 8px 52px 6px; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; } .editor .deck { padding: 6px 8px; gap: 5px; } .editor .deck li { height: 36px; } .editor .deck li b { height: 32px; } .editor .deck .curve { display: none; } .editor .deck.curve-open .curve { display: grid; --bar: 26px; } .deck header button.count { text-decoration: underline; min-height: 40px; } .deck-name { padding-inline: 6px; }
+  .tabs { display: none; } .sieve > select { display: block; }
+  .fine { display: none; } .sieve.open .fine { position: absolute; z-index: 4; bottom: 46px; left: 50%; translate: -50%; width: max-content; max-width: 100cqw; padding: 10px; display: flex; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 24px #000; }
+  .shelf { align-content: center; } .building .pager { font-size: 13px; line-height: 1.2; } .notice { bottom: 56px; }
+  .shelf-decks { gap: 5px; } .shelf-decks li { --p: 38px; padding: 4px 10px; gap: 10px; } .building > .btn.primary { align-self: end; margin-right: 8px; }
+  .nine { grid-template-columns: repeat(5, auto); gap: 0 10px; } .nine .hero-pick { --p: min(80px, 21vh); padding: 4px 8px; gap: 0; } .nine strong { font-size: 15px; line-height: 1.2; } .nine span:last-child { font-size: 12px; line-height: 1.2; }
+  .sides { flex: 1 1 0; gap: 12px; } .sides section { padding: 8px; gap: 5px; } .sides h2 { font-size: 15px; line-height: 1.2; } .choose { --p: 30px; min-height: 40px; padding-block: 2px; } .tier { height: 24px; } .choices ul { gap: 4px; } .choices hr { margin-block: 7px; }
   .toggles { position: relative; left: auto; top: auto; translate: none; } .foe-toggle { left: auto; right: 0; bottom: calc(100% + 6px); width: 56px; }
-  .opening { gap: 8px; padding: 10px; } .opening .foe-toggle { position: absolute; left: 10px; right: auto; bottom: 10px; width: auto; padding: 6px 12px; }
+  .opening { gap: 8px; padding: 10px; } .opening .foe-toggle { position: absolute; left: 10px; right: auto; bottom: 8px; width: auto; padding: 6px 12px; } .opening > .btn.primary { position: absolute; right: 60px; bottom: 8px; }
   .foe-deck { padding: 8px; gap: 6px; } .foe-deck .curve { display: none; } .modal.zoom { gap: 14px; padding: 10px; } .listing { padding-block: 8px; } .listing .deck { padding: 8px 12px; } .listing .curve { --bar: 22px; }
 }
 
 /* The deck tracker stands beside the decks, in the empty space on the right. Where that is too narrow the table moves left,
-   and then the board shrinks. On small screens it lies over the table instead, clear of its button and the gear. */
+   and then the board shrinks. On small screens it lies over the table instead, on the left like the log, clear of End turn. */
 .tracker-toggle { position: fixed; z-index: 9; bottom: 54px; right: calc(8px + var(--right)); width: 40px; height: 40px; padding: 8px; border-radius: 50%; color: var(--gold); } .tracker-toggle svg { display: block; width: 100%; height: 100%; }
 .tracker-toggle[aria-expanded="true"] { background: var(--gold); color: #2a1c0c; }
-.match .tracker { --row: 26px; position: fixed; z-index: 8; right: 0; top: 0; width: 250px; height: 100dvh; padding: 6px 56px 6px 8px; gap: 5px; border-width: 0 0 0 1px; border-color: var(--gold); border-radius: 0; box-shadow: -8px 0 24px #000a; }
+.match .tracker { --row: 26px; position: fixed; z-index: 8; left: 0; top: 0; width: var(--log); height: 100dvh; padding: 8px; gap: 5px; border-width: 0 1px 0 0; border-color: var(--gold); border-radius: 0; box-shadow: 8px 0 24px #000a; }
 .tracker ul { margin-right: 0; padding-right: 0; scrollbar-gutter: auto; } .tracker li { height: var(--row); margin-bottom: 2px; font-size: calc(var(--row) * .3 + 5px); } .tracker li b { width: calc(var(--row) - 3px); height: calc(var(--row) - 2px); font-size: calc(var(--row) * .3 + 6px); } .tracker li strong { padding: 0 5px; }
 .tracker .gone { opacity: .38; filter: grayscale(1); } .tracker .added strong::after { content: ' +'; color: var(--go); font-weight: bold; }
 @media (min-width: 1260px) and (min-height: 501px) {
   :root:has(.tracker) { --m: min(clamp(44px, min(8.4vw, 12.5vh), 104px), (100vw - 658px) / 7); --track: clamp(200px, var(--edge), 250px); --right: max(var(--edge), min(2 * var(--edge), var(--track) + 4px)); --left: calc(2 * var(--edge) - var(--right)); }
   .match:has(.tracker) .hand { padding-inline: 60px; }
-  .match .tracker { --row: clamp(19px, (100dvh - 64px) / var(--n) - 2px, 30px); right: calc(var(--right) + 2px - var(--track)); top: 8px; width: var(--track); height: auto; max-height: calc(100dvh - 16px); padding: 8px; border: 1px solid #4a3a26; border-radius: 12px; box-shadow: none; }
+  .tracker header .btn { display: none; }
+  .match .tracker { left: auto; --row: clamp(19px, (100dvh - 64px) / var(--n) - 2px, 30px); right: calc(var(--right) + 2px - var(--track)); top: 8px; width: var(--track); height: auto; max-height: calc(100dvh - 16px); padding: 8px; border: 1px solid #4a3a26; border-radius: 12px; box-shadow: none; }
 }

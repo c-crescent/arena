@@ -1,6 +1,6 @@
 import { cardDef } from '../engine/data';
 import type { View } from './render';
-import { deckTile } from './pieces';
+import { button, deckTile } from './pieces';
 import { cardName } from './text';
 
 export interface TrackerLine { id: string; left: number; added: boolean; }
@@ -19,7 +19,7 @@ export function trackerPanel(v: View): string {
   const { deck } = v.game!.players[0];
   const lines = trackerLines(v.duel ? v.duel.lists[0] : v.run?.deck ?? [], deck);
   const tile = ({ id, left, added }: TrackerLine) => deckTile(id, left, '', [!left && 'gone', added && 'added'].filter(Boolean).join(' '));
-  return `<aside class="deck tracker" style="--n:${lines.length}" aria-label="Your deck"><h2>Your deck <span class="count">${deck.length}</span></h2>
+  return `<aside class="deck tracker" style="--n:${lines.length}" aria-label="Your deck"><header><h2>Your deck <span class="count">${deck.length}</span></h2>${button('tracker', 'Close', 'small')}</header>
     <ul tabindex="0" aria-label="Cards left in your deck">${lines.map(tile).join('')}</ul></aside>`;
 }
 

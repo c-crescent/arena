@@ -341,6 +341,7 @@ function matchScreen(v: View): string {
 }
 
 const HOME = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><circle cx="12" cy="12" r="8.4" stroke-width="3.4" stroke-dasharray="3.5 3.097"/></svg>';
 
 function screen(v: View): string {
@@ -364,9 +365,15 @@ function tip(v: View): string {
   return t ? tipHtml(t) : '';
 }
 
+// Only where Back leads somewhere other than Home. The editor has Done.
+function backButton(v: View): string {
+  const to = v.game ? '' : v.place === 'hero' ? 'Deck Building' : v.place === 'decks' && v.building.via ? 'Constructed' : '';
+  return to && `<button class="btn home-button back-button" data-act="back" data-arg="" aria-label="Back to ${to}" ${v.menu ? 'inert' : ''}>${BACK}</button>`;
+}
+
 export function render(v: View): string {
   const overlay = v.game ? '' : buildingOverlay(v);
   return `<div class="page" ${v.menu || overlay ? 'inert' : ''}>${screen(v)}</div>${overlay}${v.menu === 'help' ? helpHtml(v.settings) : v.menu === 'concede' || v.menu === 'abandon' || v.menu === 'redraft' || v.menu === 'delete' ? askHtml(v.menu) : v.menu ? menuHtml(v.settings, v.game !== null && v.game.phase !== 'ENDED', !v.game && v.place === 'arena' && v.run !== null && v.run.phase !== 'CLASS') : ''}
-    ${!v.game && v.place !== 'menu' ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}
+    ${!v.game && v.place !== 'menu' ? `<button class="btn home-button" data-act="home" data-arg="" aria-label="Main menu" ${v.menu ? 'inert' : ''}>${HOME}</button>` : ''}${backButton(v)}
     ${v.place === 'menu' && !v.game && !v.menu ? '' : `<button class="btn menu-button" data-act="menu" data-arg="settings" aria-label="Settings" aria-expanded="${v.menu !== ''}">${GEAR}</button>`}`;
 }

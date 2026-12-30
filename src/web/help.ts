@@ -44,6 +44,7 @@ const panel = (kind: string, title: string, body: string) => `<div class="backdr
 
 export function menuHtml(settings: Settings, inMatch: boolean, canRedraft: boolean): string {
   return panel('popup', 'Settings', `
+    <header><h2>Settings</h2><button class="btn small" data-act="menu" data-arg="close">Close</button></header>
     ${inMatch ? '<button class="btn danger" data-act="concede" data-arg="">Concede match</button><hr>' : ''}
     ${canRedraft ? '<button class="btn danger" data-act="redraft" data-arg="">New draft</button><hr>' : ''}
     ${choice('Your animation speed', 'mySpeed', PACES, settings.mySpeed)}
