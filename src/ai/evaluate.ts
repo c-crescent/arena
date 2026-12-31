@@ -5,7 +5,7 @@ import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  AREA_DAMAGE, best, BURN, CLASS_BURST, CLASS_SWEEPS, COIN, DEATHRATTLES, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, isSecretCard, MAX_CRYSTALS, POWER_DAMAGE, POWER_VALUE, TEAM_BUFFS, WEAPON_CLASSES, WILD_GROWTH,
+  ANIMATED_ARMOR, AREA_DAMAGE, best, BURN, CARD, CLASS_BURST, CLASS_SWEEPS, COIN, CURSED, CURSED_BLADE, DEATHRATTLES, EERIE_STATUE, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, HELD, IN_DECK, isSecretCard, MAX_CRYSTALS, POWER_DAMAGE, POWER_VALUE, RENO, TEAM_BUFFS, WEAPON_CLASSES, WILD_GROWTH,
 } from './knowledge';
 import type { DeckPlan } from './decks/plan';
 import { effigyWorth, waitingEgg } from './plans';
@@ -13,7 +13,7 @@ import { effigyWorth, waitingEgg } from './plans';
 export const WIN = 1e6;
 // How badly `danger` rates a position the enemy can certainly kill from.
 export const DOOMED = 60;
-const CARD = 1.5;
+const statue = (m: Minion) => m.cardId === EERIE_STATUE && !m.silenced;
 
 export function minionValue(m: Minion): number {
   if (m.corruption || m.dieAtTurnEnd) return 0;
@@ -21,13 +21,13 @@ export function minionValue(m: Minion): number {
   // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
   const granted = (m.deathrattles ?? []).reduce((sum, id) => sum + (DEATHRATTLES[id] ?? 0), 0) + 3 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
   const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0) + granted;
-  return (m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
+  return (m.cannotAttack ? 0 : (statue(m) ? 0.35 : 1) * m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
 
 const boardValue = (pl: PlayerState) => pl.board.reduce((sum, m) => sum + minionValue(m), 0);
 // A charge is worth less than the hit it makes, or weapons would be saved forever. A Wicked Knife is free to replace.
-const weaponValue = (w: Weapon) => w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || w.cardId === 'AT_132_ROGUEt' ? 0.2 : 0.45);
+const weaponValue = (w: Weapon) => (w.cardId === CURSED_BLADE ? -1.2 : 0) + w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || w.cardId === 'AT_132_ROGUEt' ? 0.2 : 0.45);
 // A better Hero Power pays off over the turns still to come, so it is worth less to a side close to dying.
 const powerValue = (pl: PlayerState) => (POWER_VALUE[pl.heroPowerId] ?? 0) * Math.min(1, (pl.hp + pl.armor) / 15);
 // Mana crystals pay off every turn that is left, so early ones are worth the most.
@@ -37,8 +37,14 @@ const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (ha
 // What the attacker's board and weapon can put on the defending hero next turn, past any Taunts.
 export function reach(attacker: PlayerState, defender: PlayerState): number {
   const taunts = defender.board.filter((m) => m.taunt && !m.stealth).reduce((sum, m) => sum + health(m), 0);
-  const minions = attacker.board.reduce((sum, m) => sum + attackOf(m), 0);
-  return Math.max(0, minions - taunts) + (taunts ? 0 : attacker.weapon?.attack ?? 0);
+  const alone = attacker.board.length + defender.board.length === 1;
+  const hits = attacker.board.map((m) => (statue(m) && !alone ? 0 : attackOf(m)));
+  const minions = hits.reduce((sum, n) => sum + n, 0);
+  const armor = defender.board.find((m) => m.cardId === ANIMATED_ARMOR && !m.silenced);
+  // Every hit takes 1 until Animated Armor is dead, so the attack that kills it is lost to the hero.
+  if (armor) return Math.max(Math.min(minions, hits.filter((n) => n > 0).length), minions - taunts - (armor.taunt ? 0 : health(armor)));
+  const total = Math.max(0, minions - taunts) + (taunts ? 0 : attacker.weapon?.attack ?? 0);
+  return defender.weapon?.cardId === CURSED_BLADE ? 2 * total : total;
 }
 
 const lifeValue = (life: number) => 0.3 * life - 0.06 * Math.max(0, 15 - life) ** 2;
@@ -75,7 +81,7 @@ export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
   return sum + (m.corruption || m.dieAtTurnEnd || !(def.collectible || CLAW_FORMS.has(m.cardId)) ? 0 : def.cost);
 }, 0);
 
-function pressureOn(state: GameState, p: PlayerId): number {
+export function pressureOn(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
   const attack = foe.board.reduce((sum, m) => sum + attackOf(m), 0) + (foe.weapon?.attack ?? 0);
@@ -98,11 +104,16 @@ export function stanceOf(state: GameState, p: PlayerId): Stance {
   };
 }
 
-// The plain position, the same for both sides. It never reads which cards a hand holds.
+const cursed = (pl: PlayerState) => pl.hand.reduce((n, h) => n + (h.cardId === CURSED ? 1 : 0), 0);
+// It takes the place of a card, and costs life or 2 mana. More when that life is short.
+const curseCost = (pl: PlayerState) => { const n = cursed(pl); return n && n * (CARD + (pl.hp + pl.armor <= 10 ? 4 : 1.5)); };
+
+// The plain position, the same for both sides. It never reads which cards a hand holds, except a Cursed!, which both
+// players know of.
 export function basic(state: GameState, p: PlayerId): number {
   if (state.phase === 'ENDED') return state.winner === null ? 0 : state.winner === p ? WIN : -WIN;
   const side = (pl: PlayerState, foe: PlayerState) =>
-    boardValue(pl) + powerValue(pl) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length)
+    boardValue(pl) + powerValue(pl) + (pl.weapon ? weaponValue(pl.weapon) : 0) + crystals(pl.maxMana) + CARD * (pl.hand.length + pl.secrets.length) - curseCost(pl)
     + lifeValue(pl.hp + pl.armor) - (reach(foe, pl) >= pl.hp + pl.armor ? 8 : 0);
   const [me, foe] = [state.players[p], state.players[1 - p]];
   return side(me, foe) - side(foe, me);
@@ -115,6 +126,9 @@ export function handValue(state: GameState, p: PlayerId, card: CardInstance): nu
   const id = card.cardId;
   if (id === COIN) return me.maxMana <= 4 ? 4.7 : 2.5;
   const cramped = me.hand.length >= 8 || me.hp + me.armor <= 10 ? 0.4 : 1;
+  if (HELD[id]) return CARD + HELD[id] * cramped;
+  // The heal waits for something to heal.
+  if (id === RENO) return CARD + (new Set(me.deck.map((c) => c.cardId)).size === me.deck.length ? 3 : 0);
   if (HARD_REMOVAL.has(id)) return CARD + 4.5 * cramped;
   if (TEAM_BUFFS.has(id)) return CARD + 3 * cramped;
   if (AREA_DAMAGE.has(id)) return CARD + 4.5 * cramped;
@@ -144,6 +158,8 @@ export function secretWorth(state: GameState, p: PlayerId, id: string): number {
     case 'VAN_EX1_594': case 'VAN_EX1_611': return probes ? 0.3 : big ? 4.5 : 2;
     case 'VAN_EX1_294': case 'VAN_EX1_609': case 'VAN_EX1_379': return foe.maxMana >= 2 && foe.hand.length ? 3 : 1.5;
     case 'VAN_EX1_554': return me.board.length >= 2 ? 3 : 1.5;
+    case 'LOE_021': return 2.5;
+    case 'LOE_027': return foe.board.length >= 3 ? 4 : foe.board.length === 2 ? 2.5 : 1.5;
     default: return 2;
   }
 }
@@ -153,11 +169,11 @@ export function secretWorth(state: GameState, p: PlayerId, id: string): number {
 export function danger(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
-  const life = me.hp + me.armor;
+  const life = Math.max(1, me.hp + me.armor - 2 * cursed(me));
   if (me.secrets.includes('VAN_EX1_295')) return 0;
   const board = reach(foe, me);
   const mana = Math.min(10, foe.maxMana + 1);
-  const hand = foe.hand.length ? best(CLASS_BURST[foe.heroClass], mana) : 0;
+  const hand = foe.hand.length ? best(CLASS_BURST[foe.heroClass], mana) * (me.weapon?.cardId === CURSED_BLADE ? 2 : 1) : 0;
   const power = mana >= 2 ? POWER_DAMAGE[foe.heroPowerId] ?? 0 : 0;
   if (state.active !== p) return -8 * Math.max(0, Math.min(1, (board + power) / life * 1.6 - 0.6));
   if (board + power >= life) return -DOOMED;
@@ -200,6 +216,7 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   v -= 2 * foe.secrets.length;
   if (me.hand.length >= 10) v -= 2;
   if (me.deck.length < 4) v -= (4 - me.deck.length) * (1 + 0.5 * me.fatigue);
+  for (const c of me.deck) v += IN_DECK[c.cardId] ?? 0;
   v += danger(state, p) - exposure(state, p);
   if (stance.deck?.worth) v += stance.deck.worth(state, p, stance);
   const burn = me.hand.reduce((sum, h) => sum + (cardDef(h.cardId).type === 'SPELL' && cardDef(h.cardId).cost <= me.maxMana + 1 ? BURN[h.cardId] ?? 0 : 0), 0);
