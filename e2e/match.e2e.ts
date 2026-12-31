@@ -970,6 +970,25 @@ test('settings open from the bottom right everywhere, fit the screen and close',
   await check();
 });
 
+test('40 life applies to the next match and is locked during one', async ({ page }) => {
+  const life = page.getByLabel('40 life');
+  await page.locator('.modes [data-arg="settings"]').click();
+  await expect(life).toHaveValue('30');
+  await life.selectOption('40');
+  await page.locator('.menu [data-arg="close"]').click();
+  await quickMatch(page);
+  await expect(page.locator('.hero .hp')).toHaveText(['40', '40']);
+  await page.reload();
+  await page.locator('.menu-button').click();
+  await expect(life).toBeDisabled();
+  await expect(life).toHaveValue('40');
+  await page.locator('.menu [data-act="concede"]').click();
+  await page.locator('.menu [data-arg="yes"]').click();
+  await expect(page.locator('.table')).toHaveCount(0);
+  await page.locator('.menu-button').click();
+  await expect(life).toBeEnabled();
+});
+
 test('the opponent waits while help is open', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);
@@ -1264,8 +1283,10 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await quickMatch(page);
   await setUp(page, [YETI], 0, 5, { me: { overloadPending: 2, heroPowerUsed: true }, foe: { hand: [], deck: [], board: [], maxMana: 0, mana: 0, hp: 30, armor: 0, secrets: [] } });
   await expect(page.locator('.hero-row.mine .power')).toHaveClass(/used/);
+  // The ribbon is there for a quarter of a second here. expect() looks only once a second after its first tries, so it can miss it.
+  const ribbon = page.waitForFunction(() => document.querySelector('.banner')?.textContent === 'Your turn', null, { timeout: 15_000 });
   await page.locator('.end-turn').click();
-  await expect(page.locator('.banner')).toHaveText('Your turn', { timeout: 15_000 });
+  await ribbon;
   await expect(page.locator('.hero-row.mine .mana .lock')).toHaveCount(2);
   for (const lock of await page.locator('.hero-row.mine .mana .lock').all()) await expect(lock).toBeVisible();
   expect(await layoutProblems(page)).toEqual([]);

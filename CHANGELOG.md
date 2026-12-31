@@ -6,6 +6,10 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- An experimental setting, 40 life: both heroes start at 40 instead of 30, and heal up to it, in the Arena and in Constructed. It is
+  off by default and cannot be changed during a duel.
+
 ### Fixed
 - A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
 - Lava Shock no longer leaves you with more than 10 Mana.
