@@ -24,7 +24,8 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   keywords (Rush, Lifesteal, Reborn, etc.). Card stats frozen at `VAN_` values.
 
 This is the Classic pool, and it stays playable as it is. Before a run the player can choose a larger one instead: Classic
-to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with everything between). No later cards are planned.
+to Goblins vs Gnomes (with Naxxramas), or Classic to The Grand Tournament (with everything between). The League of Explorers and
+Whispers of the Old Gods come next, in Arena first.
 
 ## Constructed
 - **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional

@@ -70,6 +70,8 @@ export interface Minion {
   soulOfForest: number;
   dieAtTurnEnd: boolean;
   ancestralSpirit: number;
+  // Deathrattles other cards gave it, by the id of the card whose Deathrattle it is.
+  deathrattles?: string[];
   wisdom: PlayerId[];
   corruption: boolean;
   corruptionBy: number;
@@ -147,6 +149,8 @@ export type Action =
   | { type: 'PLAY'; player: PlayerId; iid: number; target?: Target; choice?: number; position?: number }
   | { type: 'ATTACK'; player: PlayerId; attacker: number; target: Target }
   | { type: 'POWER'; player: PlayerId; target?: Target; choice?: number }
+  // Answers the choice in `GameState.discovery`: an index into its options.
+  | { type: 'DISCOVER'; player: PlayerId; index: number }
   | { type: 'END_TURN'; player: PlayerId };
 
 export interface GameEvent {
@@ -155,7 +159,23 @@ export interface GameEvent {
 }
 
 // Which card pool a run drafts from. Random cards in a game come from it too.
-export type PoolId = 'CLASSIC' | 'GVG' | 'TGT';
+export type PoolId = 'CLASSIC' | 'GVG' | 'TGT' | 'LOE' | 'OG';
+
+// A play that stopped because its player has to choose. The rest of the state shows the table as it stood at that moment;
+// the answer plays `action` again from `from`, so changes made to that state in between are lost.
+export interface Discovery {
+  player: PlayerId;
+  // Card ids, or a Hero Power's. Only `player` may see them.
+  options: string[];
+  // What was chosen earlier in the same play.
+  picks: string[];
+  action: Action;
+  // Its log is left empty: the events up to the play are still in the state's own.
+  from: GameState;
+  // How many events the play has logged so far, and whether triggers were reported.
+  shown: number;
+  showTriggers: boolean;
+}
 
 export interface GameState {
   rngState: number;
@@ -174,6 +194,7 @@ export interface GameState {
   deckIds?: readonly [string | null, string | null];
   // Stalagg and Feugen, once either has died this game.
   fallen?: string[];
+  discovery?: Discovery;
 }
 
 export interface ApplyResult {

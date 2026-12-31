@@ -1,6 +1,7 @@
 import { TOTEM_CHOICES } from './power';
 import { attackTargets, canHeroAttack, canMinionAttack, resolveAttack } from './combat';
 import { cardDef } from './data';
+import { withAnswers } from './discover';
 import { getScript } from './effects/index';
 import { report } from './events';
 import { applyMulligan, createGame, endTurn, type NewGameOptions } from './rules';
@@ -36,6 +37,7 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
     }
     return out;
   }
+  if (state.discovery) return state.discovery.player === player ? state.discovery.options.map((_, index) => ({ type: 'DISCOVER', player, index })) : [];
   if (state.active !== player) return [];
   const pl = state.players[player];
   const out: Action[] = [];
@@ -89,10 +91,27 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
 
 // With `showTriggers` the events also say whose triggers did something.
 export function apply(state: GameState, action: Action, { showTriggers = false } = {}): ApplyResult {
-  const next = cloneState(state);
+  const asked = state.discovery;
+  if (!asked) {
+    if (action.type === 'DISCOVER') throw new Error('nothing to choose');
+    return advance(state, action, [], 0, showTriggers);
+  }
+  if (action.type !== 'DISCOVER' || action.player !== asked.player || !(action.index in asked.options)) throw new Error('a choice comes first');
+  const from = { ...asked.from, log: state.log.slice(0, Math.max(0, state.log.length - asked.shown)) };
+  return advance(from, asked.action, [...asked.picks, asked.options[action.index]], asked.shown, asked.showTriggers);
+}
+
+// Plays `action` with the choices made so far, up to its end or the next choice. The first `shown` events were returned
+// before.
+function advance(from: GameState, action: Action, picks: string[], shown: number, showTriggers: boolean): ApplyResult {
+  const next = cloneState(from);
   const before = next.log.length;
-  report(showTriggers, () => carryOut(next, action));
-  return { state: next, events: next.log.slice(before) };
+  const options = withAnswers(picks, () => report(showTriggers, () => carryOut(next, action)));
+  if (options) {
+    const player = next.active;
+    next.discovery = { player, options, picks, action, from: cloneState({ ...from, log: [] }), shown: next.log.length - before, showTriggers };
+  }
+  return { state: next, events: next.log.slice(before + shown) };
 }
 
 function carryOut(next: GameState, action: Action): void {

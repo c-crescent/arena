@@ -10,6 +10,17 @@ import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
 import type { CardDef, CardInstance, GameState, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
+// Brann Bronzebeard repeats Battlecries, weapons' included, but not Choose One or Combo. Nothing dies in between. A second
+// transformation would find the first form gone, so those happen once.
+const TRANSFORMS_ONCE = new Set(['VAN_EX1_564', 'GVG_108']);
+function battlecry(def: CardDef, c: Ctx): void {
+  const script = getScript(def.id);
+  if (!script?.battlecry) return;
+  const twice = (def.mechanics ?? []).includes('BATTLECRY') && !script.chooseOne && !TRANSFORMS_ONCE.has(def.id)
+    && c.state.players[c.player].board.some((m) => m.cardId === 'LOE_077' && !m.silenced);
+  for (let i = twice ? 2 : 1; i > 0; i--) script.battlecry(c);
+}
+
 const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
 
 export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance): number {
@@ -71,7 +82,7 @@ export function playCard(
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
     react(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId: hand.cardId });
     processDeaths(state);
-    script?.battlecry?.({ state, player: p, target, choice, source: m, combo, sd: 0 });
+    battlecry(def, { state, player: p, target, choice, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;
@@ -113,7 +124,7 @@ export function playCard(
     P.equipWeapon(state, p, hand.cardId);
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
     processDeaths(state);
-    script?.battlecry?.({ state, player: p, target, choice, combo, sd: 0 });
+    battlecry(def, { state, player: p, target, choice, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;
   }

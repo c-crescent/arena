@@ -12,10 +12,11 @@ import * as P from './primitives';
 export const SPARE_PARTS = ['PART_001', 'PART_002', 'PART_003', 'PART_004', 'PART_005', 'PART_006', 'PART_007'];
 const givePart = (c: Ctx, p: PlayerId = c.player) => P.addCardToHand(c.state, p, pick(c.state, SPARE_PARTS));
 
+// Soul of the Forest and Ancestral Spirit are not counted yet.
+const hasDeathrattle = (m: Minion) => !m.silenced && (hasMechanic(cardDef(m.cardId), 'DEATHRATTLE') || !!m.deathrattles?.length);
 const race = (id: string) => cardDef(id).race;
 const isMech = (m: Minion) => race(m.cardId) === 'MECHANICAL';
 const mechs = (c: Ctx) => countRace(c.state, c.player, 'MECHANICAL', c.source);
-const hasDeathrattle = (m: Minion) => !m.silenced && hasMechanic(cardDef(m.cardId), 'DEATHRATTLE');
 const living = (m: Minion) => !m.pendingDestroy && health(m) > 0;
 
 const giveRandom = (c: Ctx, filter: (d: CardDef) => boolean, costMod = 0) => {

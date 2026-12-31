@@ -4,6 +4,10 @@ import { DECK_SIZE } from './arena';
 
 const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
 
+// Sets whose ratings the owner has still to give. Until then every card in them counts as average.
+const AWAITING_RATINGS = new Set(['LOE', 'OG']);
+export const isRated = (id: string): boolean => id in RATINGS;
+
 const has = (race: string) => (id: string) => cardDef(id).race === race;
 const keyword = (type: string, mechanic: string) => (id: string) => cardDef(id).type === type && (cardDef(id).mechanics ?? []).includes(mechanic);
 // Spells aimed at one of your own minions to improve it.
@@ -49,7 +53,7 @@ const slot = (id: string) => CURVE.findIndex((s) => cardDef(id).cost <= s.to);
 
 // `held` decides whether this is a second copy; `others`, the rest of the deck, decides the synergy bonus.
 export function cardRating(id: string, held: readonly string[] = [], others: readonly string[] = held): number {
-  const r = RATINGS[id];
+  const r = RATINGS[id] ?? (AWAITING_RATINGS.has(cardDef(id).set ?? '') ? { rating: 3 } : undefined);
   if (!r) throw new Error(`no rating: ${id}`);
   // A second weapon is worth one less, unless the sheet gives its own figure.
   const base = held.includes(id) ? r.repeat ?? r.rating - (cardDef(id).type === 'WEAPON' ? 1 : 0) : r.rating;

@@ -1,6 +1,7 @@
-import { apply, legalActions } from '../engine/game';
+import { legalActions } from '../engine/game';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, PlayerId } from '../engine/types';
+import { act } from './choices';
 import { BURN, POWER_DAMAGE } from './knowledge';
 
 const NODES = 5000;
@@ -23,7 +24,7 @@ export function run(state: GameState, actions: Action[]): GameState {
   let s = state;
   for (const a of actions) {
     if (s.phase !== 'PLAY') break;
-    try { s = apply(s, a).state; } catch { continue; }
+    try { s = act(s, a).state; } catch { continue; }
     s.log = [];
   }
   return s;
@@ -35,7 +36,7 @@ const key = (s: GameState) => s.players.map((pl) => [
   pl.board.map((m) => [m.cardId, m.attack, m.damage, m.attacksThisTurn, m.taunt, m.divineShield, m.frozen, m.charge, m.windfury]),
 ].join(':')).join('|');
 
-const atFace = (a: Action, p: PlayerId) => (a.type !== 'END_TURN' && a.type !== 'MULLIGAN' && a.target?.kind === 'hero' && a.target.player !== p ? 0 : 1);
+const atFace = (a: Action, p: PlayerId) => ('target' in a && a.target?.kind === 'hero' && a.target.player !== p ? 0 : 1);
 
 export interface Lethal {
   // A line that wins however the unseen cards and dice fall.
@@ -56,7 +57,7 @@ export function findLethal(worlds: GameState[], p: PlayerId): Lethal {
     for (const a of legalActions(s, p).sort((x, y) => atFace(x, p) - atFace(y, p))) {
       if (a.type === 'END_TURN') continue;
       if (++nodes > NODES || unsure > UNSURE) return false;
-      const next = apply(s, a).state;
+      const next = act(s, a).state;
       next.log = [];
       const line = [...path, a];
       if (next.phase === 'ENDED') {

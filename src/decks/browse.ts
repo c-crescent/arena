@@ -1,10 +1,12 @@
-import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
+import { cardDef, PLAYABLE_CLASSES, POOL_SETS } from '../engine/data';
 import type { CardClass, CardDef, Rarity } from '../engine/types';
-import { CONSTRUCTED_CARDS, deckCards } from './deck';
+import { CONSTRUCTED_CARDS, CONSTRUCTED_POOL, deckCards } from './deck';
 
-export const SETS: readonly [id: string, name: string][] = [
+const ALL_SETS: readonly [id: string, name: string][] = [
   ['VANILLA', 'Classic'], ['NAXX', 'Naxxramas'], ['GVG', 'Goblins vs Gnomes'], ['BRM', 'Blackrock Mountain'], ['TGT', 'The Grand Tournament'],
+  ['LOE', 'The League of Explorers'], ['OG', 'Whispers of the Old Gods'],
 ];
+export const SETS = ALL_SETS.filter(([id]) => POOL_SETS[CONSTRUCTED_POOL].includes(id));
 export const RARITIES: readonly Exclude<Rarity, 'FREE'>[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'];
 export const TOP_COST = 7; // and everything above
 

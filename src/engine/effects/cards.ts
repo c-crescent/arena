@@ -1,8 +1,9 @@
 import { cardDef } from '../data';
+import { discover, discoverable } from '../discover';
 import { destroyWeapon, log } from '../events';
 import { pick, randInt } from '../rng';
 import { allMinions, findMinion, health, neighbours, other, refreshAll } from '../state';
-import type { CardInstance, GameEvent, GameState, Minion, PlayerId, Target } from '../types';
+import type { CardDef, CardInstance, GameEvent, GameState, Minion, PlayerId, Target } from '../types';
 import * as P from './primitives';
 
 export interface Ctx {
@@ -33,6 +34,12 @@ export const tm = (c: Ctx) => P.targetMinion(c.state, c.target);
 export const foe = (c: Ctx) => other(c.player);
 // An area effect: nothing answers until all of it has landed.
 export const atOnce = <A extends unknown[]>(fn: (c: Ctx, ...args: A) => void) => (c: Ctx, ...args: A): void => P.together(c.state, () => fn(c, ...args));
+
+// Discover a card and put it into the hand. `asking` is the card that says so.
+export function discoverCard(c: Ctx, asking: string, filter: (d: CardDef) => boolean): void {
+  const id = discover(c.state, c.player, discoverable(c.state, c.player, cardDef(asking), filter));
+  if (id) P.addCardToHand(c.state, c.player, id);
+}
 
 export const dmg = (c: Ctx, t: Target, n: number) => P.dealDamage(c.state, t, n, { player: c.player, iid: c.source?.iid });
 

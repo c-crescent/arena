@@ -1,7 +1,7 @@
 import { MAX_LOSSES, MAX_WINS, type RunState } from '../draft/run';
 import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { canUsePower, cardDef, effectiveCost, hasTrigger, heroAttackValue, legalActions } from '../engine/game';
-import { hasWindfury } from '../engine/keywords';
+import { hasDeathrattle, hasWindfury } from '../engine/keywords';
 import { weaponAttack } from '../engine/state';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { artClass, BOLT, BUBBLE, HERO_ICE, ICE, artImg, boardArt, cardUrl, SKULL, spellLight, wind } from './art';
@@ -80,9 +80,9 @@ function menuScreen(run: RunState | null): string {
 
 // The pool chosen last comes first and is marked, so the usual choice is one click in the same place.
 function poolScreen(tip: string, last: PoolId = DEFAULT_POOL): string {
-  const pools = [...POOLS].sort((a, b) => Number(b.id === last) - Number(a.id === last));
+  const pools = POOLS.filter((p) => p.ready).sort((a, b) => Number(b.id === last) - Number(a.id === last));
   return `<main class="screen"><h1>Choose your card pool</h1>${tip}<div class="offer pools">
-    ${pools.map((p) => `<button class="pool-pick ${p.id === last ? 'last' : ''}" data-act="pool" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${esc(p.about)}</span>${p.id === last ? '<em>Your last choice</em>' : ''}</button>`).join('')}
+    ${pools.map((p) => `<button class="pool-pick ${p.id === last ? 'last' : ''}" data-act="pool" data-arg="${p.id}"><strong>${esc(p.name)}</strong><span>${esc(p.about)}</span>${p.id === last ? '<em>Your last choice</em>' : ''}</button>`).join('')}
     </div></main>`;
 }
 
@@ -150,8 +150,6 @@ function runScreen(run: RunState, tip: string): string {
 }
 
 const printedDeathrattle = (id: string) => (cardDef(id).mechanics ?? []).includes('DEATHRATTLE');
-// Its own, or one given by Soul of the Forest or Ancestral Spirit.
-const hasDeathrattle = (m: Minion) => !m.silenced && (printedDeathrattle(m.cardId) || m.soulOfForest > 0 || m.ancestralSpirit > 0);
 
 // Its own, or the one that destroys it at the end of the turn.
 const showsTrigger = (m: Minion) => !m.silenced && (m.dieAtTurnEnd || hasTrigger(m.cardId));

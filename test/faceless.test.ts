@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEATHRATTLES } from '../src/ai/knowledge';
 import { createPolicy } from '../src/ai/planner';
 import cards from '../data/cards.json';
+import { POOLS } from '../src/draft/cardPool';
 import { apply } from '../src/engine/game';
 import type { GameState } from '../src/engine/types';
 import { clearHand, giveCard, putMinion, setMana, startGame } from './helpers';
@@ -50,8 +51,9 @@ describe('the bot and Faceless Manipulator', () => {
     expect(copies(['VAN_CS2_125'], (s) => { s.players[0].hp = 3; s.players[0].heroPowerUsed = true; })).toBe('VAN_CS2_125');
   }, 60_000);
 
-  it('has a value for every Deathrattle minion', () => {
-    const missing = cards.filter((c) => c.type === 'MINION' && c.mechanics?.includes('DEATHRATTLE') && !(c.id in DEATHRATTLES));
+  it('has a value for every Deathrattle minion a player can meet', () => {
+    const sets = POOLS.filter((p) => p.ready).flatMap((p) => p.sets);
+    const missing = cards.filter((c) => sets.includes(c.set) && c.type === 'MINION' && c.mechanics?.includes('DEATHRATTLE') && !(c.id in DEATHRATTLES));
     expect(missing.map((c) => c.name)).toEqual([]);
   });
 

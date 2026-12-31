@@ -30,6 +30,8 @@ Record user-visible changes in `CHANGELOG.md`.
 | `effects/gvg.ts` | Goblins vs Gnomes scripts (ids `GVG_*`, Spare Parts `PART_*`). Mechs are `race: 'MECHANICAL'`. Wee Spellstopper sets `Minion.auraElusive`; Mal'Ganis is read by `heroImmune` in `state.ts`; V-07-TR-0N has `MEGA_WINDFURY` (`attacksAllowed` in `keywords.ts`). |
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
+| `discover.ts` | Discover: see [below](#discover). |
+| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Only six cards so far; the rest are data and do nothing special yet. Brann Bronzebeard is `battlecry` in `resolve.ts`. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -145,6 +147,43 @@ result to one or the other. A deck deleted meanwhile drops the result, and an AI
 - **Freeze thaw:** at end of owner's turn if the character did not attack.
 - **Engine has zero DOM/browser deps and zero runtime npm deps.** Keep it that way.
 
+## Discover
+
+`discover(state, player, options)` in `engine/discover.ts` asks for one of several ids, and `discoverCard` in `effects/cards.ts` does
+the usual kind: three cards from the pool, one into the hand. A script calls it wherever the choice comes and goes on with
+the answer.
+
+- **How it works.** The engine cannot wait, so a play without an answer stops there. `apply` returns the table as it stood, with
+  `GameState.discovery` holding the options, and `legalActions` gives only `DISCOVER` actions, one for each option. Answering plays the
+  same action again from its start with every answer so far. The same start gives the same play, so nothing changes on the
+  way, and only events not yet returned are returned. Anything may be offered: Sir Finley's options are Hero Powers.
+- **Do not change the state while a choice is open.** The answer starts from `discovery.from`, so the change would be lost.
+- **Two choices in one play** (Brann) stop it twice. `discovery.picks` has the earlier answers.
+- **Nobody to ask.** On the other player's turn, and inside `choosingAtRandom`, the choice is random. Yogg-Saron's spells need that.
+- **Hidden.** The engine logs nothing about the options or the pick. The screen must show `discovery.options` only to `discovery.player`.
+- **The opponent** searches with `act` (`ai/choices.ts`), which answers choices in imagined worlds, where the options are imagined too. Once the
+  real options are on the table, `answer` in `planner.ts` compares the turns after each. It still values most cards in hand alike,
+  so between two ordinary cards its choice says little.
+- **Approximation:** the card goes to the hand at once. In Hearthstone it arrived when the whole play was over, which matters only if
+  the play also fills the hand.
+
+## Deathrattles given to a minion
+
+`Minion.deathrattles` lists card ids, each standing for the `deathrattle` script of that card, so one spell can hold both halves
+(Explorer's Hat). `giveDeathrattle`, `copyDeathrattles` and `triggerDeathrattles` in `primitives.ts` cover Infest, Unearthed Raptor and Princess
+Huhuran. Silence, transforming and returning to the hand remove them. Ask `hasDeathrattle` in `keywords.ts`, not the printed
+mechanic. Soul of the Forest and Ancestral Spirit keep their own counters, and Goblins vs Gnomes' two cards that look for Deathrattles
+do not see those yet.
+
+## Releasing a new set
+
+- **Arena:** set `ready` on the pool in `draft/cardPool.ts`. Until then the format is out of sight, but `npm run tune -- --pool LOE` or `OG` plays it. First put the owner's
+  ratings into `data/ratings.json` and take the set off `AWAITING_RATINGS` in `draft/judge.ts`; a test fails for a ready pool with unrated cards. When
+  Whispers of the Old Gods is ready, `LOE` moves to `RETIRED`.
+- **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
+  tools in `src/sim/`. The tests that count 698 cards change with it.
+- `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
+
 ## The Grand Tournament
 
 - **Opponent.** It uses the Hero Power again after an Inspire minion or with extra uses (a Hero Power that draws was dropped
@@ -175,6 +214,8 @@ keep their launch shape; their pictures are filed as `HERO_0*bp2`.
   upload where the wiki has one (`EARLIER`) and for the rest says which parts `render.ts` paints over the current picture
   (`PATCHES`). Before painting, look for the card's name too, not only its id: some originals are filed as
   `Name(number).png`, `Name.png` or under a reprint (`ART_ID`). Compare the pictures by eye before adding to either; the card data's history does not say which pictures changed.
+- The League of Explorers and Whispers of the Old Gods come from `data/build-loe.mjs` and `data/build-og.mjs`, with launch values from builds 10784 and
+  12574. Spell Damage is read from the launch text, as the latest data has other figures.
 - Blackrock Mountain cards come from `data/build-brm.mjs` the same way, with launch values from build 8311. Four
   pictures use the wiki's earlier upload.
 - Sounds: `data/build-voices.mjs` writes each minion's lines to `data/voices.json` (`BORROWED` overrides what a card's
@@ -230,6 +271,7 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `planner.ts` | Turn search, minion placement, the enemy's answer, averaging over worlds. |
+| `choices.ts` | `act`: `apply` for the search, which also answers a Discover on the way. |
 | `lethal.ts` | Exhaustive kill search: sure lines and gambles. |
 | `imagine.ts` | Samples hidden cards, secrets, draw order and dice. Never reads them from the state. |
 | `evaluate.ts` | Position, hand, secret, danger, overextension and tempo scores. |
@@ -245,7 +287,7 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|LOE\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
 | `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
 | `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |

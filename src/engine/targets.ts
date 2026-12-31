@@ -205,6 +205,9 @@ const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_DREAM_04: S('anyMinion'),
   VAN_DREAM_05: S('anyMinion'),
   PRO_001b: S('anyCharacter'),
+
+  LOE_019: S('friendlyMinion'),
+  LOE_105: S('anyMinion'),
 };
 
 const hasRoom = (s: GameState, p: PlayerId) => s.players[p].board.length < 7;

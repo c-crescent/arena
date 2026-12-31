@@ -1,5 +1,5 @@
 import { ARENA_EXCLUDED, cardDef, hasDef, PLAYABLE_CLASSES, poolCards } from '../engine/data';
-import type { CardClass, CardDef, PlayerId } from '../engine/types';
+import type { CardClass, CardDef, PlayerId, PoolId } from '../engine/types';
 
 export const DECK_SIZE = 30;
 export const NAME_LENGTH = 24;
@@ -19,8 +19,11 @@ export interface Deck {
 export type Refusal = 'class' | 'legendary' | 'copies' | 'full';
 
 const byId = (a: CardDef, b: CardDef) => a.id.localeCompare(b.id);
-// Everything from Classic to The Grand Tournament, with the two promo cards that Arena leaves out.
-export const CONSTRUCTED_CARDS: readonly CardDef[] = [...poolCards('TGT'), ...[...ARENA_EXCLUDED].map(cardDef)].sort(byId);
+// The one switch for how far Constructed goes: the cards decks can hold, the Collection and its filters, and what random
+// effects make in these matches.
+export const CONSTRUCTED_POOL: PoolId = 'TGT';
+// Every card of that pool, with the two promo cards that Arena leaves out.
+export const CONSTRUCTED_CARDS: readonly CardDef[] = [...poolCards(CONSTRUCTED_POOL), ...[...ARENA_EXCLUDED].map(cardDef)].sort(byId);
 const allowed = new Set(CONSTRUCTED_CARDS.map((c) => c.id));
 
 export const deckCards = (cls: CardClass): CardDef[] => CONSTRUCTED_CARDS.filter((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL');
