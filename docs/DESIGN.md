@@ -24,8 +24,8 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
   keywords (Rush, Lifesteal, Reborn, etc.). Card stats frozen at `VAN_` values.
 
 This is the Classic pool, and it stays playable as it is. Before a run the player can choose a larger one instead: Classic
-to Goblins vs Gnomes (with Naxxramas), Classic to The Grand Tournament (with everything between), or Classic to The League of
-Explorers. Whispers of the Old Gods comes next. New sets reach Arena first and Constructed later.
+to Goblins vs Gnomes (with Naxxramas), Classic to The Grand Tournament (with everything between), or Classic to Whispers of the
+Old Gods (with The League of Explorers). New sets reach Arena first and Constructed later.
 
 ## Constructed
 - **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional

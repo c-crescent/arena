@@ -6,6 +6,19 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+### Added
+- Whispers of the Old Gods: its 134 cards as they launched in April 2016. The Arena format Classic to The League of Explorers
+  grows into Classic to Whispers of the Old Gods, and a run or a last choice saved in the old one moves along. Constructed, Deck
+  Building and the Collection keep the cards up to The Grand Tournament for now.
+- C'Thun grows wherever he is: in your deck, in your hand or on the board. He and the 17 cards that name him are not offered in
+  drafts, as in Hearthstone, but random effects can still bring them.
+- Yogg-Saron casts a random spell for each one you have cast in the match, and goes on even if one of them removes him, as he did
+  at launch.
+- The opponent knows the new cards. It saves the Forbidden cards for a turn with Mana to spend, does not fill a board that has no
+  room, keeps DOOM! for a board it has lost, and fears Validated Doomsayer and Scaled Nightmare for what they will be next turn.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

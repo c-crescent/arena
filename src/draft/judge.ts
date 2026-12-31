@@ -14,9 +14,9 @@ const keyword = (type: string, mechanic: string) => (id: string) => cardDef(id).
 const BUFFS = new Set([
   'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
   'VAN_CS2_045', 'VAN_CS2_073', 'VAN_CS2_087', 'VAN_CS2_092', 'VAN_CS2_103', 'VAN_CS2_104', 'VAN_CS2_236', 'VAN_EX1_155', 'VAN_EX1_316',
-  'VAN_EX1_355', 'VAN_EX1_363', 'VAN_EX1_371', 'VAN_EX1_607',
+  'VAN_EX1_355', 'VAN_EX1_363', 'VAN_EX1_371', 'VAN_EX1_607', 'OG_023', 'OG_048', 'OG_094', 'OG_223',
 ]);
-const WHIRLWINDS = new Set(['VAN_EX1_400', 'FP1_021', 'BRM_015']); // Whirlwind, Death's Bite, Revenge
+const WHIRLWINDS = new Set(['VAN_EX1_400', 'FP1_021', 'BRM_015', 'OG_149']); // Whirlwind, Death's Bite, Revenge, Ravaging Ghoul
 // What a card's `with` counts in the rest of the deck. Each of the `at` counts reached adds 1, so a count listed twice
 // adds 2: the sheet's "much better".
 const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] }> = {
