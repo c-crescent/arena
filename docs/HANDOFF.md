@@ -372,7 +372,7 @@ Compare a change only against the bot on `main`, never against earlier versions.
 
 ### How the AI decks fare
 
-Measured on 29 December 2026: 7,650 games, 50 per matchup, with the bot as of `c468ed6` playing both sides and lists open.
+Each era's decks played only each other. The Grand Tournament was measured on 29 December 2026: 7,650 games, 50 per matchup, with the bot as of `c468ed6` playing both sides and lists open.
 Each deck went first in half of its games. The columns after Overall are the percentage of games the deck on the left won. They
 stand in the same order as the rows: MMag is Mech Mage, and so on.
 
@@ -401,6 +401,23 @@ stand in the same order as the rows: MMag is Mech Mage, and so on.
 - The player going first won 51% (3,899 games to 3,751), ±1.1 points.
 - The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
 - They cannot be compared one to one with the run of 28 December, when nine decks played only each other.
+
+Whispers of the Old Gods was measured on 31 December 2026 the same way, with the bot as of `570f164`: 1,800 games, 50 per matchup.
+
+| | Overall | CRen | CDru | NPal | NHun | RMag | PWar | CPri | CSha | DRog |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C'Thun Renolock | 60.5% | · | 58 | 62 | 44 | 56 | 42 | 60 | 88 | 74 |
+| C'Thun Druid | 54.0% | 42 | · | 46 | 48 | 46 | 56 | 70 | 52 | 72 |
+| N'Zoth Paladin | 53.0% | 38 | 54 | · | 48 | 56 | 44 | 68 | 62 | 54 |
+| N'Zoth Hunter | 52.8% | 56 | 52 | 52 | · | 48 | 46 | 46 | 54 | 68 |
+| Reno Mage | 51.5% | 44 | 54 | 44 | 52 | · | 50 | 46 | 66 | 56 |
+| Pirate Warrior | 51.2% | 58 | 44 | 56 | 54 | 50 | · | 46 | 46 | 56 |
+| C'Thun Priest | 47.3% | 40 | 30 | 32 | 54 | 54 | 54 | · | 56 | 58 |
+| Control Shaman | 41.5% | 12 | 48 | 38 | 46 | 34 | 54 | 44 | · | 56 |
+| Deathrattle Rogue | 38.3% | 26 | 28 | 46 | 32 | 44 | 44 | 42 | 44 | · |
+
+- Overall is 400 games per deck, up to ±4.9 points. A single matchup is up to ±14.
+- The player going first won 52% (944 games to 856), ±2.3 points.
 
 Gains from the plans in `src/ai/decks/`, on deals not used to choose them, against decks without plans (`npm run plan`):
 

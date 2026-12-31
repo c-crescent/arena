@@ -59,7 +59,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_116', 1], // Leeroy Jenkins
   ) },
   // Hoej's Control Shaman of August 2016, hearthstonetopdecks.com/decks/hoejs-control-shaman-hearthstone-eu-summer-prelims-2016
-  { id: 'control-shaman', heroClass: 'SHAMAN', era: 'OG', cards: list(
+  { id: 'control-shaman', heroClass: 'SHAMAN', era: 'OG', winRate: 41.5, cards: list(
     ['AT_053', 1], // Ancestral Knowledge
     ['VAN_CS2_038', 2], // Ancestral Spirit
     ['BRM_011', 2], // Lava Shock
@@ -123,7 +123,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // FlepS's C'Thun Priest of May 2016, hearthstonetopdecks.com/decks/flepss-season-26-wotog-standard-priest-cthun
-  { id: 'cthun-priest', heroClass: 'PRIEST', era: 'OG', cards: list(
+  { id: 'cthun-priest', heroClass: 'PRIEST', era: 'OG', winRate: 47.3, cards: list(
     ['VAN_EX1_621', 2], // Circle of Healing
     ['AT_055', 2], // Flash Heal
     ['VAN_CS2_235', 2], // Northshire Cleric
@@ -182,7 +182,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_097', 2], // Truesilver Champion
   ) },
   // Turna's N'Zoth Paladin of May 2016, hearthstonetopdecks.com/decks/turnas-nzoth-paladin-hearthstone-eu-spring-prelims-2016
-  { id: 'nzoth-paladin', heroClass: 'PALADIN', era: 'OG', cards: list(
+  { id: 'nzoth-paladin', heroClass: 'PALADIN', era: 'OG', winRate: 53, cards: list(
     ['OG_198', 2], // Forbidden Healing
     ['VAN_EX1_619', 2], // Equality
     ['VAN_EX1_066', 1], // Acidic Swamp Ooze
@@ -244,7 +244,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_573', 1], // Cenarius
   ) },
   // Caster's C'Thun Druid of June 2016, hearthstonetopdecks.com/decks/casters-cthun-druid-hct-asia-pacific-spring-championship-2016
-  { id: 'cthun-druid', heroClass: 'DRUID', era: 'OG', cards: list(
+  { id: 'cthun-druid', heroClass: 'DRUID', era: 'OG', winRate: 54, cards: list(
     ['VAN_EX1_169', 2], // Innervate
     ['AT_037', 2], // Living Roots
     ['VAN_CS2_013', 2], // Wild Growth
@@ -307,7 +307,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_087', 2], // Argent Horserider
   ) },
   // J4CKIECHAN's N'Zoth Hunter of August 2016, hearthstonetopdecks.com/decks/j4ckiechans-nzoth-hunter-august-2016-season-29
-  { id: 'nzoth-hunter', heroClass: 'HUNTER', era: 'OG', cards: list(
+  { id: 'nzoth-hunter', heroClass: 'HUNTER', era: 'OG', winRate: 52.8, cards: list(
     ['OG_179', 2], // Fiery Bat
     ['VAN_EX1_012', 1], // Bloodmage Thalnos
     ['VAN_NEW1_021', 2], // Doomsayer
@@ -369,7 +369,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
   ) },
   // Abar's Reno Mage, rank 1 Legend in May 2016, hearthstonetopdecks.com/decks/abars-rank-1-legend-reno-mage-decklist-guide-standard-may-2016-season-26
-  { id: 'reno-mage', heroClass: 'MAGE', era: 'OG', cards: list(
+  { id: 'reno-mage', heroClass: 'MAGE', era: 'OG', winRate: 51.5, cards: list(
     ['OG_086', 1], // Forbidden Flame
     ['AT_004', 1], // Arcane Blast
     ['VAN_CS2_024', 1], // Frostbolt
@@ -447,7 +447,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_077', 2], // Sprint
   ) },
   // Fyrzabre's N'Zoth and C'Thun Rogue of the Americas Spring Prelims, May 2016, hearthstonetopdecks.com/decks/fyrzabres-nzothcthun-rogue-hearthstone-americas-spring-prelims-2016
-  { id: 'deathrattle-rogue', heroClass: 'ROGUE', era: 'OG', cards: list(
+  { id: 'deathrattle-rogue', heroClass: 'ROGUE', era: 'OG', winRate: 38.3, cards: list(
     ['VAN_CS2_072', 2], // Backstab
     ['VAN_EX1_144', 1], // Shadowstep
     ['VAN_CS2_074', 2], // Deadly Poison
@@ -518,7 +518,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Nostam's Pirate Warrior of the Americas Spring Preliminaries, May 2016, hearthstonetopdecks.com/decks/nostams-aggro-pirate-warrior-hearthstone-americas-spring-prelims-2016
-  { id: 'pirate-warrior', heroClass: 'WARRIOR', era: 'OG', cards: list(
+  { id: 'pirate-warrior', heroClass: 'WARRIOR', era: 'OG', winRate: 51.2, cards: list(
     ['LOE_076', 1], // Sir Finley Mrrgglton
     ['OG_312', 2], // N'Zoth's First Mate
     ['VAN_CS2_146', 2], // Southsea Deckhand
@@ -580,7 +580,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_620', 2], // Molten Giant
   ) },
   // AKAWonder's C'Thun Renolock of May 2016, hearthstonetopdecks.com/decks/akawonders-cthun-renolock-hearthstone-eu-spring-prelims-2016
-  { id: 'cthun-renolock', heroClass: 'WARLOCK', era: 'OG', cards: list(
+  { id: 'cthun-renolock', heroClass: 'WARLOCK', era: 'OG', winRate: 60.5, cards: list(
     ['VAN_EX1_302', 1], // Mortal Coil
     ['VAN_EX1_066', 1], // Acidic Swamp Ooze
     ['OG_281', 1], // Beckoner of Evil
