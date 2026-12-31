@@ -99,6 +99,29 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_016', 1], // Sylvanas Windrunner
     ['VAN_EX1_572', 1], // Ysera
   ) },
+  // FlepS's C'Thun Priest of May 2016, hearthstonetopdecks.com/decks/flepss-season-26-wotog-standard-priest-cthun
+  { id: 'cthun-priest', heroClass: 'PRIEST', cards: list(
+    ['VAN_EX1_621', 2], // Circle of Healing
+    ['AT_055', 2], // Flash Heal
+    ['VAN_CS2_235', 2], // Northshire Cleric
+    ['VAN_CS2_004', 2], // Power Word: Shield
+    ['OG_281', 2], // Beckoner of Evil
+    ['VAN_EX1_622', 1], // Shadow Word: Death
+    ['LOE_077', 1], // Brann Bronzebeard
+    ['OG_162', 1], // Disciple of C'Thun
+    ['OG_286', 2], // Twilight Elder
+    ['VAN_EX1_591', 2], // Auchenai Soulpriest
+    ['OG_283', 2], // C'Thun's Chosen
+    ['OG_334', 1], // Hooded Acolyte
+    ['VAN_CS1_112', 2], // Holy Nova
+    ['OG_096', 1], // Twilight Darkmender
+    ['VAN_EX1_091', 1], // Cabal Shadow Priest
+    ['LOE_104', 2], // Entomb
+    ['AT_132', 1], // Justicar Trueheart
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_131', 1], // Twin Emperor Vek'lor
+    ['OG_280', 1], // C'Thun
+  ) },
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
   { id: 'secrets-paladin', heroClass: 'PALADIN', winRate: 61.9, cards: list(
     ['FP1_020', 2], // Avenge
