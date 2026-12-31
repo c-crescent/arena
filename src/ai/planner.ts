@@ -6,7 +6,7 @@ import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { basic, danger, DOOMED, evaluate, handValue, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
 import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CARD, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, MAX_CRYSTALS, PLAY_TRIGGERS, WILD_GROWTH } from './knowledge';
-import { findLethal, run } from './lethal';
+import { findLethal, run, thisTurn } from './lethal';
 import { offerWorth } from './offers';
 import { misplay, planned } from './plans';
 import type { Policy } from './policy';
@@ -70,7 +70,7 @@ function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan
 // Plans that reach the same position by a different order of actions are one plan.
 function positionKey(s: GameState): string {
   return s.players.map((pl) => [
-    pl.hp, pl.armor, pl.mana, pl.heroPowerUsed, pl.heroAttacksThisTurn, pl.weapon?.durability, pl.hand.map((h) => h.cardId).sort(),
+    pl.hp, pl.armor, pl.mana, pl.overloadPending, pl.heroPowerUsed, pl.heroAttacksThisTurn, pl.weapon?.durability, thisTurn(pl), pl.hand.map((h) => h.cardId).sort(),
     pl.board.map((m) => [m.cardId, m.attack, m.damage, m.attacksThisTurn, m.taunt, m.divineShield, m.frozen]),
   ].join(':')).join('|');
 }

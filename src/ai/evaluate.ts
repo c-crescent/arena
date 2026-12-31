@@ -5,7 +5,7 @@ import { effectiveCost } from '../engine/resolve';
 import { health } from '../engine/state';
 import type { CardInstance, GameState, Minion, PlayerId, PlayerState, Weapon } from '../engine/types';
 import {
-  ANIMATED_ARMOR, AREA_DAMAGE, best, BURN, CARD, CLASS_BURST, CLASS_SWEEPS, COIN, CURSED, CURSED_BLADE, DEATHRATTLES, EERIE_STATUE, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, HELD, IN_DECK, isSecretCard, MAX_CRYSTALS, POWER_DAMAGE, POWER_VALUE, RENO, TEAM_BUFFS, WEAPON_CLASSES, WILD_GROWTH,
+  ANIMATED_ARMOR, AREA_DAMAGE, best, BURN, CARD, CLASS_BURST, CLASS_SWEEPS, COIN, CTHUN, CURSED, CURSED_BLADE, DEATHRATTLES, DOOMSAYER, DRAGONLORD, EERIE_STATUE, ENGINES, FACE_ONLY, HARD_REMOVAL, hasInspire, HELD, IN_DECK, isSecretCard, MAX_CRYSTALS, NIGHTMARE, POWER_DAMAGE, POWER_VALUE, RENO, SWARMER, TEAM_BUFFS, WEAPON_CLASSES, WEAPON_LEAVES, WHOLE_TURN, WILD_GROWTH,
 } from './knowledge';
 import type { DeckPlan } from './decks/plan';
 import { effigyWorth, waitingEgg } from './plans';
@@ -14,6 +14,9 @@ export const WIN = 1e6;
 // How badly `danger` rates a position the enemy can certainly kill from.
 export const DOOMED = 60;
 const statue = (m: Minion) => m.cardId === EERIE_STATUE && !m.silenced;
+const swarmer = (m: Minion) => m.cardId === SWARMER && !m.silenced;
+// Attack with what the start of its owner's next turn makes of it: Validated Doomsayer goes to 7, Scaled Nightmare doubles.
+const coming = (m: Minion) => (m.silenced ? m.attack : m.cardId === DOOMSAYER ? 7 : m.cardId === NIGHTMARE ? 2 * m.attack : m.attack);
 
 export function minionValue(m: Minion): number {
   if (m.corruption || m.dieAtTurnEnd) return 0;
@@ -21,23 +24,26 @@ export function minionValue(m: Minion): number {
   // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
   const granted = (m.deathrattles ?? []).reduce((sum, id) => sum + (DEATHRATTLES[id] ?? 0), 0) + 3 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
   const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0) + granted;
-  return (statue(m) ? 0.35 * m.attack : m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
+  return (statue(m) ? 0.35 * m.attack : m.cannotAttack ? 0 : swarmer(m) ? 0.5 * m.attack : (m.attack + 0.8 * (coming(m) - m.attack)) * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
 
 const boardValue = (pl: PlayerState) => pl.board.reduce((sum, m) => sum + minionValue(m), 0);
 // A charge is worth less than the hit it makes, or weapons would be saved forever. A Wicked Knife is free to replace.
-const weaponValue = (w: Weapon) => (w.cardId === CURSED_BLADE ? -1.2 : 0) + w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || w.cardId === 'AT_132_ROGUEt' ? 0.2 : 0.45);
+const weaponValue = (w: Weapon) => (w.cardId === CURSED_BLADE ? -1.2 : WEAPON_LEAVES[w.cardId] ?? 0) + w.attack * w.durability * (w.cardId === 'VAN_CS2_082' || w.cardId === 'AT_132_ROGUEt' ? 0.2 : 0.45);
 // A better Hero Power pays off over the turns still to come, so it is worth less to a side close to dying.
 const powerValue = (pl: PlayerState) => (POWER_VALUE[pl.heroPowerId] ?? 0) * Math.min(1, (pl.hp + pl.armor) / 15);
 // Mana crystals pay off every turn that is left, so early ones are worth the most.
 const crystals = (n: number) => 4 * n - 0.17 * n * n;
-const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (hasWindfury(m) ? 2 : 1));
+const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : coming(m) * (hasWindfury(m) ? 2 : 1));
+// Silithid Swarmer attacks only beside its hero.
+const swings = (pl: PlayerState) => !!pl.weapon || pl.heroClass === 'ROGUE' || pl.heroClass === 'DRUID';
+const hitsOf = (pl: PlayerState) => pl.board.map((m) => (swarmer(m) && !swings(pl) ? 0 : attackOf(m)));
 
 // What the attacker's board and weapon can put on the defending hero next turn, past any Taunts.
 export function reach(attacker: PlayerState, defender: PlayerState): number {
   const taunts = defender.board.filter((m) => m.taunt && !m.stealth).reduce((sum, m) => sum + health(m), 0);
-  const hits = attacker.board.map(attackOf);
+  const hits = hitsOf(attacker);
   const minions = hits.reduce((sum, n) => sum + n, 0);
   const armor = defender.board.find((m) => m.cardId === ANIMATED_ARMOR && !m.silenced);
   // Every hit takes 1 until Animated Armor is dead, so the attack that kills it is lost to the hero.
@@ -74,7 +80,7 @@ export const CONTROL: Stance = { aggressor: false, contest: false, pressure: 0, 
 // Mana sunk into the minions played from hand: the tempo a side has banked, in the units the game is played in.
 // Tokens cost nothing to count here; their mana went into the card or hero power that made them.
 // Druid of the Claw's forms are tokens too, but are the card itself.
-const CLAW_FORMS = new Set(['VAN_EX1_165t1', 'VAN_EX1_165t2']);
+const CLAW_FORMS = new Set(['VAN_EX1_165t1', 'VAN_EX1_165t2', 'OG_044a', 'OG_044b', 'OG_044c']);
 export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
   const def = cardDef(m.cardId);
   return sum + (m.corruption || m.dieAtTurnEnd || !(def.collectible || CLAW_FORMS.has(m.cardId)) ? 0 : def.cost);
@@ -83,7 +89,7 @@ export const boardMana = (pl: PlayerState) => pl.board.reduce((sum, m) => {
 export function pressureOn(state: GameState, p: PlayerId): number {
   const me = state.players[p];
   const foe = state.players[1 - p];
-  const attack = foe.board.reduce((sum, m) => sum + attackOf(m), 0) + (foe.weapon?.attack ?? 0);
+  const attack = hitsOf(foe).reduce((sum, n) => sum + n, 0) + (foe.weapon?.attack ?? 0);
   return Math.max(0, Math.min(1, 2.5 * attack / (me.hp + me.armor) - 0.25));
 }
 
@@ -216,6 +222,10 @@ export function evaluate(state: GameState, p: PlayerId, stance: Stance = CONTROL
   if (me.hand.length >= 10) v -= 2;
   if (me.deck.length < 4) v -= (4 - me.deck.length) * (1 + 0.5 * me.fatigue);
   for (const c of me.deck) v += IN_DECK[c.cardId] ?? 0;
+  // What C'Thun has gained counts once he can still come.
+  if (me.cthun && (me.hand.some((h) => h.cardId === CTHUN) || me.deck.some((c) => c.cardId === CTHUN))) v += 0.35 * (me.cthun.attack + me.cthun.health);
+  // Deathwing, Dragonlord brings the Dragons still in hand.
+  if (me.board.some((m) => m.cardId === DRAGONLORD && !m.silenced)) v += 3 * me.hand.filter((h) => cardDef(h.cardId).race === 'DRAGON').length;
   v += danger(state, p) - exposure(state, p);
   if (stance.deck?.worth) v += stance.deck.worth(state, p, stance);
   const burn = me.hand.reduce((sum, h) => sum + (cardDef(h.cardId).type === 'SPELL' && cardDef(h.cardId).cost <= me.maxMana + 1 ? BURN[h.cardId] ?? 0 : 0), 0);
@@ -246,5 +256,5 @@ export function tempo(state: GameState, p: PlayerId): number {
   const early = !inspired(me) && me.maxMana <= 4 && me.heroPowerUsed && me.board.length < 7
     && me.hand.some((h) => cardDef(h.cardId).type === 'MINION' && effectiveCost(state, p, h) <= me.mana + 2);
   const idleSwing = canHeroAttack(state, p) ? heroAttackValue(state, p) : 0;
-  return -(me.maxMana <= 6 ? 1 : 0.6) * unused - 0.8 * me.overloadPending - 0.35 * (next - bestSpend(costs, next)) - 0.2 * taxed - 0.25 * idleSwing - (early ? 1.5 : 0);
+  return -(me.maxMana <= 6 ? 1 : 0.6) * unused - 0.8 * me.overloadPending - 0.35 * (me.hand.some((h) => WHOLE_TURN[h.cardId]) ? 0 : next - bestSpend(costs, next)) - 0.2 * taxed - 0.25 * idleSwing - (early ? 1.5 : 0);
 }

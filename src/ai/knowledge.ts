@@ -9,6 +9,7 @@ export const COIN = 'VAN_GAME_002';
 // Given to the enemy by Curse of Rafaam: 2 damage at the start of each turn until 2 mana gets rid of it.
 export const CURSED = 'LOE_007t';
 export const EERIE_STATUE = 'LOE_107', ANIMATED_ARMOR = 'LOE_119', CURSED_BLADE = 'LOE_118', RENO = 'LOE_011', ANYFIN = 'LOE_026';
+export const CTHUN = 'OG_280', DOOMSAYER = 'OG_200', NIGHTMARE = 'OG_271', SWARMER = 'OG_034', DRAGONLORD = 'OG_317';
 // With all 10 Mana Crystals it gives Excess Mana, a free card draw.
 export const WILD_GROWTH = 'VAN_CS2_013';
 export const MAX_CRYSTALS = 10;
@@ -23,6 +24,7 @@ export const HARD_REMOVAL = new Set([
   'VAN_CS2_022', 'VAN_EX1_246', 'VAN_CS2_076', 'VAN_EX1_622', 'VAN_CS2_234', 'VAN_CS2_108', 'VAN_EX1_309',
   'VAN_EX1_617', 'VAN_EX1_161', 'VAN_CS1_113', 'VAN_EX1_581', 'GVG_031', 'GVG_052', 'GVG_047',
   'AT_001', 'AT_005', 'AT_025', 'AT_044', 'LOE_104',
+  'OG_081', 'OG_086', 'OG_176',
 ]);
 
 export const AREA_DAMAGE = new Set([
@@ -30,6 +32,7 @@ export const AREA_DAMAGE = new Set([
   'VAN_CS2_012', 'VAN_NEW1_007', 'VAN_EX1_129', 'VAN_EX1_400', 'VAN_CS2_233', 'VAN_EX1_407', 'VAN_EX1_312',
   'VAN_EX1_303', 'VAN_EX1_619', 'VAN_DS1_183', 'VAN_EX1_251', 'VAN_CS2_114', 'FP1_019', 'GVG_008',
   'BRM_005', 'BRM_015', 'AT_051', 'AT_078', 'LOE_111',
+  'OG_100', 'OG_116', 'OG_239',
 ]);
 
 // Spells whose worth is the minions they summon, so an opening hand counts them as minions of their cost.
@@ -39,7 +42,7 @@ export const SPELL_BODIES = new Set(['VAN_EX1_160', 'VAN_EX1_248', 'VAN_NEW1_031
 export const TEAM_BUFFS = new Set(['VAN_CS2_011', 'VAN_CS2_046']);
 
 // Cards that wait for something worth their effect, by how much more they are worth in hand than any card.
-export const HELD: Record<string, number> = { LOE_017: 1.5, LOE_113: 1.5, LOEA16_3: 2, LOEA16_4: 2, LOEA16_5: 2 };
+export const HELD: Record<string, number> = { LOE_017: 1.5, LOE_113: 1.5, LOEA16_3: 2, LOEA16_4: 2, LOEA16_5: 2, OG_086: 3, OG_101: 1.5, OG_104: 1.5, OG_114: 1.5, OG_176: 1.5, OG_198: 2 };
 
 // Cards shuffled into the bot's own deck, by what they are worth until drawn.
 export const IN_DECK: Record<string, number> = { LOE_002t: 1.2, LOE_019t: 1.5, LOE_019t2: 2, LOE_110t: -2 };
@@ -53,7 +56,7 @@ export const BURN: Record<string, number> = {
   VAN_EX1_570: 4, VAN_CS2_105: 4, VAN_CS2_005: 2, VAN_EX1_593: 3, VAN_CS2_150: 2, VAN_CS2_141: 1, VAN_CS2_189: 1, VAN_CS2_042: 3,
   GVG_015: 3, GVG_038: 4, GVG_073: 3, GVG_009: 3, BRM_003: 4, BRM_011: 2, BRM_013: 3, BRM_030t: 4,
   AT_037: 2, AT_064: 3, AT_087: 2,
-  LOE_002: 3, LOE_002t: 6,
+  LOE_002: 3, LOE_002t: 6, OG_047: 4, OG_061: 1, OG_080f: 2,
 };
 
 // Burn with no other target. Nothing is gained by holding it once the mana is there.
@@ -97,6 +100,8 @@ export const ENGINES: Record<string, number> = {
   AT_082: 1, AT_085: 3, AT_089: 1, AT_090: 4, AT_099: 4, AT_113: 3, AT_119: 2, AT_127: 3,
   LOE_009: 3, LOE_010: 1, LOE_016: 3, LOE_018: 2, LOE_053: 1, LOE_077: 2, LOE_086: 3, LOE_119: 3,
   AT_003: 1, AT_006: 1, AT_008: 3, AT_014: 2, AT_027: 3, AT_031: 1, AT_039: 1, AT_066: 1, AT_083: 1, AT_100: 3, AT_121: 1,
+  OG_042: 8, OG_044: 2, OG_082: 1, OG_085: 3, OG_113: 2, OG_209: 2, OG_229: 4, OG_290: 1, OG_300: 2, OG_303: 1, OG_308: 2, OG_310: 2,
+  OG_313: 2, OG_318: 2, OG_322: 1, OG_338: -2,
 };
 
 // What a minion leaves its owner when it dies: bodies, cards or buffs, less what it gives the enemy.
@@ -109,6 +114,8 @@ export const DEATHRATTLES: Record<string, number> = {
   FP1_001: -1.5, FP1_029: -1.5, FP1_009: -4,
   GVG_035: 3, GVG_082: 1.5, GVG_096: 3, GVG_105: 5, GVG_110t: 2.5, GVG_114: 7, GVG_115: 1.5,
   LOE_012: 1.5, LOE_046: 0.5, LOE_050: 2, LOE_061: 2, LOE_089: 7, LOE_105: 1.5,
+  OG_045: 1.5, OG_080: 1.2, OG_109: 1.5, OG_120: 2, OG_147: -2.5, OG_151: 0.5, OG_158: 0.7, OG_179: 1, OG_216: 4, OG_221: 1, OG_241: 2,
+  OG_249: 3, OG_256: 2, OG_267: 1, OG_272: 8, OG_323: 1.5, OG_330: 1.5, OG_335: 1.5,
 };
 
 // The stats a Deathrattle leaves its owner: bodies, buffs or a weapon. Random minions count as an average one of their cost.
@@ -116,8 +123,17 @@ export const DEATHRATTLE_STATS: Record<string, number> = {
   VAN_EX1_110: 9, VAN_EX1_383: 8, VAN_EX1_534: 8, VAN_EX1_556: 3,
   FP1_002: 4, FP1_007: 8, FP1_012: 3, FP1_023: 3,
   GVG_096: 4, GVG_105: 8, GVG_114: 10, AT_019: 2, AT_036: 8,
-  LOE_050: 3, LOE_061: 6, LOE_089: 12,
+  LOE_050: 3, LOE_061: 6, LOE_089: 12, OG_158: 2, OG_216: 4, OG_241: 2, OG_249: 4, OG_272: 10,
 };
+
+// The same for weapons: a body, or the weapon back in hand.
+export const WEAPON_LEAVES: Record<string, number> = { OG_031: 4, OG_033: 1.5 };
+
+// Cards that turn all the Mana left into minions, by the Mana they are worth waiting for.
+export const WHOLE_TURN: Record<string, number> = { OG_051: 4, OG_101: 4, OG_114: 4 };
+
+// Spells that fill the board, by how many minions they summon.
+export const FILLS: Record<string, number> = { OG_211: 3, OG_273: 5 };
 
 // Minions that react to what is played after them.
 export const PLAY_TRIGGERS = new Set([
@@ -126,6 +142,7 @@ export const PLAY_TRIGGERS = new Set([
   'GVG_006', 'GVG_025', 'GVG_062', 'GVG_075', 'GVG_104', 'GVG_117', 'BRM_002', 'BRM_020',
   'AT_029', 'AT_045', 'AT_061', 'AT_075', 'AT_121',
   'LOE_016', 'LOE_018', 'LOE_053', 'LOE_077', 'LOE_086',
+  'OG_044', 'OG_082', 'OG_085', 'OG_113', 'OG_209', 'OG_303', 'OG_310', 'OG_313', 'OG_322',
 ]);
 
 // Minions whose place in the line changes what they or their neighbours do.

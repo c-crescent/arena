@@ -1,6 +1,6 @@
 import { legalActions } from '../engine/game';
 import { cardDef } from '../engine/data';
-import type { Action, GameState, PlayerId } from '../engine/types';
+import type { Action, GameState, PlayerId, PlayerState } from '../engine/types';
 import { act } from './choices';
 import { BURN, POWER_DAMAGE } from './knowledge';
 
@@ -8,7 +8,7 @@ const NODES = 5000;
 const GAMBLES = 4;
 const UNSURE = 100;
 // Damage a card can bring that `BURN` does not count, as it is not aimed at the hero.
-const INDIRECT: Record<string, number> = { LOEA16_3: 10, LOEA16_4: 10 };
+const INDIRECT: Record<string, number> = { LOEA16_3: 10, LOEA16_4: 10, OG_104: 10, OG_280: 20 };
 
 // A generous ceiling on this turn's damage, so the search only runs when a kill is conceivable.
 function damageCeiling(state: GameState, p: PlayerId): number {
@@ -32,9 +32,12 @@ export function run(state: GameState, actions: Action[]): GameState {
   return s;
 }
 
+// What earlier plays changed that the board does not show: Cho'gall, Embrace the Shadow and C'Thun's bonuses.
+export const thisTurn = (pl: PlayerState) => [pl.nextSpellCostsHealth, pl.healingHurts, pl.cthun?.attack, pl.cthun?.health];
+
 const key = (s: GameState) => s.players.map((pl) => [
   pl.hp, pl.armor, pl.mana, pl.heroPowerUsed, pl.heroAttacksThisTurn, pl.weapon?.attack, pl.weapon?.durability, pl.heroAttack,
-  pl.hand.map((h) => h.cardId).sort(), pl.secrets.length,
+  pl.hand.map((h) => h.cardId).sort(), pl.secrets.length, thisTurn(pl),
   pl.board.map((m) => [m.cardId, m.attack, m.damage, m.attacksThisTurn, m.taunt, m.divineShield, m.frozen, m.charge, m.windfury]),
 ].join(':')).join('|');
 
