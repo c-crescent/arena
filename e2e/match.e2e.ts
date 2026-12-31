@@ -1283,8 +1283,10 @@ test('a turn shows its ribbon, locks overloaded crystals and turns the hero powe
   await quickMatch(page);
   await setUp(page, [YETI], 0, 5, { me: { overloadPending: 2, heroPowerUsed: true }, foe: { hand: [], deck: [], board: [], maxMana: 0, mana: 0, hp: 30, armor: 0, secrets: [] } });
   await expect(page.locator('.hero-row.mine .power')).toHaveClass(/used/);
+  // The ribbon is there for a quarter of a second here. expect() looks only once a second after its first tries, so it can miss it.
+  const ribbon = page.waitForFunction(() => document.querySelector('.banner')?.textContent === 'Your turn', null, { timeout: 15_000 });
   await page.locator('.end-turn').click();
-  await expect(page.locator('.banner')).toHaveText('Your turn', { timeout: 15_000 });
+  await ribbon;
   await expect(page.locator('.hero-row.mine .mana .lock')).toHaveCount(2);
   for (const lock of await page.locator('.hero-row.mine .mana .lock').all()) await expect(lock).toBeVisible();
   expect(await layoutProblems(page)).toEqual([]);
