@@ -1,4 +1,5 @@
 import { apply, legalActions } from '../engine/game';
+import { act } from './choices';
 import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
@@ -44,7 +45,7 @@ function copiedStats(m: Minion): number {
   const own = cardDef(m.cardId);
   const left = m.silenced ? 0 : DEATHRATTLE_STATS[m.cardId] ?? 0;
   // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
-  const granted = 4 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
+  const granted = (m.deathrattles ?? []).reduce((sum, id) => sum + (DEATHRATTLE_STATS[id] ?? 0), 0) + 4 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
   return m.attack + health(m) + (m.divineShield ? SHIELD_STATS : 0) + left + granted;
 }
 
@@ -58,7 +59,7 @@ function wasted(s: GameState, p: PlayerId, a: Action): boolean {
 
 function expand(from: Plan, p: PlayerId, stance: Stance, anyCopy: boolean): Plan[] {
   return legalActions(from.state, p).filter((a) => a.type !== 'END_TURN' && (anyCopy || !wasted(from.state, p, a))).flatMap((a) => placed(from.state, p, a)).map((action) => {
-    const state = apply(from.state, action).state;
+    const state = act(from.state, action).state;
     state.log = [];
     const waste = from.waste + misplay(from.state, p, action, stance);
     return { actions: [...from.actions, action], state, value: judge(state, p, stance) - waste, waste };
@@ -104,7 +105,7 @@ export function reply(state: GameState): GameState {
     for (const a of legalActions(s, foe)) {
       if (a.type === 'END_TURN') continue;
       if (a.type === 'PLAY' && !threatens(s.players[foe].hand.find((h) => h.iid === a.iid)!.cardId)) continue;
-      const after = apply(s, a).state;
+      const after = act(s, a).state;
       const worth = basic(after, foe);
       if (worth > value) { next = after; value = worth; }
     }
@@ -125,7 +126,7 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
     for (const a of actions) {
       if (s.phase !== 'PLAY') break;
       try {
-        const result = apply(s, a);
+        const result = act(s, a);
         waste += misplay(s, p, a, stance);
         burned += result.events.filter((e) => e.type === 'burn' && e.player === p).length;
         s = result.state;
@@ -135,7 +136,7 @@ function score(worlds: GameState[], actions: Action[], p: PlayerId, stance: Stan
     let turn = tempo(s, p) - 5 * burned - waste + (s.phase === 'PLAY' ? danger(s, p) : 0);
     let before = s.phase === 'PLAY' || s.winner === p ? 0 : -1000;
     if (s.phase === 'PLAY') {
-      s = apply(s, { type: 'END_TURN', player: p }).state;
+      s = act(s, { type: 'END_TURN', player: p }).state;
       if (s.phase === 'PLAY') { before = evaluate(s, p, stance); s = reply(s); }
     }
     // When every line loses, the better position still decides, in case the enemy misses the kill.
@@ -175,7 +176,7 @@ function draws(s: GameState, p: PlayerId, a: Action): boolean {
   const me = s.players[p];
   // Its Excess Mana is free, so the card is as good as drawn.
   if (a.type === 'PLAY' && me.maxMana >= MAX_CRYSTALS && me.hand.find((h) => h.iid === a.iid)?.cardId === WILD_GROWTH) return me.deck.length > 0;
-  try { return apply(s, a).state.players[p].deck.length < s.players[p].deck.length; } catch { return false; }
+  try { return act(s, a).state.players[p].deck.length < s.players[p].deck.length; } catch { return false; }
 }
 
 // Whether an action shows the bot something it could not plan for: a card drawn, or a random totem.
@@ -213,7 +214,7 @@ function drawFirst(worlds: GameState[], p: PlayerId, stance: Stance, chosen: Act
       if (mana.length) variants.push([...mana, a, ...rest.filter((x) => !isMana(x))]);
       break;
     }
-    try { s = apply(s, a).state; s.log = []; } catch { return chosen; }
+    try { s = act(s, a).state; s.log = []; } catch { return chosen; }
   }
   const power: Action = { type: 'POWER', player: p };
   if (!actedThisTurn(start, p) && legalNow(power) && draws(start, p, power)) {
@@ -244,7 +245,7 @@ function drawWithSpareMana(worlds: GameState[], p: PlayerId, stance: Stance, cho
   if (loses(worlds[0], p, last) && !loses(worlds[0], p, chosen)) return chosen;
   const deaths = (actions: Action[]) => worlds.filter((world) => {
     let s = run(world, actions);
-    if (s.phase === 'PLAY') s = apply(s, { type: 'END_TURN', player: p }).state;
+    if (s.phase === 'PLAY') s = act(s, { type: 'END_TURN', player: p }).state;
     if (s.phase === 'PLAY') s = reply(s);
     return s.phase === 'ENDED' && s.winner !== p;
   }).length;
@@ -266,6 +267,14 @@ function candidates(found: Plan[]): Action[][] {
   return picked.map((plan) => plan.actions);
 }
 
+// Which card to take from a Discover: the one with the best turn after it. It is known what is offered, so every world
+// offers the same.
+function answer(worlds: GameState[], p: PlayerId, stance: Stance, start: Plan): Action {
+  const plans = [...candidates(searchTurn(start, p, stance)), ...legalActions(worlds[0], p).map((a) => [a])];
+  const values = plans.map((actions) => score(worlds, actions, p, stance));
+  return plans[values.indexOf(Math.max(...values))][0];
+}
+
 export function createPolicy(_sw: Switches = {}): Policy {
   return (state, rng) => {
     const p = state.active;
@@ -274,6 +283,7 @@ export function createPolicy(_sw: Switches = {}): Policy {
     if (lethal.sure) return lethal.sure[0];
     const stance = state.openLists ? planned(state, p, stanceOf(state, p)) : stanceOf(state, p);
     const start: Plan = { actions: [], state: worlds[0], value: judge(worlds[0], p, stance), waste: 0 };
+    if (state.discovery) return answer(worlds, p, stance, start);
     let plans = [...candidates(searchTurn(start, p, stance)), ...lethal.gambles, []];
     if (state.players[1 - p].secrets.length) {
       // Also plan as if no trap were there, so a full turn is on the table whichever secret this world guessed.

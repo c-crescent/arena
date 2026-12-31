@@ -1,3 +1,4 @@
+import { cardDef } from './data';
 import type { CardDef, Minion } from './types';
 
 export interface EnrageSpec { attack: number; windfury?: boolean; }
@@ -15,6 +16,11 @@ const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298', 'AT_109']);
 
 export function hasMechanic(def: CardDef, m: string): boolean {
   return (def.mechanics ?? []).includes(m);
+}
+
+// Printed, or given by another card.
+export function hasDeathrattle(m: Minion): boolean {
+  return !m.silenced && (hasMechanic(cardDef(m.cardId), 'DEATHRATTLE') || !!m.deathrattles?.length || m.soulOfForest > 0 || m.ancestralSpirit > 0);
 }
 
 export function applyPrintedKeywords(m: Minion, def: CardDef): void {

@@ -6,6 +6,7 @@ import { createPolicy } from '../ai/planner';
 import { parseSwitches, SWITCHES } from '../ai/switches';
 import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { draftDeck } from '../draft/drafter';
+import { CONSTRUCTED_POOL } from '../decks/deck';
 import { OPPONENTS } from '../decks/opponents';
 import { PLAYABLE_CLASSES, type NewGameOptions } from '../engine/game';
 import { pick, seedFromString } from '../engine/rng';
@@ -22,7 +23,7 @@ function matchFor(seed: string, pool: Format): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
   if (pool === 'CONSTRUCTED') {
     const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, OPPONENTS)];
-    return { seed, pool: 'TGT', openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
+    return { seed, pool: CONSTRUCTED_POOL, openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
   }
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];
   return { seed, pool, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL, pool), draftDeck(rng, classes[1], DRAFT_SKILL, pool)] };
@@ -79,7 +80,7 @@ async function main(): Promise<void> {
   const [count = '200', seed = 'tune', ...named] = args;
   const pairs = Number(count);
   const variants = named.length ? named : Object.keys(SWITCHES);
-  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT|CONSTRUCTED]');
+  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT|LOE|OG|CONSTRUCTED]');
   if (pool !== 'CONSTRUCTED' && !POOLS.some((p) => p.id === pool)) throw new Error(`unknown pool: ${pool}`);
   if (!variants.length) throw new Error('no experiments to run: add one to src/ai/switches.ts');
   [base, ...variants].forEach(parseSwitches);

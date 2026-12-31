@@ -3,6 +3,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
+import { CONSTRUCTED_POOL } from '../decks/deck';
 import { OPPONENTS } from '../decks/opponents';
 import type { PlayerId } from '../engine/game';
 import { summarize } from './report';
@@ -21,7 +22,7 @@ function playDeals({ id, seed, from, to }: Job): Deal[] {
     const foe = foes[i % foes.length];
     const firstPlayer = (Math.floor(i / foes.length) % 2) as PlayerId;
     const points = (planned: boolean) => {
-      const { winner } = playGame({ seed: `${seed}-${i}`, pool: 'TGT', openLists: true, deckIds: [planned ? id : null, null], firstPlayer,
+      const { winner } = playGame({ seed: `${seed}-${i}`, pool: CONSTRUCTED_POOL, openLists: true, deckIds: [planned ? id : null, null], firstPlayer,
         classes: [me.heroClass, foe.heroClass], decks: [[...me.cards], [...foe.cards]] }, [defaultPolicy, defaultPolicy], undefined, chooseMulligan);
       return winner === null ? 0.5 : winner === 0 ? 1 : 0;
     };

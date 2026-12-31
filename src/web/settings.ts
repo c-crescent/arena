@@ -1,4 +1,4 @@
-import { upgradePool } from '../draft/cardPool';
+import { POOLS, upgradePool } from '../draft/cardPool';
 import type { PoolId } from '../engine/types';
 
 // How long animations take, for the player's own and the opponent's alike.
@@ -20,7 +20,7 @@ export type Tip = (typeof TIPS)[number];
 // `pool` is the card pool chosen last, which the pool screen offers first next time, `deck` the constructed deck played last,
 // `opponent` the deck chosen last for the constructed opponent, and `tracker` whether the deck tracker is open.
 export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; tracker: boolean; pool?: PoolId; deck?: string; opponent?: string; }
-const POOL_IDS: readonly PoolId[] = ['CLASSIC', 'GVG', 'TGT'];
+const POOL_IDS: readonly PoolId[] = POOLS.filter((p) => p.ready).map((p) => p.id);
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
 const OLD_MINE: Record<string, Speed> = { slow: 'normal', fast: 'very fast', 'very fast': 'very fast' };
 

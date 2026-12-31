@@ -1,6 +1,6 @@
 import { cardDef, poolCards } from '../data';
-import { destroyWeapon, emit, log, runHeroDamageHooks, arrived, together, discarded, react } from '../events';
-import { applyPrintedKeywords } from '../keywords';
+import { destroyWeapon, emit, log, runDeathrattles, runHeroDamageHooks, arrived, together, discarded, react } from '../events';
+import { applyPrintedKeywords, hasMechanic } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
   allMinions, createMinion, findMinion, health, heroImmune, other, refreshAll,
@@ -98,12 +98,13 @@ function clearEnchantments(m: Minion): void {
   m.buffAttack = 0; m.buffHealth = 0; m.tempAttack = 0;
   m.soulOfForest = 0; m.ancestralSpirit = 0; m.wisdom = [];
   m.corruption = false; m.dieAtTurnEnd = false; m.tempStealth = false;
-  delete m.glory; delete m.tempWindfury;
+  delete m.glory; delete m.tempWindfury; delete m.deathrattles;
 }
 
 export function copyMinion(m: Minion, from: Minion): void {
   const { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom } = m;
   Object.assign(m, structuredClone(from), { iid, owner, auraAttack, auraHealth, frozen, attacksThisTurn, summonedTurn, borrowedFrom, echo: false });
+  if (!from.deathrattles) delete m.deathrattles;
 }
 
 // A minion played from hand is logged at once, but `held` leaves what answers its arrival to the caller.
@@ -126,6 +127,28 @@ export function buff(m: Minion, atk: number, hp: number): void {
 
 export function tempBuff(m: Minion, atk: number): void {
   m.tempAttack += atk;
+}
+
+// The Deathrattle of the card with this id, which needs a script, on top of any the minion has.
+export function giveDeathrattle(m: Minion, cardId: string): void {
+  (m.deathrattles ??= []).push(cardId);
+}
+
+// The most Unearthed Raptor has been able to copy since the week it came out.
+const MOST_COPIED = 16;
+
+// Adds all of another minion's Deathrattles, its own and those it was given.
+export function copyDeathrattles(m: Minion, from: Minion): void {
+  if (from.silenced) return;
+  const printed = hasMechanic(cardDef(from.cardId), 'DEATHRATTLE') ? [from.cardId] : [];
+  for (const id of [...printed, ...(from.deathrattles ?? [])].slice(0, MOST_COPIED)) giveDeathrattle(m, id);
+  m.soulOfForest += from.soulOfForest;
+  m.ancestralSpirit += from.ancestralSpirit;
+}
+
+// Sets off a living minion's Deathrattles. What they summon appears to its right.
+export function triggerDeathrattles(state: GameState, m: Minion): void {
+  if (!m.silenced) runDeathrattles(state, m, state.players[m.owner].board.indexOf(m) + 1);
 }
 
 export function destroy(m: Minion): void {

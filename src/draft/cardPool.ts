@@ -1,4 +1,4 @@
-import { ARENA_EXCLUDED, POOL_SETS, poolCards } from '../engine/data';
+import { ARENA_EXCLUDED, POOL_SETS, poolCards, undraftable } from '../engine/data';
 import type { CardClass, CardDef, PoolId, Rarity } from '../engine/types';
 
 export type { PoolId };
@@ -15,11 +15,14 @@ export interface PoolInfo {
   ready: boolean;
 }
 
-// Each pool builds on the last. A pool that is not ready is shown but cannot be chosen.
+// Each pool builds on the last. A pool that is not ready stays out of sight; `npm run tune` can still play it. Before one is
+// made ready, its cards need the owner's ratings (`isRated` in `judge.ts`).
 export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: POOL_SETS.CLASSIC, ready: true },
   { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds Naxxramas and Goblins vs Gnomes, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, boosted: 'GVG', ready: true },
   { id: 'TGT', name: 'Classic to The Grand Tournament', about: 'Everything to August 2015, with Dragons, Inspire and Joust.', sets: POOL_SETS.TGT, boosted: 'TGT', ready: true },
+  { id: 'LOE', name: 'Classic to The League of Explorers', about: 'Everything to November 2015, with Discover.', sets: POOL_SETS.LOE, boosted: 'LOE', ready: false },
+  { id: 'OG', name: 'Classic to Whispers of the Old Gods', about: 'Everything to April 2016.', sets: POOL_SETS.OG, boosted: 'OG', ready: false },
 ];
 
 // Saves from when Naxxramas and Blackrock Mountain had formats of their own move to the next one up.
@@ -39,5 +42,5 @@ export function draftRarity(def: CardDef): DraftRarity {
 }
 
 export function cardPool(cls: CardClass, pool: PoolId = DEFAULT_POOL): CardDef[] {
-  return poolCards(poolInfo(pool).id).filter((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL');
+  return poolCards(poolInfo(pool).id).filter((c) => (c.cardClass === cls || c.cardClass === 'NEUTRAL') && !undraftable(c));
 }

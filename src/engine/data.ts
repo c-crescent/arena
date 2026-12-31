@@ -45,10 +45,15 @@ export const POOL_SETS: Record<PoolId, readonly string[]> = {
   CLASSIC: ['VANILLA'],
   GVG: ['VANILLA', 'NAXX', 'GVG'],
   TGT: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT'],
+  LOE: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE'],
+  OG: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE', 'OG'],
 };
 
 // Promo set: the only cards excluded from Arena before 2016 (hearthstone.wiki.gg/wiki/Arena).
 export const ARENA_EXCLUDED = new Set(['VAN_PRO_001', 'VAN_EX1_112']);
+
+// C'Thun and the cards that name him. Drafts never offered them, but random effects can make them.
+export const undraftable = (c: CardDef): boolean => c.set === 'OG' && /C'Thun/.test(`${c.name} ${c.text}`);
 
 const poolCache = new Map<PoolId, CardDef[]>();
 // Every collectible card a match's pool can hold, of any class, in a stable order.

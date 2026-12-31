@@ -52,3 +52,11 @@ export async function addSet({ set, build, tokens, later = [], adjust = () => {}
   const collectible = added.filter((c) => c.collectible).length;
   console.log(`${set} cards:`, collectible, '| tokens:', added.length - collectible, '| total:', kept.length + added.length);
 }
+
+// The latest data marks some minions with a Spell Damage they do not have, or another figure than they had.
+export function spellDamageAsPrinted(c) {
+  const printed = /Spell Damage(?:<\/b>)? \+(\d+)/.exec(c.text ?? '');
+  delete c.spellDamage;
+  c.mechanics = c.mechanics.filter((m) => m !== 'SPELLPOWER' || printed);
+  if (printed) c.spellDamage = Number(printed[1]);
+}

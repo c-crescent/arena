@@ -98,8 +98,10 @@ export function trigger(state: GameState, player: PlayerId, cardId: string, iid:
   if (!reporting) { run(); return; }
   const at = state.log.length;
   const before = JSON.stringify(state.players);
-  run();
-  if (state.log.length > at || JSON.stringify(state.players) !== before) state.log.splice(at, 0, { type: 'triggered', player, cardId, iid });
+  // Logged even if a Discover stops the trigger halfway, so the play has the same events when it goes on.
+  try { run(); } finally {
+    if (state.log.length > at || JSON.stringify(state.players) !== before) state.log.splice(at, 0, { type: 'triggered', player, cardId, iid });
+  }
 }
 
 // Everything that answers an event, for one already in the log.
@@ -189,6 +191,7 @@ export function runDeathrattles(state: GameState, m: Minion, pos: number): void 
   for (let t = 0; t < times; t++) {
     const dr = deathrattleLookup(m.cardId);
     if (dr) dr(state, m);
+    for (const id of [...(m.deathrattles ?? [])]) deathrattleLookup(id)?.(state, m);
     for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
     for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
   }

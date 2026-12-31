@@ -25,7 +25,7 @@ import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause,
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, playable, shelfOf, WHY, type Duel, type Playable } from './building';
 import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
-import { addCard as withCard, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
+import { addCard as withCard, CONSTRUCTED_POOL, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
 import { pageAt } from '../decks/browse';
 import { cardBack, cardFace, portrait } from './pieces';
 import { COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
@@ -1353,7 +1353,7 @@ function startDuel(deck: Playable): void {
   v.settings.deck = deck.id;
   saveSettings();
   v.place = 'constructed';
-  beginMatch(newGame({ seed: crypto.randomUUID(), pool: 'TGT', openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
+  beginMatch(newGame({ seed: crypto.randomUUID(), pool: CONSTRUCTED_POOL, openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
   save();
   draw();
   openMatch();

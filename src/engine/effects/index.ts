@@ -8,6 +8,8 @@ import './naxx';
 import './gvg';
 import './brm';
 import './tgt';
+import './loe-class';
+import './loe-neutral';
 
 export { HERO_POWER_TARGETS } from './cards3';
 
