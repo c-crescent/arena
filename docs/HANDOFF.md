@@ -228,9 +228,9 @@ C'Thun and his 17 cards, the five Forbidden cards, Yogg-Saron, N'Zoth and so on.
 
 - **Targets** of all 134 cards are in `targets-og.ts`, from the play requirements in the launch data. `Enrage` for Aberrant Berserker and
   Bloodhoof Brave is in `keywords.ts`. So a card script should need no shared file.
-- **For the screen.** New events: `cthun` (`attack`, `health`, `taunt`; show it only if `shown`, since a player without a C'Thun gives nothing away) and
-  `randomCast` (`cardId`, `target`, `iid` of the caster, `fizzled`; a secret has `secret` and no `cardId`). Shifter Zerus uses `handTransform`. None of
-  the first two is drawn or in the match log yet. `cardFace` shows only `handAttack` and `handHealth`, not 1/1 copies or C'Thun's bonuses.
+- **For the screen.** Events: `cthun` (`attack`, `health`, `taunt`; shown only if `shown`, since a player without a C'Thun gives nothing away) and
+  `randomCast` (`cardId`, `target`, `iid` of the caster, `fizzled`; a secret has `secret` and no `cardId`). Shifter Zerus uses `handTransform`.
+  Buffs from Yogg-Saron's spells show only after his last one, as the engine does not log them.
 - **Opponent.** The cards are in the lists of `ai/knowledge.ts`. `oldGods` in `ai/plans.ts` says what a card loses by being played too early or for nothing, in Arena
   too: without it the bot casts such cards only to use up its Mana. `coming` in `evaluate.ts` is a minion's Attack after its owner's next turn starts.
   `positionKey` and the lethal search tell apart positions by `thisTurn` (Cho'gall, Embrace the Shadow, C'Thun's bonuses). It has no sense of what

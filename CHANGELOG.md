@@ -18,6 +18,13 @@ Notable changes to Classic HS, newest first. The format follows
   at launch.
 - The opponent knows the new cards. It saves the Forbidden cards for a turn with Mana to spend, does not fill a board that has no
   room, keeps DOOM! for a board it has lost, and fears Validated Doomsayer and Scaled Nightmare for what they will be next turn.
+- C'Thun appears beside the board with his new numbers when he grows, and his card in your hand shows them. Yogg-Saron's spells
+  are shown one by one and logged, greyed out when they do nothing. An enemy secret among them is not named.
+
+### Changed
+- Cards added to a hand fly there and are logged; of the opponent's, only that there was one. Secrets lost to Flare and a new
+  Hero Power are shown and logged too.
+- A minion card whose stats changed in your hand shows the new Attack and Health instead of a +1/+1 badge.
 
 ## [0.10.0] - 2026-12-31
 
