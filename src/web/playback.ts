@@ -1,5 +1,5 @@
 import { CTHUN, handStats } from '../engine/cthun';
-import { cardDef } from '../engine/data';
+import { cardDef, hasDef } from '../engine/data';
 import { effectiveCost, HERO_ATTACKER, partOfHit } from '../engine/game';
 import { costsHealth } from '../engine/paying';
 import { powerCost, powerUsesAllowed } from '../engine/power';
@@ -48,7 +48,7 @@ export function heft(cardId: string): number {
 
 const YOGG = 'OG_134';
 const JARAXXUS = 'VAN_EX1_323';
-export const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
+export const isSecretCard = (id: string) => hasDef(id) && (cardDef(id).mechanics ?? []).includes('SECRET');
 
 // The engine reports a battlecry or hero power's effects before the card or power itself, and an attack
 // only after secrets have changed or stopped it. People need the cause first.

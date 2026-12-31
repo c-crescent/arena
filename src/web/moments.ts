@@ -4,8 +4,8 @@ import { actor, CARD, inOut, layer, mix, quake, random, ripple, run, scatter, sh
 
 import { moment, sound } from './sound';
 
-const BLOOD: Colors = ['#ffd0c8', '#e2452f', '#6d0f14'];
-const EARTH: Colors = ['#e8dcc0', '#b59a6e', '#6d5a43'];
+export const BLOOD: Colors = ['#ffd0c8', '#e2452f', '#6d0f14'];
+export const EARTH: Colors = ['#e8dcc0', '#b59a6e', '#6d5a43'];
 const { fire: FIRE, holy: HOLY, lightning: STORM, slash: METAL, nature: LEAVES, fel: FEL } = COLORS;
 const span = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
 const nothing = () => undefined;
@@ -238,7 +238,7 @@ export async function usePower(id: string, find: Find, hero: Spot | null, deck: 
   });
 }
 
-async function closePlates(at: Spot): Promise<void> {
+export async function closePlates(at: Spot): Promise<void> {
   const [w, h] = [at.w * 1.5, at.w * 1.65];
   const plates = PLATES.map((d, i) => pictured(`<path d="${d}" fill="${i ? '#8d99a3' : '#aab3bb'}" stroke="#e6ebef" stroke-width="3"/>`, w, h));
   const put = (gap: number, opacity: number, size = 1) => plates.forEach((el, i) => { el.style.transform = `translate(${at.x - w / 2 + (i ? gap : -gap)}px, ${at.y - h / 2}px) scale(${size})`; el.style.opacity = String(opacity); });

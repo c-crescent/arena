@@ -59,5 +59,5 @@ export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !=
 export const destroys = (id: string) => /destroy/i.test(text(id));
 export const poisons = (id: string) => /destroy any minion damaged by/i.test(text(id));
 export const hitsAll = (id: string) => /damage to all/i.test(text(id));
-// Arcane Missiles and the like: every missile is seen on its own.
-export const splits = (id: string) => /randomly split/i.test(text(id));
+// Arcane Missiles and the like, and Bouncing Blade: every missile is seen on its own.
+export const splits = (id: string) => /randomly split|repeat until/i.test(text(id));
