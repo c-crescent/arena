@@ -1,4 +1,5 @@
-import { powerUsesAllowed } from './power';
+import { empowerArrival } from './cthun';
+import { isTotemCard, powerUsesAllowed } from './power';
 import { refreshAuras } from './aura';
 import { cardDef } from './data';
 import { applyPrintedKeywords, enrageActive } from './keywords';
@@ -37,6 +38,8 @@ export function createMinion(state: GameState, cardId: string, owner: PlayerId, 
   const board = state.players[owner].board;
   const pos = position === undefined ? board.length : Math.max(0, Math.min(position, board.length));
   board.splice(pos, 0, m);
+  empowerArrival(state.players[owner], m);
+  if (isTotemCard(cardId)) state.players[owner].totemsSummoned = (state.players[owner].totemsSummoned ?? 0) + 1;
   return m;
 }
 

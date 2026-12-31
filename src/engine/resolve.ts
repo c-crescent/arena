@@ -1,8 +1,12 @@
 import { costAuraDelta } from './aura';
+import { choosesBoth, runChosen } from './both';
+import { resolveSpell } from './cast';
 import { cardDef } from './data';
 import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
 import { emit, log, processDeaths, arrived, react } from './events';
+import { dress } from './hand';
+import { canPay, pay } from './paying';
 import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
 import { powerCost, powerUsesAllowed } from './power';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
@@ -18,7 +22,7 @@ function battlecry(def: CardDef, c: Ctx): void {
   if (!script?.battlecry) return;
   const twice = (def.mechanics ?? []).includes('BATTLECRY') && !script.chooseOne && !TRANSFORMS_ONCE.has(def.id)
     && c.state.players[c.player].board.some((m) => m.cardId === 'LOE_077' && !m.silenced);
-  for (let i = twice ? 2 : 1; i > 0; i--) script.battlecry(c);
+  for (let i = twice ? 2 : 1; i > 0; i--) runChosen(def.id, script.battlecry, c);
 }
 
 const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
@@ -43,8 +47,8 @@ export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance)
 export function canPlayCard(state: GameState, p: PlayerId, hand: CardInstance): boolean {
   if (state.phase !== 'PLAY' || state.active !== p) return false;
   const pl = state.players[p];
-  if (effectiveCost(state, p, hand) > pl.mana) return false;
   const def = cardDef(hand.cardId);
+  if (!canPay(pl, def, effectiveCost(state, p, hand))) return false;
   if (def.type === 'MINION' && pl.board.length >= 7) return false;
   if (isSecret(def) && (pl.secrets.includes(def.id) || pl.secrets.length >= 5)) return false;
   const req = PLAY_REQUIREMENTS[hand.cardId];
@@ -62,27 +66,29 @@ export function playCard(
   const hand = pl.hand[hi];
   if (!canPlayCard(state, p, hand)) throw new Error('card not playable');
   const def = cardDef(hand.cardId);
-  const script = getScript(hand.cardId);
+  const both = choosesBoth(state, p, hand.cardId);
+  if (both) choice = undefined;
   const combo = pl.cardsPlayedThisTurn > 0;
   if (target) {
     const legal = validTargets(state, p, hand.cardId, { choice, combo, spell: def.type === 'SPELL' });
     if (!legal.some((t) => sameTarget(t, target))) throw new Error('illegal target');
   }
-  pl.mana -= effectiveCost(state, p, hand);
+  const cost = effectiveCost(state, p, hand);
   pl.hand.splice(hi, 1);
+  pay(state, p, def, cost);
 
   if (def.type === 'MINION') {
     const m = P.summon(state, p, hand.cardId, position, undefined, true);
     if (!m) throw new Error('board full');
     // Spent before the battlecry, so a Dragon Consort leaves its own discount for the next one.
     if (def.race === 'DRAGON') delete pl.dragonDiscount;
-    if (hand.handAttack || hand.handHealth) { P.buff(m, hand.handAttack ?? 0, hand.handHealth ?? 0); refreshAll(state); }
+    dress(state, m, hand);
     // Every "whenever", on playing and then on summoning, comes before the Battlecry, and every "after" behind it.
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, iid: m.iid, overload: def.overload ?? 0 });
     emit(state, { type: 'minionPlayed', player: p, cardId: hand.cardId, iid: m.iid });
     react(state, { type: 'minionSummoned', player: p, iid: m.iid, cardId: hand.cardId });
     processDeaths(state);
-    battlecry(def, { state, player: p, target, choice, source: m, combo, sd: 0 });
+    battlecry(def, { state, player: p, target, choice, both, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
     if (def.overload) pl.overloadPending += def.overload;
@@ -106,15 +112,17 @@ export function playCard(
       if (isSecret(def)) pl.secrets = pl.secrets.filter((id) => id !== hand.cardId);
       log(state, 'countered', { player: p, cardId: hand.cardId });
     } else if (isSecret(def)) {
+      pl.spellsCastThisGame = (pl.spellsCastThisGame ?? 0) + 1;
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
+      pl.spellsCastThisGame = (pl.spellsCastThisGame ?? 0) + 1;
       if (def.overload) pl.overloadPending += def.overload;
       // What the "whenever" effects killed is gone before the spell does anything.
       processDeaths(state);
       const t = redirectSpellTarget(state, p, target);
       state.spellMult = velenMult(state, p);
       try {
-        script?.spell?.({ state, player: p, target: t, choice, combo, sd: pl.spellDamageTotal });
+        resolveSpell(hand.cardId, { state, player: p, target: t, choice, both, combo, sd: pl.spellDamageTotal });
       } finally {
         state.spellMult = 1;
       }
@@ -160,7 +168,7 @@ export function canUsePower(state: GameState, p: PlayerId): boolean {
     const totems = ['VAN_CS2_050', 'VAN_CS2_051', 'VAN_CS2_052', 'VAN_NEW1_009'];
     if (totems.every((t) => pl.board.some((m) => m.cardId === t))) return false;
   }
-  if (['VAN_HERO_04bp', 'VAN_EX1_tk33', 'AT_132_PALADIN', 'AT_132_SHAMAN'].includes(id) && pl.board.length >= 7) return false;
+  if (['VAN_HERO_04bp', 'OG_006b', 'VAN_EX1_tk33', 'AT_132_PALADIN', 'AT_132_SHAMAN'].includes(id) && pl.board.length >= 7) return false;
   return true;
 }
 

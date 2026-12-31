@@ -1,13 +1,17 @@
 import { cardDef, poolCards } from '../data';
-import { destroyWeapon, emit, log, runDeathrattles, runHeroDamageHooks, arrived, together, discarded, react } from '../events';
+import { bySpell, destroyWeapon, emit, log, runDeathrattles, runHeroDamageHooks, arrived, together, discarded, react } from '../events';
 import { applyPrintedKeywords, hasMechanic } from '../keywords';
 import { pick, randInt } from '../rng';
 import {
   allMinions, createMinion, findMinion, health, heroImmune, other, refreshAll,
 } from '../state';
+import { drawnDiscount } from '../transforming';
 import type { CardDef, GameState, Minion, PlayerId, Target } from '../types';
 
 export interface Source { player: PlayerId; iid?: number; }
+
+// Betrayal's damage has a minion as its source, so it is not the spell's.
+const fromSpell = (src?: Source) => (bySpell() && src && src.iid === undefined ? { spell: true } : {});
 
 export function targetMinion(state: GameState, t?: Target): Minion | undefined {
   return t?.kind === 'minion' ? findMinion(state, t.iid) : undefined;
@@ -20,7 +24,7 @@ export function damageMinion(state: GameState, m: Minion, amount: number, src?: 
   let effective = amount;
   if (state.players[m.owner].shoutActive) effective = Math.min(amount, Math.max(0, health(m) - 1));
   m.damage += effective;
-  emit(state, { type: 'damage', kind: 'minion', iid: m.iid, player: m.owner, amount, sourcePlayer: src?.player, sourceIid: src?.iid });
+  emit(state, { type: 'damage', kind: 'minion', iid: m.iid, player: m.owner, amount, sourcePlayer: src?.player, sourceIid: src?.iid, ...fromSpell(src) });
   if (health(m) <= 0) m.pendingDestroy = true;
   return amount;
 }
@@ -35,7 +39,7 @@ export function damageHero(state: GameState, p: PlayerId, amount: number, src?: 
   pl.armor -= absorbed;
   const rest = amount - absorbed;
   pl.hp -= rest;
-  emit(state, { type: 'damage', kind: 'hero', player: p, amount, sourcePlayer: src?.player, sourceIid: src?.iid });
+  emit(state, { type: 'damage', kind: 'hero', player: p, amount, sourcePlayer: src?.player, sourceIid: src?.iid, ...fromSpell(src) });
   return amount;
 }
 
@@ -45,9 +49,12 @@ export function dealDamage(state: GameState, t: Target, amount: number, src?: So
   return m ? damageMinion(state, m, amount, src) : 0;
 }
 
+// Auchenai Soulpriest, and Embrace the Shadow for a turn.
+const healingHurts = ({ players, active }: GameState) => players[active].healingHurts || players[active].board.some((x) => x.cardId === 'VAN_EX1_591' && !x.silenced);
+
 export function healMinion(state: GameState, m: Minion, amount: number, src?: Source): void {
   amount *= state.spellMult;
-  if (state.players[state.active].board.some((x) => x.cardId === 'VAN_EX1_591' && !x.silenced)) {
+  if (healingHurts(state)) {
     damageMinion(state, m, amount, src, true);
     return;
   }
@@ -61,7 +68,7 @@ export function healMinion(state: GameState, m: Minion, amount: number, src?: So
 export function healHero(state: GameState, p: PlayerId, amount: number, src?: Source): void {
   amount *= state.spellMult;
   const pl = state.players[p];
-  if (state.players[state.active].board.some((x) => x.cardId === 'VAN_EX1_591' && !x.silenced)) {
+  if (healingHurts(state)) {
     damageHero(state, p, amount, src, true);
     return;
   }
@@ -88,7 +95,7 @@ export function drawCards(state: GameState, p: PlayerId, n: number, costMod = 0)
     }
     const card = pl.deck.shift()!;
     if (pl.hand.length >= 10) { log(state, 'burn', { player: p, cardId: card.cardId }); continue; }
-    card.costMod += costMod;
+    card.costMod += costMod - drawnDiscount(pl, card.cardId);
     pl.hand.push(card);
     emit(state, { type: 'draw', player: p, cardId: card.cardId, iid: card.iid });
   }

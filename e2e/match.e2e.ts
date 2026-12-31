@@ -76,7 +76,7 @@ async function setUp(page: Page, hand: string[], minions: number, mana = 10, ext
     const saved = JSON.parse(localStorage.getItem(key)!);
     const [me, foe] = saved.game.players;
     Object.assign(saved.game, { active: 0, phase: 'PLAY', winner: null });
-    me.hand = hand.map((cardId, i) => ({ ...me.hand[0], cardId, iid: 9000 + i }));
+    me.hand = hand.map((cardId, i) => ({ costMod: 0, ...me.hand[0], cardId, iid: 9000 + i }));
     me.mana = me.maxMana = mana;
     const minion = {
       cardId: yeti, baseAttack: 4, baseHealth: 5, buffAttack: 0, buffHealth: 0, auraAttack: 0, auraHealth: 0, tempAttack: 0, damage: 0,
