@@ -19,7 +19,7 @@ Progress saves in the browser. `npm run sim` plays headless runs.
 
 ## Highlights
 - **Faithful June 2014 pool**: the 380 Classic (`VAN_`) cards with their launch stats, and Arena formats up to
-  Goblins vs Gnomes, The Grand Tournament or The League of Explorers, with the expansions in between, chosen before a run.
+  Goblins vs Gnomes, The Grand Tournament or Whispers of the Old Gods, with the expansions in between, chosen before a run.
 - **TypeScript, one engine** shared by a browser GUI and a headless Node simulator.
 - **Static GitHub Pages deploy**: no backend; card art hotlinked from the Hearthstone wiki.
 - **Tunable AI**: strategy changes are default-off experiment switches, compared in batch

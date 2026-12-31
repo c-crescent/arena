@@ -33,7 +33,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `discover.ts` | Discover: see [below](#discover). |
 | `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Dart Trap and Sacred Trial are in `secrets.ts`. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. Two triggers that are not logged serve them: `afterMinionPlayed` (after secrets, before `afterSummon`) and `overload`; every Overload has to go through `overload()` in `resolve.ts`. |
 | `cthun.ts`, `paying.ts`, `both.ts`, `cast.ts`, `hand.ts`, `transforming.ts`, `targets-og.ts` | The rules of Whispers of the Old Gods: see [below](#whispers-of-the-old-gods). |
-| `effects/og-rules.ts` and the other `effects/og-*.ts` | Whispers of the Old Gods scripts (ids `OG_*`): the 42 cards the rules were built for, and five files for the other 92, still empty. |
+| `effects/og-rules.ts` and the other `effects/og-*.ts` | Whispers of the Old Gods scripts (ids `OG_*`): the 42 cards the rules were built for, and five files for the other 92. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -45,8 +45,8 @@ Record user-visible changes in `CHANGELOG.md`.
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament, Classic to The League of Explorers; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
-| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG, TGT or LOE; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament, Classic to Whispers of the Old Gods; `upgradePool` moves saves from the retired three) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG, TGT or OG; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card, otherwise a random one. Below zero it is the chance of taking the least valuable one. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
@@ -193,9 +193,9 @@ do not see those yet.
 
 ## Releasing a new set
 
-- **Arena:** set `ready` on the pool in `draft/cardPool.ts`. Until then the format is out of sight, but `npm run tune -- --pool LOE` or `OG` plays it. First put the owner's
-  ratings into `data/ratings.json` and take the set off `AWAITING_RATINGS` in `draft/judge.ts`; a test fails for a ready pool with unrated cards. When
-  Whispers of the Old Gods is ready, `LOE` moves to `RETIRED`.
+- **Arena:** set `ready` on the pool in `draft/cardPool.ts`, once the owner's ratings are in `data/ratings.json`; a test fails for a ready pool with
+  unrated cards. Until then the format is out of sight, but `npm run tune -- --pool` plays it if its unrated cards are given a value in `draft/judge.ts`.
+  A pool that the next one replaces moves to `RETIRED`.
 - **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
   tools in `src/sim/`. The tests that count 698 cards change with it.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
@@ -210,8 +210,8 @@ do not see those yet.
 
 ## Whispers of the Old Gods
 
-The rules are in place and 42 of the 134 cards use them, all in `effects/og-rules.ts`: C'Thun and his 17 cards, the five Forbidden
-cards, Yogg-Saron, N'Zoth and so on. The other 92 only have data. Launch behaviour comes from the wiki's pages of summer 2016.
+All 134 cards are built, with launch behaviour from the wiki's pages of summer 2016. `effects/og-rules.ts` has the 42 that needed a rule of their own:
+C'Thun and his 17 cards, the five Forbidden cards, Yogg-Saron, N'Zoth and so on. The others are in the five `og-*` files by class and number.
 
 | Need | Use |
 |---|---|
@@ -228,16 +228,19 @@ cards, Yogg-Saron, N'Zoth and so on. The other 92 only have data. Launch behavio
 
 - **Targets** of all 134 cards are in `targets-og.ts`, from the play requirements in the launch data. `Enrage` for Aberrant Berserker and
   Bloodhoof Brave is in `keywords.ts`. So a card script should need no shared file.
-- **Card files.** `og-druid-hunter-mage.ts` (19 cards), `og-paladin-priest-rogue.ts` (18), `og-shaman-warlock-warrior.ts` (18), `og-neutral-1.ts` (OG_042 to
-  OG_200, 18) and `og-neutral-2.ts` (OG_247 to OG_340, 19) are already imported. Give each a test file of its own.
-- **For the screen.** New events: `cthun` (`attack`, `health`, `taunt`; show it only if `shown`, since a player without a C'Thun gives nothing away) and
-  `randomCast` (`cardId`, `target`, `iid` of the caster, `fizzled`; a secret has `secret` and no `cardId`). Shifter Zerus uses `handTransform`. None of
-  the first two is drawn or in the match log yet. `cardFace` shows only `handAttack` and `handHealth`, not 1/1 copies or C'Thun's bonuses.
-- **For the bot.** It plays these cards by the search alone. `positionKey` in `planner.ts` and `key` in `lethal.ts` do not see the new fields, so
-  two positions that differ only in Cho'gall's or Embrace the Shadow's effect or in C'Thun's bonuses count as one. The Forbidden cards need a reason to wait.
+- **For the screen.** Events: `cthun` (`attack`, `health`, `taunt`; shown only if `shown`, since a player without a C'Thun gives nothing away) and
+  `randomCast` (`cardId`, `target`, `iid` of the caster, `fizzled`; a secret has `secret` and no `cardId`). Shifter Zerus uses `handTransform`.
+  Buffs from Yogg-Saron's spells show only after his last one, as the engine does not log them.
+- **Opponent.** The cards are in the lists of `ai/knowledge.ts`. `oldGods` in `ai/plans.ts` says what a card loses by being played too early or for nothing, in Arena
+  too: without it the bot casts such cards only to use up its Mana. `coming` in `evaluate.ts` is a minion's Attack after its owner's next turn starts.
+  `positionKey` and the lethal search tell apart positions by `thisTurn` (Cho'gall, Embrace the Shadow, C'Thun's bonuses). It has no sense of what
+  Yogg-Saron's spells may do beyond the ten worlds it imagines, and no reason to save cards for C'Thun.
+- **With Naga Sea Witch**, the discounts of Thing from Below and Blackwater Pirate and the 1 Mana of Shadowcaster's copy go by order of arrival, like all others.
 - **Approximations.** A spell cast at random that you could not have played yourself, such as Cleave against one minion, does nothing. Starfall with Fandral deals
   5 to a friendly target, not the 7 of a launch bug. Damage from cards that go off when drawn, such as the Burrowing Mine, does not
   heal through Hallazeal. A silenced C'Thun gains nothing more; the wiki of the time says both.
+  Ragnaros, Lightlord does not save a minion that took lethal damage at the end of the turn. Aberrant Berserker, damaged when Darkspeaker swaps
+  its stats, gets its +2 Attack again when next damaged. With Brann Bronzebeard, Malkorok's first weapon still runs its Deathrattle.
 
 ## The Grand Tournament
 
@@ -342,7 +345,7 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|LOE\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
 | `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
 | `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |

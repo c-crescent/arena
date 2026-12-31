@@ -1,6 +1,7 @@
 import { cardDef, hasDef } from '../engine/data';
+import { effectiveCost } from '../engine/game';
 import type { Action, CardClass, GameEvent, GameState, PlayerId, Target } from '../engine/types';
-import { arrange, chosenCard, CURSED, curseDamage, isSecretCard, putInPiles, REPLACES_ALL } from './playback';
+import { arrange, chosenCard, CURSED, curseDamage, healthPaid, isSecretCard, newCards, putInPiles, REPLACES_ALL, SPENDS_ALL } from './playback';
 
 const PSEUDO: Record<string, { name: string; text: string }> = {
   SHADOWFORM_1: { name: 'Mind Spike', text: 'Deal 2 damage.' },
@@ -37,14 +38,17 @@ export function plainText(id: string): string {
   return cardTextHtml(id).replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, c: string) => String.fromCharCode(Number(c)));
 }
 
+// What a card in hand shows in place of its printed numbers.
+export interface Held { attack: number; health: number; blood: boolean; }
+
 // What a screen reader says for a card: everything its picture shows.
-export function cardLabel(id: string, cost?: number): string {
+export function cardLabel(id: string, cost?: number, held?: Held): string {
   const text = plainText(id);
   if (!hasDef(id)) return `${cardName(id)}. ${text}`;
   const def = cardDef(id);
-  const stats = def.type === 'MINION' ? `, ${def.attack ?? 0} attack, ${def.health ?? 0} health`
+  const stats = def.type === 'MINION' ? `, ${held?.attack ?? def.attack ?? 0} attack, ${held?.health ?? def.health ?? 0} health`
     : def.type === 'HERO_POWER' ? ', Hero Power' : def.type === 'WEAPON' ? `, weapon, ${def.attack ?? 0} attack, ${def.durability ?? 0} durability` : ', spell';
-  return esc(`${def.name}, ${cost ?? def.cost} mana${stats}${text ? `. ${text}` : ''}`);
+  return esc(`${def.name}, ${cost ?? def.cost} ${held?.blood ? 'Health' : 'mana'}${stats}${text ? `. ${text}` : ''}`);
 }
 
 export function choiceTexts(id: string): string[] {
@@ -53,8 +57,35 @@ export function choiceTexts(id: string): string[] {
 
 const ANCIENT_CURSE = 'LOE_110t';
 const DJINNI = 'LOE_053';
+const shortName = (id: string) => cardName(id).split(',')[0];
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
+
+// Secrets that Flare or Eater of Secrets took away.
+function vanished(events: GameEvent[], was: string[], now: string[], p: PlayerId): string[] {
+  const used = new Set(events.filter((e) => e.type === 'secretStolen' || (e.type === 'secretRevealed' && e.player === p)).map((e) => e.cardId));
+  return was.filter((id) => !now.includes(id) && !used.has(id));
+}
+
+// Cards that came into a hand, leaving out draws, returns and what has a line of its own.
+function gained(events: GameEvent[], before: GameState, after: GameState, human: PlayerId, action: Action, played: string | undefined): LogLine[] {
+  const drawn = new Set(events.filter((e) => e.type === 'draw').map((e) => e.iid));
+  const told = new Set(putInPiles(played, before, after).flatMap(({ cards }) => cards.map((c) => c.iid)));
+  if (action.type === 'DISCOVER' && before.discovery) told.add(chosenCard(before, after, action).card?.iid ?? -1);
+  const back = [0, 1].map((p) => events.filter((e) => e.type === 'return' && e.player === p).length);
+  const fresh = newCards(before, after).filter(({ who, card, fromDeck }) => {
+    if (drawn.has(card.iid) || told.has(card.iid)) return false;
+    return fromDeck || back[who] <= 0 || !before.players.some((pl) => pl.board.some((m) => m.cardId === card.cardId)) || back[who]-- <= 0;
+  });
+  return ([0, 1] as PlayerId[]).flatMap((p): LogLine[] => {
+    const cards = fresh.filter(({ who }) => who === p);
+    const n = cards.length;
+    if (!n) return [];
+    if (p !== human) return [{ who: p, text: `Opponent gets ${n === 1 ? 'a card' : `${n} cards`}` }];
+    const names = [...new Set(cards.map(({ card }) => card.cardId))].map((id) => { const k = cards.filter(({ card }) => card.cardId === id).length; return `${k > 1 ? `${k} copies of ` : ''}${cardName(id)}`; });
+    return [{ who: p, text: `You get ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ` : ''}${names.at(-1)}`, cardId: cards[0].card.cardId }];
+  });
+}
 
 // Turns engine events into lines the human may see. An opponent's secret must never be named here.
 export function narrate(events: GameEvent[], before: GameState, after: GameState, human: PlayerId, action: Action): LogLine[] {
@@ -69,6 +100,13 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
   const on = (e: GameEvent) => (e.target ? ` on ${named(e.target as Target)}` : '');
   const start = (s: string) => s[0].toUpperCase() + s.slice(1);
   const lines: LogLine[] = [];
+  const grown = before.players.map((pl) => [6 + (pl.cthun?.attack ?? 0), 6 + (pl.cthun?.health ?? 0)]);
+  const same = (e: GameEvent) => grown[e.player as PlayerId][0] === e.attack && grown[e.player as PlayerId][1] === e.health;
+  const spent = (id: string) => {
+    if (action.type !== 'PLAY' || !SPENDS_ALL.has(id) || events.some((e) => e.type === 'countered')) return '';
+    const pl = before.players[action.player];
+    return `, spending ${pl.mana - effectiveCost(before, action.player, pl.hand.find((h) => h.iid === action.iid)!)} Mana`;
+  };
   if (action.type === 'DISCOVER' && before.discovery) {
     const [who, you, { id, card }] = [action.player, action.player === human, chosenCard(before, after, action)];
     const full = cardDef(id).type !== 'HERO_POWER' && !card ? ', but the hand is full' : '';
@@ -87,7 +125,10 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
   const setSecrets = new Set(events.filter((e) => e.type === 'secretPlayed').map((e) => `${String(e.player)}:${String(e.cardId)}`));
   const stolen = new Set(events.filter((e) => e.type === 'secretStolen').map((e) => e.cardId));
   const curses = curseDamage(events);
-  for (const e of arrange(events, action)) {
+  const paid = healthPaid(events, action);
+  const taunting = [0, 1].map((p) => !!before.players[p as PlayerId].cthun?.taunt);
+  const arranged = arrange(events, action);
+  for (const [i, e] of arranged.entries()) {
     const who = (e.player ?? null) as PlayerId | null;
     const you = who === human;
     const subject = you ? 'You' : 'Opponent';
@@ -95,10 +136,26 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     const cardId = e.cardId as string | undefined;
     if (e.type === 'turnStart' && e.turn !== undefined) lines.push({ who, text: you ? 'Your turn' : "Opponent's turn" });
     else if (curses.has(e)) lines.push({ who, text: `${cardName(CURSED)} deals ${String(e.amount)} damage to ${hero(who)}`, cardId: CURSED });
-    else if (e.type === 'triggered' && cardId === DJINNI && played) lines.push({ who, text: `${cardName(DJINNI)} copies ${cardName(played)}`, cardId: DJINNI });
+    else if (e === paid) lines.push({ who, text: `${verb('pay')} ${String(e.amount)} Health for it` });
+    else if (e.type === 'cthun') {
+      if (!e.shown) continue;
+      const whole = `${you ? 'Your' : "The opponent's"} C'Thun `;
+      const text = `${whole}${same(e) ? 'gains Taunt' : `grows to ${String(e.attack)}/${String(e.health)}${e.taunt && !taunting[who!] ? ' and gains Taunt' : ''}`}`;
+      if (same(e) && taunting[who!]) continue;
+      grown[who!] = [e.attack as number, e.health as number];
+      taunting[who!] ||= !!e.taunt;
+      // Several in a row are one line.
+      if (lines.at(-1)?.text.startsWith(`${whole}grows`) && text.includes('grows')) lines.pop();
+      lines.push({ who, text, cardId: 'OG_280' });
+    } else if (e.type === 'randomCast') {
+      const by = shortName(names.get(e.iid as number) ?? 'OG_134');
+      const next = arranged[i + 1];
+      const spell = !e.secret ? cardId : you && next?.type === 'secretPlayed' ? next.cardId as string : undefined;
+      lines.push({ who, text: `${by} casts ${spell ? cardName(spell) : 'a secret'}${on(e)}${e.fizzled ? ', which does nothing' : ''}`, ...(spell && { cardId: spell }) });
+    } else if (e.type === 'triggered' && cardId === DJINNI && played) lines.push({ who, text: `${cardName(DJINNI)} copies ${cardName(played)}`, cardId: DJINNI });
     else if (e.type === 'cardPlayed') {
       const hidden = !you && isSecretCard(cardId!);
-      lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}${on(e)}`, cardId });
+      lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}${on(e)}${spent(cardId!)}`, cardId });
     } else if (e.type === 'heroPower') lines.push({ who, text: `${verb('use')} ${cardName(cardId!)}${on(e)}` });
     else if (e.type === 'attackDeclared' || (e.type === 'attack' && !e.declared)) {
       const attacker = e.attacker === 'hero' ? hero(who) : minion(e.attacker);
@@ -138,8 +195,13 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     lines.push({ who, text: `${times}${cardName(cards[0].cardId)} ${cards.length > 1 ? 'go' : 'goes'} into ${side(who)} ${pile}`, cardId: cards[0].cardId });
   }
   if (played === REPLACES_ALL && action.type === 'PLAY') lines.push({ who: action.player, text: `${cardName(played)} turns ${side(action.player)} hand and deck into Legendary minions`, cardId: played });
+  if (action.type !== 'MULLIGAN' && played !== REPLACES_ALL) lines.push(...gained(events, before, after, human, action, played));
   for (const p of [0, 1] as PlayerId[]) {
     const [was, now] = [before.players[p], after.players[p]];
+    const newHero = action.type === 'DISCOVER' || ['VAN_EX1_tk33', 'BRM_027p'].includes(now.heroPowerId);
+    if (was.heroPowerId !== now.heroPowerId && !newHero) lines.push({ who: p, text: `${p === human ? 'Your' : "The opponent's"} Hero Power becomes ${cardName(now.heroPowerId)}`, cardId: now.heroPowerId });
+    const lost = vanished(events, was.secrets, now.secrets, p);
+    if (lost.length) lines.push(p === human ? { who: p, text: `You lose ${lost.map(cardName).join(' and ')}`, cardId: lost[0] } : { who: p, text: `Opponent loses ${lost.length === 1 ? 'a secret' : `${lost.length} secrets`}` });
     const more = (now.spellsCostMore ?? 0) - (was.spellsCostMore ?? 0);
     if (more > 0) lines.push({ who: p, text: `${p === human ? 'Your' : "The opponent's"} spells cost ${more} more next turn` });
     for (const id of now.secrets) {

@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const [count = '200', seed = 'tune', ...named] = args;
   const pairs = Number(count);
   const variants = named.length ? named : Object.keys(SWITCHES);
-  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT|LOE|OG|CONSTRUCTED]');
+  if (!base || !Number.isInteger(pairs) || pairs < 2) throw new Error('usage: npm run tune -- [pairs >= 2] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC|GVG|TGT|OG|CONSTRUCTED]');
   if (pool !== 'CONSTRUCTED' && !POOLS.some((p) => p.id === pool)) throw new Error(`unknown pool: ${pool}`);
   if (!variants.length) throw new Error('no experiments to run: add one to src/ai/switches.ts');
   [base, ...variants].forEach(parseSwitches);

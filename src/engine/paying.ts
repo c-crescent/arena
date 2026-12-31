@@ -26,9 +26,8 @@ export function pay(state: GameState, p: PlayerId, def: CardDef, cost: number): 
 }
 
 // Old Gods cards in `costAuraDelta`: Thing from Below, and weapons with Blackwater Pirate.
-// `since` and `own` are as there.
 export function oldGodsCost(pl: PlayerState, def: CardDef, since = -Infinity, own = true): number {
-  if (def.id === 'OG_028' && own) return -(pl.totemsSummoned ?? 0);
+  if (def.id === 'OG_028') return own ? -(pl.totemsSummoned ?? 0) : 0;
   if (def.type === 'WEAPON') return -2 * pl.board.filter((m) => m.cardId === 'OG_322' && !m.silenced && m.iid > since).length;
   return 0;
 }

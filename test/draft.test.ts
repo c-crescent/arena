@@ -169,6 +169,11 @@ describe('synergy and second-weapon ratings', () => {
     // Tunnel Trogg with Lightning Bolts, Summoning Stone with Flamestrikes.
     expect([1, 2, 4].map((n) => cardRating('LOE_018', Array<string>(n).fill('VAN_EX1_238')))).toEqual([3, 4, 5]);
     expect([2, 3, 5].map((n) => cardRating('LOE_086', Array<string>(n).fill('VAN_CS2_032')))).toEqual([1, 2, 3]);
+    // Fandral Staghelm with Wraths but not with himself, N'Zoth with Loot Hoarders, Silithid Swarmer in a Rogue's deck and with weapons.
+    expect([cardRating('OG_044', Array<string>(5).fill('OG_044')), cardRating('OG_044', Array<string>(3).fill('VAN_EX1_154'))]).toEqual([4, 5]);
+    expect([2, 3, 5].map((n) => cardRating('OG_133', Array<string>(n).fill('VAN_EX1_096')))).toEqual([2, 4, 5]);
+    const axe = 'VAN_CS2_106', backstab = 'VAN_CS2_072';
+    expect([[], [axe, axe], [backstab], [backstab, axe, axe]].map((deck) => cardRating('OG_034', deck))).toEqual([1, 2, 3, 4]);
     // The bonus counts the whole deck, so the order the cards were taken in makes no difference.
     expect(deckScore(['GVG_080', beast, beast, beast])).toBe(deckScore([beast, beast, beast, 'GVG_080']));
   });
