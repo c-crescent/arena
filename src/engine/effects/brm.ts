@@ -96,7 +96,7 @@ reg('BRM_008', { battlecry: atOnce((c) => { for (const m of enemyMinions(c).filt
 reg('BRM_011', { spell: (c) => {
   if (c.target) spell(c, c.target, 2);
   const pl = c.state.players[c.player];
-  pl.mana += pl.overloadLocked;
+  pl.mana = Math.min(10, pl.mana + Math.min(pl.overloadLocked, pl.maxMana)); // more can be owed than there are crystals
   pl.overloadLocked = 0;
   pl.overloadPending = 0;
 } });

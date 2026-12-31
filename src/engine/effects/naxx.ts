@@ -12,7 +12,8 @@ const hasDeathrattle = (id: string) => hasMechanic(cardDef(id), 'DEATHRATTLE');
 const damageAllMinions = (c: Parameters<typeof dmg>[0], n: number) => { P.together(c.state, () => { for (const m of allMinions(c.state)) P.damageMinion(c.state, m, n, { player: c.player }); }); };
 
 // ---------------- Neutral ----------------
-reg('FP1_001', { deathrattle: (c) => P.healHero(c.state, foe(c), 5) });
+// A hero killed by the same attack is not saved by the healing.
+reg('FP1_001', { deathrattle: (c) => { if (c.state.players[foe(c)].hp > 0) P.healHero(c.state, foe(c), 5); } });
 reg('FP1_028', { triggers: { minionSummoned: (c, ev) => { if (ev.player === c.player && ev.iid !== c.source!.iid && hasDeathrattle(ev.cardId as string)) { P.buff(c.source!, 1, 1); refreshAll(c.state); } } } });
 reg('FP1_002', { deathrattle: (c) => { P.summon(c.state, c.player, 'FP1_002t'); P.summon(c.state, c.player, 'FP1_002t'); } });
 reg('FP1_003', { battlecry: (c) => { c.source!.echo = true; } });

@@ -10,6 +10,10 @@ Notable changes to Classic HS, newest first. The format follows
 - The League of Explorers and Whispers of the Old Gods in Constructed, Deck Building and the Collection, which now have all 877
   cards. Random effects in Constructed can bring the new cards too, whichever decks are played.
 
+### Fixed
+- A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
+- Lava Shock no longer leaves you with more than 10 Mana.
+
 ## [0.11.0] - 2026-12-31
 
 ### Added
