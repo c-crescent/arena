@@ -10,6 +10,12 @@ import './brm';
 import './tgt';
 import './loe-class';
 import './loe-neutral';
+import './og-rules';
+import './og-druid-hunter-mage';
+import './og-paladin-priest-rogue';
+import './og-shaman-warlock-warrior';
+import './og-neutral-1';
+import './og-neutral-2';
 
 export { HERO_POWER_TARGETS } from './cards3';
 

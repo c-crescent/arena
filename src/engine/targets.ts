@@ -1,9 +1,10 @@
 import { cardDef } from './data';
 import { hasDeathrattle } from './keywords';
 import { other } from './state';
-import type { GameState, Minion, PlayerId, Target } from './types';
+import { OG_TARGETS } from './targets-og';
+import type { GameState, Minion, PlayerId, PlayerState, Target } from './types';
 
-type Domain =
+export type Domain =
   | 'anyMinion' | 'enemyMinion' | 'friendlyMinion'
   | 'anyCharacter' | 'enemyCharacter' | 'friendlyCharacter';
 
@@ -11,6 +12,7 @@ export interface TargetSpec {
   domain: Domain;
   filter?: (m: Minion) => boolean;
   choices?: Record<number, TargetSpec | null>;
+  heroes?: (pl: PlayerState) => boolean;
   demonHeroes?: boolean; // Lord Jaraxxus, once he has become a hero
   comboOnly?: boolean;
   // Offered only while this holds, such as holding a Dragon.
@@ -27,6 +29,7 @@ export const holdsDragon = (s: GameState, p: PlayerId) => s.players[p].hand.some
 const hasTaunt = (m: Minion) => m.taunt;
 
 const TARGET_SPECS: Record<string, TargetSpec> = {
+  ...OG_TARGETS,
   VAN_CS2_189: S('anyCharacter'),
   VAN_CS2_141: S('anyCharacter'),
   VAN_CS2_150: S('anyCharacter'),
@@ -260,7 +263,8 @@ export function isElusive(m: Minion): boolean {
 export function specForChoice(cardId: string, choice?: number): TargetSpec | null {
   const spec = TARGET_SPECS[cardId];
   if (!spec) return null;
-  if (spec.choices) return spec.choices[choice ?? 0] ?? null;
+  // Without a choice both effects happen (Fandral Staghelm) and share one target.
+  if (spec.choices) return (choice === undefined ? spec.choices[0] ?? spec.choices[1] : spec.choices[choice]) ?? null;
   return spec;
 }
 
@@ -289,8 +293,9 @@ export function validTargets(
     }
   }
   if (spec.domain.endsWith('Character')) {
-    if (spec.domain === 'anyCharacter' || spec.domain === 'enemyCharacter') ts.push({ kind: 'hero', player: other(player) });
-    if (spec.domain === 'anyCharacter' || spec.domain === 'friendlyCharacter') ts.push({ kind: 'hero', player });
+    const open = (p: PlayerId) => !spec.heroes || spec.heroes(state.players[p]);
+    if (spec.domain !== 'friendlyCharacter' && open(other(player))) ts.push({ kind: 'hero', player: other(player) });
+    if (spec.domain !== 'enemyCharacter' && open(player)) ts.push({ kind: 'hero', player });
   }
   if (spec.demonHeroes) for (const p of [0, 1] as PlayerId[]) if (state.players[p].heroPowerId === 'VAN_EX1_tk33') ts.push({ kind: 'hero', player: p });
   return ts;

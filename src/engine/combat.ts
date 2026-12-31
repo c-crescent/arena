@@ -1,7 +1,7 @@
 import { hasChargeAura } from './aura';
 import { cardDef } from './data';
 import { getScript } from './effects/index';
-import { destroyWeapon, emit, processDeaths, trigger } from './events';
+import { destroyWeapon, emit, processDeaths, react, trigger } from './events';
 import { attacksAllowed, hasMechanic } from './keywords';
 import { afterHeroAttacked, beforeAttack } from './secrets';
 import { allMinions, findMinion, neighbours, other, sameTarget, weaponAttack } from './state';
@@ -9,9 +9,13 @@ import { nextRandom, pick } from './rng';
 import type { GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
+// Silithid Swarmer waits for its hero to attack.
+const heldBack = (state: GameState, m: Minion) => m.cardId === 'OG_034' && !m.silenced && state.players[m.owner].heroAttacksThisTurn === 0;
+
 export function canMinionAttack(state: GameState, m: Minion): boolean {
   if (m.owner !== state.active || state.phase !== 'PLAY') return false;
   if (m.attack <= 0 || m.frozen || m.cannotAttack || m.pendingDestroy) return false;
+  if (heldBack(state, m)) return false;
   if (m.attacksThisTurn >= attacksAllowed(m, cardDef(m.cardId))) return false;
   if (m.summonedTurn === state.turn && !m.charge && m.borrowedFrom < 0 && !hasChargeAura(state, m)) return false;
   return true;
@@ -97,6 +101,7 @@ export function resolveAttack(state: GameState, p: PlayerId, attackerIid: number
     }
   });
   if (longbow) pl.heroImmune = wasImmune;
+  if (attacker && defMinion?.pendingDestroy) react(state, { type: 'attackKill', player: p, attacker: attacker.iid, iid: defMinion.iid });
 
   if (attacker === null && pl.weapon) {
     const w = pl.weapon;

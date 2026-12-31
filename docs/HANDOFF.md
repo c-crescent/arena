@@ -32,6 +32,8 @@ Record user-visible changes in `CHANGELOG.md`.
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
 | `discover.ts` | Discover: see [below](#discover). |
 | `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Dart Trap and Sacred Trial are in `secrets.ts`. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. Two triggers that are not logged serve them: `afterMinionPlayed` (after secrets, before `afterSummon`) and `overload`; every Overload has to go through `overload()` in `resolve.ts`. |
+| `cthun.ts`, `paying.ts`, `both.ts`, `cast.ts`, `hand.ts`, `transforming.ts`, `targets-og.ts` | The rules of Whispers of the Old Gods: see [below](#whispers-of-the-old-gods). |
+| `effects/og-rules.ts` and the other `effects/og-*.ts` | Whispers of the Old Gods scripts (ids `OG_*`): the 42 cards the rules were built for, and five files for the other 92, still empty. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -202,6 +204,37 @@ do not see those yet.
   their effect, and `IN_DECK` what a card shuffled into its own deck is worth.
 - **Approximation:** Animated Armor always acts before Ice Block, where Hearthstone went by the order of play. Entomb goes to your own deck even
   with a full board, where a bug of 2015 sent the minion to the opponent's.
+
+## Whispers of the Old Gods
+
+The rules are in place and 42 of the 134 cards use them, all in `effects/og-rules.ts`: C'Thun and his 17 cards, the five Forbidden
+cards, Yogg-Saron, N'Zoth and so on. The other 92 only have data. Launch behaviour comes from the wiki's pages of summer 2016.
+
+| Need | Use |
+|---|---|
+| Feed C'Thun, ask about him | `empower`, `cthunHasTen`, `cthunStats` in `cthun.ts`. The bonuses are kept on the player and given to a C'Thun when he enters play. `handStats` gives what any minion card in hand is worth now, for the screen and the bot. |
+| Spend all Mana, pay with Health | `spendAllMana`, `canPay`, `pay` in `paying.ts`. Thing from Below and Blackwater Pirate are in `oldGodsCost` there. |
+| Cast a random spell | `castRandomSpells` in `cast.ts`. Nothing answers such a spell, it does not Overload or count, and deaths are settled after each. Yogg-Saron goes on after he has died, up to 30. A test casts every spell in the pool, so a new spell is covered as soon as it has a script. |
+| Memory of the match | `PlayerState.spellsCastThisGame`, `totemsSummoned` and `graveyard`. Ask `isTotemCard` in `power.ts`, as some Totems have no tribe in the data. |
+| Choose One | Write the script for `c.choice` 0 and 1 as usual. With Fandral Staghelm the play has no `choice`, and `both.ts` runs the script for 0 and then 1. A card that needs the other order goes in `SECOND_FIRST`, one that merges in `MERGED`. |
+| Evolve | `evolve` in `transforming.ts`. |
+| Put a minion from hand or deck into play | `putIntoPlay` in `hand.ts`, which keeps what the card had gained. Y'Shaarj and Deathwing need it. |
+| A 1/1 copy in hand | `addOneOneCopy` in `hand.ts`. |
+| After an attack that kills | the `attackKill` trigger, with `ev.attacker`. |
+| Damage dealt by a spell | `ev.spell` on a `damage` event. |
+
+- **Targets** of all 134 cards are in `targets-og.ts`, from the play requirements in the launch data. `Enrage` for Aberrant Berserker and
+  Bloodhoof Brave is in `keywords.ts`. So a card script should need no shared file.
+- **Card files.** `og-druid-hunter-mage.ts` (19 cards), `og-paladin-priest-rogue.ts` (18), `og-shaman-warlock-warrior.ts` (18), `og-neutral-1.ts` (OG_042 to
+  OG_200, 18) and `og-neutral-2.ts` (OG_247 to OG_340, 19) are already imported. Give each a test file of its own.
+- **For the screen.** New events: `cthun` (`attack`, `health`, `taunt`; show it only if `shown`, since a player without a C'Thun gives nothing away) and
+  `randomCast` (`cardId`, `target`, `iid` of the caster, `fizzled`; a secret has `secret` and no `cardId`). Shifter Zerus uses `handTransform`. None of
+  the first two is drawn or in the match log yet. `cardFace` shows only `handAttack` and `handHealth`, not 1/1 copies or C'Thun's bonuses.
+- **For the bot.** It plays these cards by the search alone. `positionKey` in `planner.ts` and `key` in `lethal.ts` do not see the new fields, so
+  two positions that differ only in Cho'gall's or Embrace the Shadow's effect or in C'Thun's bonuses count as one. The Forbidden cards need a reason to wait.
+- **Approximations.** A spell cast at random that you could not have played yourself, such as Cleave against one minion, does nothing. Starfall with Fandral deals
+  5 to a friendly target, not the 7 of a launch bug. Damage from cards that go off when drawn, such as the Burrowing Mine, does not
+  heal through Hallazeal. A silenced C'Thun gains nothing more; the wiki of the time says both.
 
 ## The Grand Tournament
 
