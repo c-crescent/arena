@@ -1,16 +1,12 @@
 # Roadmap
 
-Where Classic HS goes after **0.9**. Versions show order, not dates, and may change with
-feedback. What is already built, including the opponents and deck tracker planned for 0.10, is in
+Where Classic HS goes after **0.10**. Versions show order, not dates, and may change with
+feedback. What is already built is in
 [`CHANGELOG.md`](CHANGELOG.md).
-
-## 0.10: The League of Explorers
-
-- The 45 cards of November 2015, with Discover, in a new Arena format: Classic to The League of Explorers.
 
 ## 0.11: Whispers of the Old Gods
 
-- The 134 cards of April 2016. The new format grows into Classic to Whispers of the Old Gods.
+- The 134 cards of April 2016. Classic to The League of Explorers grows into Classic to Whispers of the Old Gods.
 - C'Thun and the cards that name him are not offered in drafts, as in Hearthstone.
 
 The new cards come to Arena first and to Constructed later, with new decks and win rates.

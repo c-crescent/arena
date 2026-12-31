@@ -6,7 +6,16 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
+- The League of Explorers: its 45 cards as they launched in November 2015, in a new Arena format, Classic to The League of
+  Explorers. Constructed, Deck Building and the Collection keep the cards up to The Grand Tournament for now.
+- Discover: choose one of three cards in the middle of a play. Class cards come up four times as often as neutral ones, as
+  they did then. Neither side sees what the other is offered or takes.
+- The opponent knows the new cards. It picks from a Discover by your card ratings and by what the table asks for, keeps
+  Reno Jackson for when it is hurt, saves Entomb for something big, suspects Dart Trap and Sacred Trial, and spends
+  spare mana to be rid of a Cursed! card.
 - Arena offers the newest set more often, as Hearthstone did after a release. Each Goblins vs Gnomes minion is 50%
   more likely to come up in Classic to Goblins vs Gnomes, and each Grand Tournament minion in Classic to The Grand
   Tournament. Spells and weapons already have a 50% bonus and do not get a second one. Your opponents draft with the same

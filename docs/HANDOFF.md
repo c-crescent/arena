@@ -31,7 +31,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
 | `discover.ts` | Discover: see [below](#discover). |
-| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). The neutral ones are done; of the class cards only two are. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. |
+| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Dart Trap and Sacred Trial are in `secrets.ts`. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. Two triggers that are not logged serve them: `afterMinionPlayed` (after secrets, before `afterSummon`) and `overload`; every Overload has to go through `overload()` in `resolve.ts`. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -161,9 +161,10 @@ the answer.
 - **Two choices in one play** (Brann) stop it twice. `discovery.picks` has the earlier answers.
 - **Nobody to ask.** On the other player's turn, and inside `choosingAtRandom`, the choice is random. Yogg-Saron's spells need that.
 - **Hidden.** The engine logs nothing about the options or the pick. The screen must show `discovery.options` only to `discovery.player`.
-- **The opponent** searches with `act` (`ai/choices.ts`), which answers choices in imagined worlds, where the options are imagined too. Once the
-  real options are on the table, `answer` in `planner.ts` compares the turns after each. It still values most cards in hand alike,
-  so between two ordinary cards its choice says little.
+- **The opponent** searches with `act` (`ai/choices.ts`), which answers choices in imagined worlds, where the options are imagined too. It
+  takes the option with the highest `offerWorth` (`ai/offers.ts`) without trying the others, so Discover does not slow the search. Once the real
+  options are on the table, `answer` in `planner.ts` plans the turn after each. A card still in hand at the end of that turn counts by
+  `offerWorth`: the owner's rating, whether it can be played soon, and what the table needs. Hero Powers and Rafaam's artifacts have rules of their own there.
 - **Approximation:** the card goes to the hand at once. In Hearthstone it arrived when the whole play was over, which matters only if
   the play also fills the hand.
 
@@ -193,6 +194,14 @@ do not see those yet.
 - **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
   tools in `src/sim/`. The tests that count 698 cards change with it.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
+
+## The League of Explorers
+
+- **Opponent.** The new cards are in the lists of `ai/knowledge.ts`. A Cursed! card counts against the side that holds it, and `imagine` keeps it in
+  the enemy hand, as both players know of it. `reach` knows Animated Armor and Cursed Blade. `HELD` has cards that wait for something worth
+  their effect, and `IN_DECK` what a card shuffled into its own deck is worth.
+- **Approximation:** Animated Armor always acts before Ice Block, where Hearthstone went by the order of play. Entomb goes to your own deck even
+  with a full board, where a bug of 2015 sent the minion to the opponent's.
 
 ## The Grand Tournament
 
