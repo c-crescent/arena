@@ -5,7 +5,7 @@ import { DECK_SIZE } from './arena';
 const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
 
 // Sets whose ratings the owner has still to give. Until then every card in them counts as average.
-const AWAITING_RATINGS = new Set(['LOE', 'OG']);
+const AWAITING_RATINGS = new Set(['OG']);
 export const isRated = (id: string): boolean => id in RATINGS;
 
 const has = (race: string) => (id: string) => cardDef(id).race === race;

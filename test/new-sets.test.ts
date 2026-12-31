@@ -22,11 +22,14 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
     expect([cardDef('OG_188').mechanics, cardDef('OG_334').mechanics]).toEqual([['BATTLECRY'], undefined]);
   });
 
-  it('stay out of every format a player can choose', () => {
-    expect(POOLS.filter((p) => p.ready).map((p) => p.id)).toEqual(['CLASSIC', 'GVG', 'TGT']);
-    for (const p of POOLS.filter((x) => x.ready)) expect(poolCards(p.id).some((c) => c.set === 'LOE' || c.set === 'OG')).toBe(false);
-    expect(() => newRun('x', 'LOE')).toThrow();
-    expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBeUndefined();
+  it('reach the player one format at a time: The League of Explorers is open, Whispers of the Old Gods not yet', () => {
+    expect(POOLS.filter((p) => p.ready).map((p) => p.id)).toEqual(['CLASSIC', 'GVG', 'TGT', 'LOE']);
+    for (const p of POOLS.filter((x) => x.ready)) {
+      expect([p.id, poolCards(p.id).some((c) => c.set === 'LOE'), poolCards(p.id).some((c) => c.set === 'OG')]).toEqual([p.id, p.id === 'LOE', false]);
+    }
+    expect(newRun('x', 'LOE').pool).toBe('LOE');
+    expect(() => newRun('x', 'OG')).toThrow();
+    expect([parseSettings(JSON.stringify({ pool: 'LOE' })).pool, parseSettings(JSON.stringify({ pool: 'OG' })).pool]).toEqual(['LOE', undefined]);
   });
 
   it('come to Constructed by one switch', () => {
