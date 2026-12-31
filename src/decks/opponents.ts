@@ -52,6 +52,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_030', 1], // Loatheb
     ['VAN_EX1_116', 1], // Leeroy Jenkins
   ) },
+  // Hoej's Control Shaman of August 2016, hearthstonetopdecks.com/decks/hoejs-control-shaman-hearthstone-eu-summer-prelims-2016
+  { id: 'control-shaman', heroClass: 'SHAMAN', cards: list(
+    ['AT_053', 1], // Ancestral Knowledge
+    ['VAN_CS2_038', 2], // Ancestral Spirit
+    ['BRM_011', 2], // Lava Shock
+    ['OG_206', 2], // Stormcrack
+    ['AT_051', 2], // Elemental Destruction
+    ['VAN_CS2_053', 2], // Far Sight
+    ['AT_048', 2], // Healing Wave
+    ['VAN_EX1_246', 2], // Hex
+    ['VAN_EX1_259', 2], // Lightning Storm
+    ['VAN_EX1_575', 1], // Mana Tide Totem
+    ['OG_024', 1], // Flamewreathed Faceless
+    ['VAN_EX1_250', 2], // Earth Elemental
+    ['OG_209', 1], // Hallazeal the Ascended
+    ['VAN_EX1_564', 2], // Faceless Manipulator
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['OG_028', 2], // Thing from Below
+    ['OG_153', 2], // Bog Creeper
+    ['OG_340', 1], // Soggoth the Slitherer
+  ) },
   // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
   { id: 'dragon-priest', heroClass: 'PRIEST', winRate: 59.9, cards: list(
     ['VAN_CS1_130', 2], // Holy Smite
