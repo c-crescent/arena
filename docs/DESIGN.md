@@ -36,9 +36,9 @@ Old Gods (with The League of Explorers).
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
   opponent holds to the same limit. It uses your list to choose its opening hand.
-- **Opponents:** the AI decks are real lists of 2015, apart from the owner's Zoo Warlock. These and your own can be
-  chosen for either side, and the last choices are remembered. There are two for every class, the first of
-  each picked by the owner. The opponent plays each to its plan where that wins more games, and otherwise by its general
+- **Opponents:** the AI decks are real lists of 2015 and 2016, apart from the owner's Zoo Warlock. These and your own can be
+  chosen for either side, and the last choices are remembered. The Grand Tournament has two for every
+  class, the first of each picked by the owner, and Whispers of the Old Gods one. The opponent plays each to its plan where that wins more games, and otherwise by its general
   rules:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
@@ -71,6 +71,11 @@ Old Gods (with The League of Explorers).
   - Trump's Demon Handlock of August 2015. It is a slow deck of Giants, Twilight Drakes and Taunts, with Voidcaller to bring out
     Mal'Ganis. It keeps a full hand while it holds Mountain Giant, so the Giant comes down early, and saves Sunfury Protector
     and Defender of Argus for minions to put beside them.
+  - For Whispers of the Old Gods: Hoej's Control Shaman, FlepS's C'Thun Priest, Turna's N'Zoth Paladin, Caster's C'Thun Druid, J4CKIECHAN's
+    N'Zoth Hunter, Abar's Reno Mage, Fyrzabre's Deathrattle Rogue, Nostam's Pirate Warrior and AKAWonder's C'Thun Renolock, all of May to
+    August 2016. Seven are played by the general rules, as plans of their own won no more games. The N'Zoth Paladin plays Doomsayer for the board it
+    clears and saves Forbidden Healing for its hero. The C'Thun Renolock holds C'Thun, Twin Emperor Vek'lor, Reno Jackson and Doomsayer for
+    their moment.
   - In every deck Big Game Hunter waits for a target. Any card saved may be used when the board is being lost.
 - **Records:** each deck you built counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.

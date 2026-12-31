@@ -407,6 +407,8 @@ Gains from the plans in `src/ai/decks/`, on deals not used to choose them, again
 | Deck | Without | With | Gain |
 |---|---|---|---|
 | Demon Handlock | 36.7% | 45.7% | 9.0 ± 4.2 |
+| N'Zoth Paladin | 50.0% | 56.5% | 6.5 ± 5.5 |
+| C'Thun Renolock | 52.6% | 57.0% | 4.3 ± 3.7 |
 | Aggro Paladin | 42.9% | 50.9% | 7.9 ± 5.0 |
 | Face Hunter | 37.6% | 43.5% | 5.9 ± 4.3 |
 | Token Druid | 42.4% | 47.4% | 5.0 ± 4.2 |
@@ -414,3 +416,8 @@ Gains from the plans in `src/ai/decks/`, on deals not used to choose them, again
 
 A plan for the Oil Rogue, holding Preparation for a spell in the same turn, gained nothing (-1.1 ± 2.8 over 476 deals) and was
 left out. Commit `25a9401` has it. The bot still plays Preparation with nothing after it in about one case in six.
+
+The two decks of Whispers of the Old Gods were measured against the 18 of The Grand Tournament, with all 877 cards for random effects, before
+the eras. The Renolock's figure is over all its deals, as neither half was clear alone. Plans tried for seven others gained nothing
+sure and were left out: C'Thun Druid 0.7 ± 4.3, N'Zoth Hunter 0.5 ± 4.9 (`4d7d138`), C'Thun Priest 1.9 ± 4.5, Reno Mage 3.5 ± 6.5 (`7b8e520`),
+Deathrattle Rogue -1.9 ± 5.8, Control Shaman -3.5 ± 8.3 and Pirate Warrior 3.3 ± 4.9 (`774e928`).
