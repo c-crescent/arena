@@ -166,6 +166,9 @@ describe('synergy and second-weapon ratings', () => {
     const mech = 'GVG_044', beast = 'VAN_CS2_172';
     expect([0, 2, 3, 5].map((n) => cardRating('GVG_080', Array<string>(n).fill(beast)))).toEqual([2, 2, 3, 4]);
     expect(cardRating('GVG_036', Array<string>(9).fill(mech))).toBe(5);
+    // Tunnel Trogg with Lightning Bolts, Summoning Stone with Flamestrikes.
+    expect([1, 2, 4].map((n) => cardRating('LOE_018', Array<string>(n).fill('VAN_EX1_238')))).toEqual([3, 4, 5]);
+    expect([2, 3, 5].map((n) => cardRating('LOE_086', Array<string>(n).fill('VAN_CS2_032')))).toEqual([1, 2, 3]);
     // The bonus counts the whole deck, so the order the cards were taken in makes no difference.
     expect(deckScore(['GVG_080', beast, beast, beast])).toBe(deckScore([beast, beast, beast, 'GVG_080']));
   });

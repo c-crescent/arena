@@ -37,7 +37,7 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
 
   it('need the owner\'s ratings before their format is ready', () => {
     for (const p of POOLS.filter((x) => x.ready)) for (const cls of PLAYABLE_CLASSES) for (const c of cardPool(cls, p.id)) expect([c.id, isRated(c.id)]).toEqual([c.id, true]);
-    expect([isRated('LOE_029'), cardRating('LOE_029')]).toEqual([false, 3]);
+    expect([isRated('OG_293'), cardRating('OG_293')]).toEqual([false, 3]);
   });
 
   it('can be drafted already, for testing', () => {
