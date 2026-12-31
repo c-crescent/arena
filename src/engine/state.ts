@@ -64,6 +64,8 @@ export function refreshAll(state: GameState): void {
     // Garrison Commander or Coldarra Drake arriving or leaving changes whether a used power is ready again.
     if (p.powerUses) p.heroPowerUsed = p.powerUses >= powerUsesAllowed(p);
     p.spellDamageTotal = p.board.reduce((s, m) => s + m.spellDamage, 0);
+    // Jungle Moonkin gives the other side its Spell Damage too.
+    for (const m of state.players[p === state.players[0] ? 1 : 0].board) if (m.cardId === 'LOE_051' && !m.silenced) p.spellDamageTotal += 2;
   }
 }
 
