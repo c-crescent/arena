@@ -1,6 +1,7 @@
-import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, TOP_COST, type Filters } from '../decks/browse';
+import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, setsOf, TOP_COST, type Filters } from '../decks/browse';
 import { copyLimit, DECK_SIZE, isPlayable, NAME_LENGTH, recordOf, refusal, withResult, type Deck, type Refusal } from '../decks/deck';
-import { OPPONENTS, tierOf } from '../decks/opponents';
+import { eraInfo, ERAS } from '../decks/eras';
+import { opponentName, OPPONENTS, tierOf } from '../decks/opponents';
 import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
 import type { CardClass, PlayerId } from '../engine/types';
 import { button, cardFace, cardKind, count, deckTiles, manaCurve, portrait, tally } from './pieces';
@@ -37,20 +38,22 @@ export const newBuilding = (): Building => ({
 });
 
 export const shelfOf = (v: View): Shelf => (v.place === 'editor' ? v.building.picks : v.building.collection);
-export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'editor' ? v.building.deck!.heroClass : undefined).map((c) => c.id);
+export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'editor' ? v.building.deck! : undefined).map((c) => c.id);
 
 // A deck that either side can play: one of the player's own, or an AI deck.
-export type Playable = Pick<Deck, 'id' | 'name' | 'heroClass' | 'cards'>;
-// "totem-shaman" is the Totem Shaman.
-const AI_DECKS: readonly (Playable & { winRate?: number })[] = OPPONENTS.map(({ id, heroClass, winRate, cards }) =>
-  ({ id, name: id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' '), heroClass, winRate, cards: [...cards] }));
+export type Playable = Pick<Deck, 'id' | 'name' | 'heroClass' | 'era' | 'cards'>;
+const AI_DECKS: readonly (Playable & { winRate?: number })[] = OPPONENTS.map(({ id, heroClass, era, winRate, cards }) =>
+  ({ id, name: opponentName(id), heroClass, era, winRate, cards: [...cards] }));
 
 const ownReady = (v: View): Deck[] => v.building.decks.filter(isPlayable);
 export const playable = (v: View, id: string | undefined): Playable | undefined => [...ownReady(v), ...AI_DECKS].find((d) => d.id === id);
+// The decks of the era chosen on the screen.
+const inEra = <T extends Pick<Deck, 'era'>>(v: View, decks: readonly T[]): T[] => decks.filter((d) => d.era === v.settings.era);
+const chosen = (v: View, id: string | undefined): Playable | undefined => inEra(v, [playable(v, id)].filter((d) => d !== undefined))[0];
 // The deck played last, or else the player's first finished one, or else the first AI deck.
-export const chosenDeck = (v: View): Playable => playable(v, v.settings.deck) ?? ownReady(v)[0] ?? AI_DECKS[0];
+export const chosenDeck = (v: View): Playable => chosen(v, v.settings.duels[v.settings.era]?.deck) ?? inEra(v, ownReady(v))[0] ?? inEra(v, AI_DECKS)[0];
 // The opponent's deck chosen last, or else the first AI deck.
-export const chosenFoe = (v: View): Playable => playable(v, v.settings.opponent) ?? AI_DECKS[0];
+export const chosenFoe = (v: View): Playable => chosen(v, v.settings.duels[v.settings.era]?.opponent) ?? inEra(v, AI_DECKS)[0];
 
 export const WHY: Record<Refusal, string> = {
   class: 'That card belongs to another class', legendary: 'Only one of each Legendary', copies: 'Only two of each card', full: `The deck already has ${DECK_SIZE} cards`,
@@ -63,7 +66,11 @@ const picker = (kind: string, label: string, all: string, rows: readonly (readon
   `<select data-filter="${kind}" aria-label="${label}">${options(all, rows, chosen)}</select>`;
 const nameOf = (word: string) => word[0] + word.slice(1).toLowerCase();
 
-function filters(shelf: Shelf, hero?: CardClass): string {
+// The title, with the choice of the era beside it.
+const heading = (v: View, title: string) => `<header class="era"><h1>${title}</h1><select data-filter="era" aria-label="Era">${ERAS.map((e) => `<option value="${e.id}" ${e.id === v.settings.era ? 'selected' : ''}>${e.name}</option>`).join('')}</select></header>`;
+
+function filters(shelf: Shelf, deck: Deck | null): string {
+  const hero = deck?.heroClass;
   const classes = (hero ? [hero, 'NEUTRAL'] : [...PLAYABLE_CLASSES, 'NEUTRAL']) as CardClass[];
   const all = hero ? `${className(hero)} and Neutral` : 'All';
   const more = Number(shelf.costs.length > 0) + Number(shelf.set !== '') + Number(shelf.rarity !== '');
@@ -72,7 +79,7 @@ function filters(shelf: Shelf, hero?: CardClass): string {
     <div class="sieve ${shelf.open ? 'open' : ''}">${picker('cls', 'Class', hero ? all : 'All classes', classes.map((c) => [c, className(c)] as const), shelf.cls)}
       <div class="fine"><div class="costs" role="group" aria-label="Cost"><span aria-hidden="true">Cost</span>${Array.from({ length: TOP_COST + 1 }, (_, n) =>
         `<button class="tab" data-act="cost" data-arg="${n}" ${pressed(shelf.costs.includes(n))} aria-label="Cost ${n}${n === TOP_COST ? ' or more' : ''}">${n}${n === TOP_COST ? '+' : ''}</button>`).join('')}</div>
-        ${picker('set', 'Set', 'All sets', SETS, shelf.set)}${picker('rarity', 'Rarity', 'All rarities', RARITIES.map((r) => [r, nameOf(r)] as const), shelf.rarity)}</div>
+        ${picker('set', 'Set', 'All sets', deck ? setsOf(deck.era) : SETS, shelf.set)}${picker('rarity', 'Rarity', 'All rarities', RARITIES.map((r) => [r, nameOf(r)] as const), shelf.rarity)}</div>
       <input type="search" data-filter="search" aria-label="Search cards" placeholder="Search" value="${esc(shelf.search)}" autocomplete="off" spellcheck="false">
       <button class="btn small more" data-act="filters" data-arg="" aria-expanded="${shelf.open}">Filters${more ? ` (${more})` : ''}</button></div>`;
 }
@@ -91,7 +98,7 @@ function browser(v: View): string {
   const deck = v.place === 'editor' ? v.building.deck : null;
   const ids = cardsOf(v);
   const { page, pages, from } = pageAt(ids.length, shelf.at, v.building.size);
-  return `<div class="browser">${filters(shelf, deck?.heroClass)}
+  return `<div class="browser">${filters(shelf, deck)}
     <div class="pages">${arrow(-1, 'Previous page', page > 0)}<div class="shelf">${ids.length ? ids.slice(from, from + v.building.size).map((id) => shelfCard(id, deck)).join('') : `<div class="nothing"><p>No cards match.</p>${button('clear', 'Clear filters')}</div>`}</div>${arrow(1, 'Next page', page + 1 < pages)}</div>
     <p class="pager">${count(ids.length, 'card', 'cards')} · Page ${page + 1} of ${pages}</p></div>`;
 }
@@ -104,11 +111,13 @@ function record(deck: Deck): string {
 }
 const status = (deck: Deck) => (isPlayable(deck) ? record(deck) : `${deck.cards.length}/${DECK_SIZE} cards`);
 
-function decksScreen({ decks, unsaved }: Building): string {
-  return `<main class="screen building"><h1>Deck Building</h1>${unsaved ? UNSAVED : ''}
+function decksScreen(v: View): string {
+  const { unsaved } = v.building;
+  const decks = inEra(v, v.building.decks);
+  return `<main class="screen building">${heading(v, 'Deck Building')}${unsaved ? UNSAVED : ''}
     ${decks.length ? `<ul class="shelf-decks" tabindex="0" aria-label="Your decks">${decks.map((d) => `<li>${portrait(d.heroClass)}<div><strong>${esc(d.name)}</strong><span>${status(d)}</span></div>
       <div class="deck-actions">${[['edit', 'Edit'], ['copy', 'Copy'], ['delete', 'Delete']].map(([act, label]) => `<button class="btn small ${act === 'delete' ? 'danger' : ''}" data-act="${act}" data-arg="${esc(d.id)}" aria-label="${label} ${esc(d.name)}">${label}</button>`).join('')}</div></li>`).join('')}</ul>`
-    : '<p>Build a deck of 30 cards from everything up to The Grand Tournament, and play it in Constructed.</p>'}
+    : `<p>Build a deck of 30 cards from ${eraInfo(v.settings.era).about}, and play it in Constructed.</p>`}
     ${button('go', 'New deck', 'primary', 'hero')}</main>`;
 }
 
@@ -138,21 +147,21 @@ function tierBadge(winRate: number): string {
 
 // The player's own decks, a line, and then the AI decks. Both sides offer the same ones.
 function choices(v: View, side: PlayerId): string {
-  const { decks } = v.building;
+  const decks = inEra(v, v.building.decks);
   const { title, act } = SIDES[side];
-  const chosen = side === 0 ? chosenDeck(v) : chosenFoe(v);
+  const picked = side === 0 ? chosenDeck(v) : chosenFoe(v);
   const row = (d: Playable, note: string) =>
-    `<li><button class="choose" data-act="${act}" data-arg="${esc(d.id)}" ${pressed(d.id === chosen.id)}>${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${note}</span></button></li>`;
+    `<li><button class="choose" data-act="${act}" data-arg="${esc(d.id)}" ${pressed(d.id === picked.id)}>${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${note}</span></button></li>`;
   const own = decks.map((d) => (isPlayable(d) ? row(d, side === 0 ? record(d) : className(d.heroClass))
     : `<li><button class="choose unfinished" data-act="edit" data-arg="${esc(d.id)}" aria-label="Finish ${esc(d.name)}, ${status(d)}">${portrait(d.heroClass)}<strong>${esc(d.name)}</strong><span>${d.cards.length}/${DECK_SIZE}: finish it</span></button></li>`)).join('');
   return `<div class="choices" tabindex="0" role="group" aria-label="${title}">${own ? `<ul aria-label="Your own decks">${own}</ul><hr>` : ''}
-    <ul aria-label="AI decks">${AI_DECKS.map((d) => row(d, d.winRate === undefined ? '' : tierBadge(d.winRate))).join('')}</ul></div>`;
+    <ul aria-label="AI decks">${inEra(v, AI_DECKS).map((d) => row(d, d.winRate === undefined ? '' : tierBadge(d.winRate))).join('')}</ul></div>`;
 }
 
 function constructedScreen(v: View, tip: string): string {
   const side = (who: PlayerId, more = '') => `<section class="${who === 0 ? 'own' : 'rival'}" aria-label="${SIDES[who].title}"><h2>${SIDES[who].title}</h2>${choices(v, who)}
       <div class="side-buttons"><button class="btn small" data-act="list" data-arg="${who}" aria-label="${SIDES[who].list}">View deck</button>${more}</div></section>`;
-  return `<main class="screen building constructed"><h1>Constructed</h1>${tip}${v.building.unsaved ? UNSAVED : ''}<div class="sides">
+  return `<main class="screen building constructed">${heading(v, 'Constructed')}${tip}${v.building.unsaved ? UNSAVED : ''}<div class="sides">
     ${side(0, button('go', 'Deck Building', 'small', 'decks'))}
     ${side(1)}</div>
     ${button('duel', 'Play', 'primary')}</main>`;
@@ -163,7 +172,7 @@ export function buildingScreen(v: View, tip: string): string {
   const notice = `<div class="notice" role="status">${text ? `<span>${text}${undo ? button('undo', 'Undo', 'small', undo) : ''}</span>` : ''}</div>`;
   switch (v.place) {
     case 'collection': return `<main class="screen building collection"><h1>Collection</h1>${browser(v)}</main>`;
-    case 'decks': return decksScreen(v.building);
+    case 'decks': return decksScreen(v);
     case 'hero': return heroScreen();
     case 'editor': return editorScreen(v) + notice;
     default: return constructedScreen(v, tip) + notice;

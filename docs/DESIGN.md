@@ -25,18 +25,20 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
 
 This is the Classic pool, and it stays playable as it is. Before a run the player can choose a larger one instead: Classic
 to Goblins vs Gnomes (with Naxxramas), Classic to The Grand Tournament (with everything between), or Classic to Whispers of the
-Old Gods (with The League of Explorers). New sets reach Arena first and Constructed later.
+Old Gods (with The League of Explorers).
 
 ## Constructed
-- **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional
-  Legendaries that Arena leaves out. Random cards in a match come from the Classic to The Grand Tournament pool.
+- **Eras:** the player chooses one of two, and each has its own cards, decks and tiers. The Grand Tournament has every collectible card from
+  Classic to The Grand Tournament, 698 in all, including the two promotional Legendaries that Arena leaves out. Whispers of the Old Gods is
+  the Standard format of 2016: 720 cards, without Naxxramas, Goblins vs Gnomes and the promotion and reward cards. Random cards in a match come
+  from its era. A deck stays in the era it was made in.
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The
   opponent holds to the same limit. It uses your list to choose its opening hand.
-- **Opponents:** the AI decks are real lists of 2015, apart from the owner's Zoo Warlock. These and your own can be
-  chosen for either side, and the last choices are remembered. There are two for every class, the first of
-  each picked by the owner. The opponent plays each to its plan where that wins more games, and otherwise by its general
+- **Opponents:** the AI decks are real lists of 2015 and 2016, apart from the owner's Zoo Warlock. These and your own can be
+  chosen for either side, and the last choices are remembered. The Grand Tournament has two for every
+  class, the first of each picked by the owner, and Whispers of the Old Gods one. The opponent plays each to its plan where that wins more games, and otherwise by its general
   rules:
   - StrifeCro's Totem Shaman of August 2015. Its plan is to play the strongest card every turn, fill the curve, and answer
     with area damage when needed.
@@ -69,6 +71,11 @@ Old Gods (with The League of Explorers). New sets reach Arena first and Construc
   - Trump's Demon Handlock of August 2015. It is a slow deck of Giants, Twilight Drakes and Taunts, with Voidcaller to bring out
     Mal'Ganis. It keeps a full hand while it holds Mountain Giant, so the Giant comes down early, and saves Sunfury Protector
     and Defender of Argus for minions to put beside them.
+  - For Whispers of the Old Gods: Hoej's Control Shaman, FlepS's C'Thun Priest, Turna's N'Zoth Paladin, Caster's C'Thun Druid, J4CKIECHAN's
+    N'Zoth Hunter, Abar's Reno Mage, Fyrzabre's Deathrattle Rogue, Nostam's Pirate Warrior and AKAWonder's C'Thun Renolock, all of May to
+    August 2016. Seven are played by the general rules, as plans of their own won no more games. The N'Zoth Paladin plays Doomsayer for the board it
+    clears and saves Forbidden Healing for its hero. The C'Thun Renolock holds C'Thun, Twin Emperor Vek'lor, Reno Jackson and Doomsayer for
+    their moment.
   - In every deck Big Game Hunter waits for a target. Any card saved may be used when the board is being lost.
 - **Records:** each deck you built counts its own wins, losses and ties, for exactly the cards it has. Changing the cards starts the
   record again. Conceding is a loss. Nothing touches the Arena run.

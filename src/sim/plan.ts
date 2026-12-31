@@ -3,26 +3,26 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
-import { CONSTRUCTED_POOL } from '../decks/deck';
+import { eraPool } from '../decks/eras';
 import { OPPONENTS } from '../decks/opponents';
 import type { PlayerId } from '../engine/game';
 import { summarize } from './report';
 import { playGame } from './run';
 
 // Whether a deck does better with its plan (src/ai/decks) than by the general rules. Each deal is played both ways,
-// from the same seat, against another AI deck that always plays by the general rules.
+// from the same seat, against another AI deck of its era that always plays by the general rules.
 interface Job { id: string; seed: string; from: number; to: number; }
 interface Deal { foe: string; with: number; without: number; }
 
 function playDeals({ id, seed, from, to }: Job): Deal[] {
   const me = OPPONENTS.find((d) => d.id === id)!;
-  const foes = OPPONENTS.filter((d) => d.id !== id);
+  const foes = OPPONENTS.filter((d) => d.id !== id && d.era === me.era);
   return Array.from({ length: to - from }, (_, k) => {
     const i = from + k;
     const foe = foes[i % foes.length];
     const firstPlayer = (Math.floor(i / foes.length) % 2) as PlayerId;
     const points = (planned: boolean) => {
-      const { winner } = playGame({ seed: `${seed}-${i}`, pool: CONSTRUCTED_POOL, openLists: true, deckIds: [planned ? id : null, null], firstPlayer,
+      const { winner } = playGame({ seed: `${seed}-${i}`, pool: eraPool(me.era), openLists: true, deckIds: [planned ? id : null, null], firstPlayer,
         classes: [me.heroClass, foe.heroClass], decks: [[...me.cards], [...foe.cards]] }, [defaultPolicy, defaultPolicy], undefined, chooseMulligan);
       return winner === null ? 0.5 : winner === 0 ? 1 : 0;
     };

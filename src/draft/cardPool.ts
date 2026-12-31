@@ -41,5 +41,5 @@ export function draftRarity(def: CardDef): DraftRarity {
 }
 
 export function cardPool(cls: CardClass, pool: PoolId = DEFAULT_POOL): CardDef[] {
-  return poolCards(poolInfo(pool).id).filter((c) => (c.cardClass === cls || c.cardClass === 'NEUTRAL') && !undraftable(c));
+  return poolCards(pool).filter((c) => (c.cardClass === cls || c.cardClass === 'NEUTRAL') && !undraftable(c));
 }

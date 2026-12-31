@@ -1,12 +1,13 @@
 import { cardDef, PLAYABLE_CLASSES, POOL_SETS } from '../engine/data';
 import type { CardClass, CardDef, Rarity } from '../engine/types';
-import { CONSTRUCTED_CARDS, CONSTRUCTED_POOL, deckCards } from './deck';
+import { CONSTRUCTED_CARDS, deckCards, type Deck } from './deck';
+import { eraPool, type EraId } from './eras';
 
-const ALL_SETS: readonly [id: string, name: string][] = [
+export const SETS: readonly [id: string, name: string][] = [
   ['VANILLA', 'Classic'], ['NAXX', 'Naxxramas'], ['GVG', 'Goblins vs Gnomes'], ['BRM', 'Blackrock Mountain'], ['TGT', 'The Grand Tournament'],
   ['LOE', 'The League of Explorers'], ['OG', 'Whispers of the Old Gods'],
 ];
-export const SETS = ALL_SETS.filter(([id]) => POOL_SETS[CONSTRUCTED_POOL].includes(id));
+export const setsOf = (era: EraId) => SETS.filter(([id]) => POOL_SETS[eraPool(era)].includes(id));
 export const RARITIES: readonly Exclude<Rarity, 'FREE'>[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'];
 export const TOP_COST = 7; // and everything above
 
@@ -38,11 +39,12 @@ const inOrder = (a: CardDef, b: CardDef) => place.get(a.cardClass)! - place.get(
 const ORDERED = [...CONSTRUCTED_CARDS].sort(inOrder);
 const orderedFor = new Map<string, CardDef[]>();
 
-// Every card that passes all the filters, by class, cost and name, with Neutral last. `hero` leaves only what that class can play.
-export function browse(f: Filters, hero?: CardClass): CardDef[] {
-  if (hero && !orderedFor.has(hero)) orderedFor.set(hero, deckCards(hero).sort(inOrder));
+// Every card that passes all the filters, by class, cost and name, with Neutral last. `deck` leaves only what its class can play in its era.
+export function browse(f: Filters, deck?: Pick<Deck, 'heroClass' | 'era'>): CardDef[] {
+  const key = deck && `${deck.heroClass}:${deck.era}`;
+  if (key && !orderedFor.has(key)) orderedFor.set(key, deckCards(deck.heroClass, deck.era).sort(inOrder));
   const terms = f.search.toLowerCase().replace(/’/g, "'").split(/\s+/).filter(Boolean);
-  return (hero ? orderedFor.get(hero)! : ORDERED).filter((c) => (!f.cls || c.cardClass === f.cls)
+  return (key ? orderedFor.get(key)! : ORDERED).filter((c) => (!f.cls || c.cardClass === f.cls)
     && (!f.costs.length || f.costs.includes(Math.min(TOP_COST, c.cost)))
     && (!f.set || c.set === f.set)
     && (!f.rarity || rarityOf(c) === f.rarity)

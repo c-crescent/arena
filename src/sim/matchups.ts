@@ -4,8 +4,8 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
-import { CONSTRUCTED_POOL } from '../decks/deck';
-import { OPPONENTS, type Opponent } from '../decks/opponents';
+import { eraPool, ERAS, type EraId } from '../decks/eras';
+import { opponentName, OPPONENTS, type Opponent } from '../decks/opponents';
 import type { PlayerId } from '../engine/game';
 import { seedFromString } from '../engine/rng';
 import { playGame } from './run';
@@ -31,7 +31,7 @@ export function fixtures(decks: readonly Opponent[], from: number, to: number): 
 // Each deck goes first in every other round.
 export function playFixture(f: Fixture, decks: readonly Opponent[] = OPPONENTS): Result {
   const [a, b] = [f.a, f.b].map((id) => decks.find((d) => d.id === id)!);
-  const end = playGame({ seed: `matchup-${f.key}`, pool: CONSTRUCTED_POOL, openLists: true, deckIds: [a.id, b.id], firstPlayer: (f.round % 2) as PlayerId,
+  const end = playGame({ seed: `matchup-${f.key}`, pool: eraPool(a.era), openLists: true, deckIds: [a.id, b.id], firstPlayer: (f.round % 2) as PlayerId,
     classes: [a.heroClass, b.heroClass], decks: [[...a.cards], [...b.cards]] }, [defaultPolicy, defaultPolicy], undefined, chooseMulligan);
   return { ...f, winner: end.winner };
 }
@@ -58,9 +58,8 @@ export function standings(results: readonly Result[], decks: readonly Opponent[]
 }
 
 export function formatStandings(rows: readonly Standing[]): string {
-  const name = (id: string) => id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-  const table = [['', 'Overall', ...rows.map((r) => name(r.id))], rows.map(() => '---').concat('---', '---'),
-    ...rows.map((r) => [name(r.id), `${(100 * r.rate).toFixed(1)}%`, ...rows.map((c) => {
+  const table = [['', 'Overall', ...rows.map((r) => opponentName(r.id))], rows.map(() => '---').concat('---', '---'),
+    ...rows.map((r) => [opponentName(r.id), `${(100 * r.rate).toFixed(1)}%`, ...rows.map((c) => {
       const cell = r.against[c.id];
       return cell ? String(Math.round(100 * cell.points / cell.games)) : '·';
     })])];
@@ -70,12 +69,13 @@ export function formatStandings(rows: readonly Standing[]): string {
 const read = (file: string): Result[] => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Result) : []);
 
 async function main(): Promise<void> {
-  const [count, file, minutes = 'Infinity'] = process.argv.slice(2);
+  const [count, file, minutes = 'Infinity', era = 'OG'] = process.argv.slice(2);
   // "50" is rounds 0 to 49, and "10-15" rounds 10 to 14, so that several machines can share a run.
   const [from, to] = (count?.includes('-') ? count : `0-${count}`).split('-').map(Number);
   const limit = Number(minutes);
-  if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || !file || !(limit > 0)) throw new Error('usage: npm run matchups -- [games per matchup, or from-to] [results file] [stop after minutes]');
-  const all = fixtures(OPPONENTS, from, to);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || !file || !(limit > 0) || !ERAS.some((e) => e.id === era)) throw new Error('usage: npm run matchups -- [games per matchup, or from-to] [results file] [stop after minutes] [era: TGT or OG]');
+  const decks = OPPONENTS.filter((d) => d.era === (era as EraId));
+  const all = fixtures(decks, from, to);
   const done = new Set(read(file).map((r) => r.key));
   const queue = all.filter((f) => !done.has(f.key));
   const stopAt = performance.now() + limit * 60_000;
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   })));
   const keys = new Set(all.map((f) => f.key));
   const results = read(file).filter((r) => keys.has(r.key));
-  const rows = standings(results);
+  const rows = standings(results, decks);
   console.log(`${results.length} of ${all.length} games\n\n${formatStandings(rows)}\n`);
   for (const r of rows) console.log(`${r.id}: ${(100 * r.rate).toFixed(1)}% ± ${(100 * r.margin).toFixed(1)} over ${r.games} games`);
   const first = results.filter((r) => r.winner === r.round % 2).length;

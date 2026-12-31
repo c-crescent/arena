@@ -1,5 +1,6 @@
 import { ARENA_EXCLUDED, cardDef, hasDef, PLAYABLE_CLASSES, poolCards } from '../engine/data';
-import type { CardClass, CardDef, PlayerId, PoolId } from '../engine/types';
+import type { CardClass, CardDef, PlayerId } from '../engine/types';
+import { ERAS, type EraId } from './eras';
 
 export const DECK_SIZE = 30;
 export const NAME_LENGTH = 24;
@@ -10,6 +11,7 @@ export interface Deck {
   id: string;
   name: string;
   heroClass: CardClass;
+  era: EraId;
   cards: string[];
   // Results count for the exact cards they were won with, so changing the cards resets them and undoing the change does not.
   record?: Tally & { list: string };
@@ -19,21 +21,21 @@ export interface Deck {
 export type Refusal = 'class' | 'legendary' | 'copies' | 'full';
 
 const byId = (a: CardDef, b: CardDef) => a.id.localeCompare(b.id);
-// The one switch for how far Constructed goes: the cards decks can hold, the Collection and its filters, and what random
-// effects make in these matches.
-export const CONSTRUCTED_POOL: PoolId = 'TGT';
-// Every card of that pool, with the two promo cards that Arena leaves out.
-export const CONSTRUCTED_CARDS: readonly CardDef[] = [...poolCards(CONSTRUCTED_POOL), ...[...ARENA_EXCLUDED].map(cardDef)].sort(byId);
-const allowed = new Set(CONSTRUCTED_CARDS.map((c) => c.id));
+// The two promo cards, which Arena leaves out. They were never in Standard.
+const promos = [...ARENA_EXCLUDED].map(cardDef);
+// Every card of any era, for the Collection.
+export const CONSTRUCTED_CARDS: readonly CardDef[] = [...poolCards('OG'), ...promos].sort(byId);
+const cardsIn = Object.fromEntries(ERAS.map(({ id, pool }) => [id, [...poolCards(pool), ...(pool === 'STANDARD' ? [] : promos)].sort(byId)])) as Record<EraId, CardDef[]>;
+const allowed = Object.fromEntries(ERAS.map(({ id }) => [id, new Set(cardsIn[id].map((c) => c.id))])) as Record<EraId, Set<string>>;
 
-export const deckCards = (cls: CardClass): CardDef[] => CONSTRUCTED_CARDS.filter((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL');
+export const deckCards = (cls: CardClass, era: EraId): CardDef[] => cardsIn[era].filter((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL');
 
 export const copyLimit = (id: string): number => (cardDef(id).rarity === 'LEGENDARY' ? 1 : 2);
 
-type Contents = Pick<Deck, 'heroClass' | 'cards'>;
+type Contents = Pick<Deck, 'heroClass' | 'era' | 'cards'>;
 
-export function refusal({ heroClass, cards }: Contents, id: string): Refusal | null {
-  if (!allowed.has(id)) throw new Error(`not a constructed card: ${id}`);
+export function refusal({ heroClass, era, cards }: Contents, id: string): Refusal | null {
+  if (!allowed[era].has(id)) throw new Error(`not a card of this era: ${id}`);
   const cls = cardDef(id).cardClass;
   if (cls !== heroClass && cls !== 'NEUTRAL') return 'class';
   const limit = copyLimit(id);
@@ -42,8 +44,8 @@ export function refusal({ heroClass, cards }: Contents, id: string): Refusal | n
 }
 
 // Within the rules, though maybe not finished.
-export function isLegal({ heroClass, cards }: Contents): boolean {
-  return cards.every((id, i) => hasDef(id) && allowed.has(id) && refusal({ heroClass, cards: cards.slice(0, i) }, id) === null);
+export function isLegal({ heroClass, era, cards }: Contents): boolean {
+  return cards.every((id, i) => hasDef(id) && allowed[era].has(id) && refusal({ heroClass, era, cards: cards.slice(0, i) }, id) === null);
 }
 
 export const isPlayable = (deck: Contents): boolean => deck.cards.length === DECK_SIZE && isLegal(deck);
@@ -71,9 +73,9 @@ export function defaultName(cls: CardClass, decks: readonly Deck[]): string {
   return name;
 }
 
-export function newDeck(id: string, heroClass: CardClass, decks: readonly Deck[] = []): Deck {
+export function newDeck(id: string, heroClass: CardClass, era: EraId, decks: readonly Deck[] = []): Deck {
   if (!(PLAYABLE_CLASSES as readonly CardClass[]).includes(heroClass)) throw new Error(`not a playable class: ${heroClass}`);
-  return { id, name: defaultName(heroClass, decks), heroClass, cards: [] };
+  return { id, name: defaultName(heroClass, decks), heroClass, era, cards: [] };
 }
 
 // An empty name keeps the old one.

@@ -8,7 +8,7 @@ const find = (f: Partial<typeof NO_FILTERS>, hero?: Parameters<typeof browse>[1]
 describe('browsing the cards', () => {
   it('starts with every card, by class, cost and name, with Neutral last', () => {
     const all = find({});
-    expect(all).toHaveLength(698);
+    expect(all).toHaveLength(877);
     expect(all[0].cardClass).toBe('DRUID');
     const neutral = all.findIndex((c) => c.cardClass === 'NEUTRAL');
     expect(all.slice(neutral).every((c) => c.cardClass === 'NEUTRAL')).toBe(true);
@@ -19,8 +19,8 @@ describe('browsing the cards', () => {
   });
 
   it('has every card in exactly one set and one rarity', () => {
-    expect(SETS.reduce((n, [set]) => n + find({ set }).length, 0)).toBe(698);
-    expect(RARITIES.reduce((n, rarity) => n + find({ rarity }).length, 0)).toBe(698);
+    expect(SETS.reduce((n, [set]) => n + find({ set }).length, 0)).toBe(877);
+    expect(RARITIES.reduce((n, rarity) => n + find({ rarity }).length, 0)).toBe(877);
     expect(rarityOf(cardDef('VAN_CS2_182'))).toBe('COMMON');
   });
 
@@ -40,14 +40,14 @@ describe('browsing the cards', () => {
   });
 
   it('offers a deck only what its class can play', () => {
-    expect(new Set(find({}, 'MAGE').map((c) => c.id))).toEqual(new Set(deckCards('MAGE').map((c) => c.id)));
-    expect(find({ cls: 'NEUTRAL' }, 'MAGE').every((c) => c.cardClass === 'NEUTRAL')).toBe(true);
+    expect(new Set(find({}, { heroClass: 'MAGE', era: 'TGT' }).map((c) => c.id))).toEqual(new Set(deckCards('MAGE', 'TGT').map((c) => c.id)));
+    expect(find({ cls: 'NEUTRAL' }, { heroClass: 'MAGE', era: 'OG' }).every((c) => c.cardClass === 'NEUTRAL')).toBe(true);
   });
 
   it('keeps the place when the page size changes', () => {
-    expect(pageAt(698, 0, 10)).toEqual({ page: 0, pages: 70, from: 0 });
-    expect(pageAt(698, 23, 10)).toEqual({ page: 2, pages: 70, from: 20 });
-    expect(pageAt(698, 20, 5).page).toBe(4);
+    expect(pageAt(877, 0, 10)).toEqual({ page: 0, pages: 88, from: 0 });
+    expect(pageAt(877, 23, 10)).toEqual({ page: 2, pages: 88, from: 20 });
+    expect(pageAt(877, 20, 5).page).toBe(4);
     expect(pageAt(3, 400, 10)).toEqual({ page: 0, pages: 1, from: 0 });
     expect(pageAt(0, 0, 10)).toEqual({ page: 0, pages: 1, from: 0 });
   });

@@ -8,8 +8,8 @@ input { user-select: text; -webkit-user-select: text; }
 .pages { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 44px minmax(0, 1fr) 44px; gap: 12px; } .page-turn { align-self: center; height: 96px; padding: 0; font-size: 28px; }
 .tabs, .sieve, .fine, .costs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .sieve, .fine { gap: 8px 12px; } .sieve > select, .more { display: none; } .costs { gap: 4px; } .costs span { margin-right: 4px; color: var(--muted); font-size: 14px; } .costs .tab { min-width: 32px; padding-inline: 6px; }
-.sieve select, .sieve input, .deck-name { min-width: 0; height: 34px; padding: 4px 10px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
-.sieve select { cursor: pointer; } .sieve input { width: 170px; } .sieve :is(select, input):hover, .deck-name:hover { border-color: var(--gold); } .sieve input::placeholder { color: var(--muted); }
+.sieve select, .sieve input, .era select, .deck-name { min-width: 0; height: 34px; padding: 4px 10px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.sieve select, .era select { cursor: pointer; } .sieve input { width: 170px; } .sieve :is(select, input):hover, .era select:hover, .deck-name:hover { border-color: var(--gold); } .sieve input::placeholder { color: var(--muted); }
 .shelf { --w: min((100cqw - var(--arrows) - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100dvh - var(--rest)) / var(--rows) - var(--gap)) * .725, 235px); min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), var(--w)); gap: var(--gap); align-content: start; justify-content: center; touch-action: none; }
 .shelved { position: relative; height: max-content; border-radius: 10px; transition: transform .12s; } .shelved:hover { transform: translateY(-4px); }
 .shelved.spent .face { filter: grayscale(.6) brightness(.5); }
@@ -30,6 +30,7 @@ input { user-select: text; -webkit-user-select: text; }
 .shelf-decks li > div:not(.deck-actions) { flex: 1; min-width: 0; display: grid; } .shelf-decks :is(strong, span), .choose :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .shelf-decks div > span, .choose > span:last-child { color: var(--muted); font-size: 14px; }
 .deck-actions { flex: none; display: flex; gap: 6px; }
 .building > .btn { flex: none; }
+.era { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
 .nine .hero-pick { --p: min(150px, 20vh); } .nine { display: grid; grid-template-columns: repeat(5, auto); gap: 6px 18px; } .nine .hero-pick { padding: 10px 14px; gap: 3px; }
 
 .sides { width: min(100%, 860px); min-height: 0; flex: 0 1 auto; display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -53,17 +54,17 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* Fingers need larger controls than a mouse. Below 16px an iPhone would also zoom in on a field that is tapped. */
 @media (hover: none) {
-  .sieve :is(select, input), .deck-name { height: 40px; font-size: 16px; } .tab { min-height: 40px; min-width: 40px; }
+  .sieve :is(select, input), .era select, .deck-name { height: 40px; font-size: 16px; } .tab { min-height: 40px; min-width: 40px; }
   .browser { --rest: 240px; } .editor .browser { --rest: 200px; }
 }
 
 @media (max-width: 860px) {
-  .collection, .building > h1 { padding-inline: 44px; } .browser, .editor .browser { --cols: 4; --rest: 340px; } .editor .browser { --rows: 1; --rest: 60dvh; }
+  .collection, .building > :is(h1, .era) { padding-inline: 44px; } .browser, .editor .browser { --cols: 4; --rest: 340px; } .editor .browser { --rows: 1; --rest: 60dvh; }
   .nine { grid-template-columns: repeat(3, auto); }
   .toggles { position: absolute; z-index: 2; left: 2px; top: 50%; translate: 0 -50%; } .toggles .log-toggle { position: static; translate: none; } .foe-toggle { right: auto; left: 0; width: 60px; padding: 6px 2px; font-size: 12px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .building { padding: 8px 52px; gap: 8px; } .building > h1 { padding: 0; }
+  .building { padding: 8px 52px; gap: 8px; } .building > :is(h1, .era) { padding: 0; }
   .collection { padding-bottom: 8px; } .editor .browser, .browser { --cols: 5; --rows: 1; --gap: 8px; --rest: 126px; --arrows: 0px; } .editor .browser { --cols: 4; --rest: 108px; --arrows: 44px; }
   /* Class and Filters lie at the bottom, in reach of both thumbs. Search stays on top, clear of the phone's keyboard. */
   .browser { position: relative; display: grid; grid-template: auto minmax(0, 1fr) 40px / minmax(0, 172px) minmax(0, 1fr) minmax(0, 172px); gap: 6px; } .sieve { display: contents; }
@@ -71,9 +72,9 @@ input { user-select: text; -webkit-user-select: text; }
   @media (max-width: 759px) { .editor .browser { --cols: 3; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) auto; } }
   /* The arrows use the margins beside the home button and the gear. */
   .pages { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; margin: 0 -44px; } .editor .pages { margin-right: 0; } .page-turn { height: 72px; }
-  .editor { padding: 8px 52px 6px; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; } .editor .deck { padding: 6px 8px; gap: 5px; } .editor .deck li { height: 36px; } .editor .deck li b { height: 32px; } .editor .deck .curve { display: none; } .editor .deck.curve-open .curve { display: grid; --bar: 26px; } .deck header button.count { text-decoration: underline; min-height: 40px; } .deck-name { padding-inline: 6px; }
+  .editor { padding: 8px 52px 6px; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 200px; gap: 12px; } .editor .deck { padding: 6px 8px; gap: 5px; } .editor .deck li { height: 36px; } .editor .deck li b { height: 32px; } .editor .deck .curve { display: none; } .editor .deck.curve-open .curve { display: grid; --bar: 26px; } .deck header button.count { text-decoration: underline; min-height: 40px; } .deck-name { padding-inline: 6px; }
   .tabs { display: none; } .sieve > select { display: block; }
-  .fine { display: none; } .sieve.open .fine { position: absolute; z-index: 4; bottom: 46px; left: 50%; translate: -50%; width: max-content; max-width: 100cqw; padding: 10px; display: flex; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 24px #000; }
+  .fine { display: none; } .sieve.open .fine { position: absolute; z-index: 4; bottom: 46px; left: 50%; translate: -50%; width: max-content; max-width: 100cqw; padding: 10px; display: flex; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 8px 24px #000; } .fine select { padding-inline: 6px; }
   .shelf { align-content: center; } .building .pager { font-size: 13px; line-height: 1.2; } .notice { bottom: 56px; }
   .shelf-decks { gap: 5px; } .shelf-decks li { --p: 38px; padding: 4px 10px; gap: 10px; } .building > .btn.primary { align-self: end; margin-right: 8px; }
   .nine { grid-template-columns: repeat(5, auto); gap: 0 10px; } .nine .hero-pick { --p: min(80px, 21vh); padding: 4px 8px; gap: 0; } .nine strong { font-size: 15px; line-height: 1.2; } .nine span:last-child { font-size: 12px; line-height: 1.2; }

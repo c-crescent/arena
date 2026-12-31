@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { OPPONENTS } from '../src/decks/opponents';
+import { OPPONENTS as ALL } from '../src/decks/opponents';
 
+const OPPONENTS = ALL.filter((o) => o.era === 'TGT');
+const OLD_GODS = ALL.filter((o) => o.era === 'OG');
 const [SHAMAN] = OPPONENTS;
 const RUN = 'classic-arena:v2';
 const DECKS = 'classic-arena:decks';
@@ -86,7 +88,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
   await go(page, 'collection');
   const size = isMobile ? 5 : 10;
   await expect(page.locator('.shelved')).toHaveCount(size);
-  await expect(page.locator('.pager')).toContainText(`698 cards · Page 1 of ${Math.ceil(698 / size)}`);
+  await expect(page.locator('.pager')).toContainText(`877 cards · Page 1 of ${Math.ceil(877 / size)}`);
   const first = await page.locator('.shelved').first().getAttribute('data-id');
   await act(page, 'page', '1').click();
   await expect(page.locator('.pager')).toContainText('Page 2 of');
@@ -96,7 +98,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
     await page.locator('select[data-filter="cls"]').selectOption('SHAMAN');
     await act(page, 'filters').click();
   } else await act(page, 'tab', 'SHAMAN').click();
-  await expect(page.locator('.pager')).toContainText('45 cards · Page 1 of');
+  await expect(page.locator('.pager')).toContainText('57 cards · Page 1 of');
   await act(page, 'cost', '7').click();
   if (isMobile) await act(page, 'filters').click();
   await expect(act(page, 'zoom', 'VAN_NEW1_010')).toBeVisible();
@@ -107,7 +109,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
   await expect(search).toBeFocused();
   await expect(page.locator('.nothing')).toContainText('No cards match.');
   await act(page, 'clear').click();
-  await expect(page.locator('.pager')).toContainText('698 cards');
+  await expect(page.locator('.pager')).toContainText('877 cards');
   await search.fill('dr. boom');
   await act(page, 'zoom', 'GVG_110').click();
   await expect(page.locator('.about')).toContainText('Goblins vs Gnomes');
@@ -247,6 +249,45 @@ test('both sides list your own decks, a line and the AI decks, and either can pl
   await expect(act(page, 'mulligan')).toBeVisible();
   expect((await run(page)).duel).toEqual({ deckId: ai.id, lists: [ai.cards, TOTEMS.cards] });
   expect((await saved(page))[0]).not.toHaveProperty('record');
+});
+
+test('the era decides the decks on both sides and the cards of a new deck', async ({ page }) => {
+  const era = page.getByRole('combobox', { name: 'Era' });
+  await withDecks(page, TOTEMS); // saved before decks had an era
+  await go(page, 'constructed');
+  await expect(act(page, 'use', 'totems')).toBeVisible();
+  const last = OPPONENTS[OPPONENTS.length - 1].id;
+  await act(page, 'opponent', last).click();
+  await era.selectOption('OG');
+  await fits(page);
+  expect(await page.locator('.rival .choose').evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.arg))).toEqual(OLD_GODS.map((o) => o.id));
+  await expect(act(page, 'use', 'totems')).toHaveCount(0);
+  await act(page, 'opponent', 'reno-mage').click();
+  await go(page, 'decks');
+  await expect(era).toHaveValue('OG');
+  await expect(page.locator('.shelf-decks')).toHaveCount(0);
+  await go(page, 'hero');
+  await act(page, 'deck-class', 'MAGE').click();
+  expect(await page.locator('select[data-filter="set"] option').count()).toBe(6);
+  const search = page.locator('input[type=search]');
+  await search.fill('dr. boom');
+  await expect(page.locator('.nothing')).toBeVisible();
+  await search.fill('reno jackson');
+  await act(page, 'add', 'LOE_011').click();
+  expect((await saved(page)).map((d: { era?: string }) => d.era)).toEqual(['OG', 'TGT']);
+  await act(page, 'home').click();
+  await page.reload();
+  await go(page, 'constructed');
+  await expect(era).toHaveValue('OG');
+  await expect(act(page, 'opponent', 'reno-mage')).toHaveAttribute('aria-pressed', 'true');
+  await act(page, 'duel').click();
+  await expect(act(page, 'mulligan')).toBeVisible();
+  expect((await run(page)).game.pool).toBe('STANDARD');
+  await endWith(page, 0);
+  await act(page, 'finish').click();
+  await era.selectOption('TGT');
+  await expect(act(page, 'opponent', last)).toHaveAttribute('aria-pressed', 'true');
+  await expect(act(page, 'opponent', last)).toBeInViewport({ ratio: 0.9 });
 });
 
 test('the enemy deck can be read from the opening hand on, in the place of the log', async ({ page }) => {

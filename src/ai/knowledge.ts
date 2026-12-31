@@ -1,6 +1,6 @@
-import { cardPool, DEFAULT_POOL, draftRarity, poolInfo } from '../draft/cardPool';
+import { cardPool, DEFAULT_POOL, draftRarity } from '../draft/cardPool';
 import { cardWeight, draftWeight, RARITY_MIX } from '../draft/arena';
-import { cardDef } from '../engine/data';
+import { cardDef, POOL_SETS } from '../engine/data';
 import type { CardClass, CardDef, PoolId } from '../engine/types';
 
 // What any card in hand is worth.
@@ -156,7 +156,7 @@ const pools = new Map<string, { id: string; upTo: number }[]>();
 
 // The secrets a class could have set, given the pool the game was drafted from.
 export function classSecrets(cls: CardClass, pool?: PoolId): string[] {
-  const sets = poolInfo(pool ?? DEFAULT_POOL).sets;
+  const sets = POOL_SETS[pool ?? DEFAULT_POOL] ?? POOL_SETS.CLASSIC;
   return (CLASS_SECRETS[cls] ?? []).filter((id) => sets.includes(cardDef(id).set ?? ''));
 }
 

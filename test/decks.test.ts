@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, CONSTRUCTED_CARDS, deckCards, defaultName, isLegal, isPlayable, newDeck, recordOf, refusal, removeCard, renameDeck, withResult, type Deck } from '../src/decks/deck';
-import { tierOf } from '../src/decks/opponents';
+import type { EraId } from '../src/decks/eras';
+import { opponentName, tierOf } from '../src/decks/opponents';
 import { cardPool } from '../src/draft/cardPool';
 import { PLAYABLE_CLASSES, poolCards } from '../src/engine/data';
 import { DAMAGED_KEY, DECKS_KEY, deleteDeck, loadDecks, saveDeck } from '../src/web/deckStore';
@@ -11,9 +12,9 @@ const HEX = 'VAN_EX1_246';
 const BOOM = 'GVG_110';
 const PROMOS = ['VAN_PRO_001', 'VAN_EX1_112'];
 
-const mage = (cards: string[] = [], id = 'a'): Deck => ({ ...newDeck(id, 'MAGE'), cards });
+const mage = (cards: string[] = [], id = 'a'): Deck => ({ ...newDeck(id, 'MAGE', 'TGT'), cards });
 // Two each of the first commons a Mage can use.
-const plain = deckCards('MAGE').filter((c) => c.rarity !== 'LEGENDARY' && ![YETI, FIREBALL].includes(c.id)).map((c) => c.id);
+const plain = deckCards('MAGE', 'TGT').filter((c) => c.rarity !== 'LEGENDARY' && ![YETI, FIREBALL].includes(c.id)).map((c) => c.id);
 const pairs = (n: number) => plain.slice(0, n).flatMap((id) => [id, id]);
 const full = () => pairs(15);
 
@@ -21,12 +22,16 @@ it('starts a new tier every 5 points down from 55%', () => {
   expect([58, 55, 54.9, 50, 49.9, 45, 44.9, 40, 39.9].map(tierOf).join('')).toBe('SSAABBCCD');
 });
 
+it('names an opponent\'s deck after its id', () => {
+  expect(['totem-shaman', 'zoolock', 'cthun-druid', 'nzoth-paladin'].map(opponentName)).toEqual(['Totem Shaman', 'Zoolock', "C'Thun Druid", "N'Zoth Paladin"]);
+});
+
 describe('deck rules', () => {
-  it('offers all 698 cards, each class its own and the neutral ones', () => {
-    expect(CONSTRUCTED_CARDS).toHaveLength(698);
-    const seen = new Set(PLAYABLE_CLASSES.flatMap((cls) => deckCards(cls).map((c) => c.id)));
-    expect(seen.size).toBe(698);
-    for (const cls of PLAYABLE_CLASSES) expect(deckCards(cls).every((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL')).toBe(true);
+  it('offers 698 cards in one era and 720 in the other, each class its own and the neutral ones', () => {
+    expect(CONSTRUCTED_CARDS).toHaveLength(877);
+    const seen = (era: EraId) => new Set(PLAYABLE_CLASSES.flatMap((cls) => deckCards(cls, era).map((c) => c.id))).size;
+    expect([seen('TGT'), seen('OG')]).toEqual([698, 720]);
+    for (const cls of PLAYABLE_CLASSES) for (const era of ['TGT', 'OG'] as const) expect(deckCards(cls, era).every((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL')).toBe(true);
   });
 
   it('allows the two promo Legendaries, which Arena and random effects still leave out', () => {
@@ -36,6 +41,15 @@ describe('deck rules', () => {
       expect(cardPool('MAGE', 'TGT').some((c) => c.id === id)).toBe(false);
       expect(poolCards('TGT').some((c) => c.id === id)).toBe(false);
     }
+  });
+
+  it('holds a deck to the cards of its era', () => {
+    const old = { ...mage(), era: 'OG' as const };
+    const [RENO, PARROT] = ['LOE_011', 'VAN_NEW1_016'];
+    expect(refusal(old, RENO)).toBeNull();
+    for (const id of [BOOM, PARROT, ...PROMOS]) expect(() => refusal(old, id)).toThrow();
+    expect(() => refusal(mage(), RENO)).toThrow();
+    expect([isLegal({ ...old, cards: [BOOM] }), isLegal(mage([BOOM])), isLegal(mage([RENO]))]).toEqual([false, true, false]);
   });
 
   it('takes two copies of a card and one of a Legendary', () => {
@@ -77,11 +91,11 @@ describe('deck rules', () => {
   });
 
   it('names decks after their class and counts up', () => {
-    const first = newDeck('a', 'MAGE');
+    const first = newDeck('a', 'MAGE', 'TGT');
     expect(first.name).toBe('Mage deck');
-    expect(newDeck('b', 'MAGE', [first]).name).toBe('Mage deck 2');
+    expect(newDeck('b', 'MAGE', 'OG', [first]).name).toBe('Mage deck 2');
     expect(defaultName('PRIEST', [first])).toBe('Priest deck');
-    expect(() => newDeck('c', 'NEUTRAL')).toThrow();
+    expect(() => newDeck('c', 'NEUTRAL', 'TGT')).toThrow();
   });
 
   it('tidies a new name, cuts it at 24 characters and ignores an empty one', () => {
@@ -135,6 +149,15 @@ describe('saved decks', () => {
     expect(loadDecks(store)).toEqual([part, done]);
   });
 
+  it('give a deck from before the eras to The Grand Tournament, and keep the era of a newer one', () => {
+    const { era, ...before } = mage([BOOM], 'before');
+    const store = memory({ [DECKS_KEY]: stored(before) });
+    expect(loadDecks(store)).toEqual([{ ...before, era }]);
+    saveDeck({ ...mage(['LOE_011'], 'new'), era: 'OG' }, store);
+    expect(loadDecks(store).map((d) => [d.id, d.era])).toEqual([['new', 'OG'], ['before', 'TGT']]);
+    expect(store.data.has(DAMAGED_KEY)).toBe(false);
+  });
+
   it('put the deck changed last first, and delete only the one asked for', () => {
     const store = memory();
     for (const id of ['a', 'b', 'c']) saveDeck(mage([], id), store);
@@ -154,7 +177,7 @@ describe('saved decks', () => {
   it('keep the good decks when one is damaged, and set the original aside before writing', () => {
     const bad = [
       null, 'text', { ...mage([], '') }, { ...mage([], 'x'), name: 5 }, { ...mage([], 'x'), heroClass: 'NEUTRAL' }, { ...mage([], 'x'), cards: 'none' },
-      mage([HEX], 'x'), mage(['gone'], 'x'), mage([BOOM, BOOM], 'x'), { ...mage([], 'x'), record: { list: '', wins: -1, losses: 0, ties: 0 } }, mage([YETI], 'good'),
+      mage([HEX], 'x'), mage(['gone'], 'x'), mage([BOOM, BOOM], 'x'), { ...mage([], 'x'), era: 'XYZ' }, { ...mage([BOOM], 'x'), era: 'OG' }, { ...mage([], 'x'), record: { list: '', wins: -1, losses: 0, ties: 0 } }, mage([YETI], 'good'),
     ];
     for (const entry of bad) {
       const raw = stored(mage([], 'good'), entry);
@@ -177,7 +200,7 @@ describe('saved decks', () => {
   });
 
   it('are not overwritten when a newer version of the game wrote them', () => {
-    const raw = JSON.stringify({ version: 2, decks: { new: 'shape' } });
+    const raw = JSON.stringify({ version: 3, decks: { new: 'shape' } });
     const store = memory({ [DECKS_KEY]: raw });
     expect(loadDecks(store)).toEqual([]);
     expect(saveDeck(mage(), store)).toBe(false);

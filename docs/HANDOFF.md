@@ -71,9 +71,10 @@ Decisions:
 | File | Role |
 |---|---|
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
+| `src/decks/eras.ts` | The eras of Constructed. `Deck.era` and `Opponent.era` say where a deck belongs, and `Settings.era` which era is on screen. A deck saved before 0.12 has none and is read as `TGT`. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, two per class; the owner chose the first of each. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
+| `src/decks/opponents.ts` | The opponents' decks: two per class for The Grand Tournament, of which the owner chose the first, and one per class for Whispers of the Old Gods. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. `opponentName` makes the name shown from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks of its era have played each other again. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
 lists. `duel: null` means the match belongs to the run, as in every save from before 0.9. `finish` in `main.ts` sends the
@@ -196,8 +197,9 @@ do not see those yet.
 - **Arena:** set `ready` on the pool in `draft/cardPool.ts`, once the owner's ratings are in `data/ratings.json`; a test fails for a ready pool with
   unrated cards. Until then the format is out of sight, but `npm run tune -- --pool` plays it if its unrated cards are given a value in `draft/judge.ts`.
   A pool that the next one replaces moves to `RETIRED`.
-- **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
-  tools in `src/sim/`. The tests that count 698 cards change with it.
+- **Constructed:** `ERAS` in `decks/eras.ts` gives each era its pool, for deck building, random effects and the tools in `src/sim/`. The sets of a
+  pool are one list in `POOL_SETS` (`engine/data.ts`); `STANDARD` is the one that Arena does not offer. A changed pool changes what random
+  effects make, so measure that era's decks again. The Collection shows `CONSTRUCTED_CARDS`, every card of any era.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
 
 ## The League of Explorers
@@ -346,13 +348,13 @@ rule. A change to what the bot does should keep them passing.
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
-| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
-| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
+| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes] [TGT or OG]`. Every AI deck of an era against every other; `OG` if not said. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
+| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck of its era without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
   A policy against itself scores exactly 50%.
-- `--pool CONSTRUCTED` plays the opponents' decks against each other, with open lists.
+- `--pool CONSTRUCTED` plays the opponents' decks against others of their era, with open lists.
 - Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
   the switch. With several switches in one run, expect an occasional false "better".
 - A game takes about 4 s of one core, so 500 pairs take about 17 minutes on four; they resolve differences of roughly 2 points.
@@ -370,7 +372,7 @@ Compare a change only against the bot on `main`, never against earlier versions.
 
 ### How the AI decks fare
 
-Measured on 29 December 2026: 7,650 games, 50 per matchup, with the bot as of `c468ed6` playing both sides and lists open.
+Each era's decks played only each other. The Grand Tournament was measured on 29 December 2026: 7,650 games, 50 per matchup, with the bot as of `c468ed6` playing both sides and lists open.
 Each deck went first in half of its games. The columns after Overall are the percentage of games the deck on the left won. They
 stand in the same order as the rows: MMag is Mech Mage, and so on.
 
@@ -400,11 +402,30 @@ stand in the same order as the rows: MMag is Mech Mage, and so on.
 - The rates depend on how well the bot plays each deck. Measure again after changing a deck or the bot.
 - They cannot be compared one to one with the run of 28 December, when nine decks played only each other.
 
+Whispers of the Old Gods was measured on 31 December 2026 the same way, with the bot as of `570f164`: 1,800 games, 50 per matchup.
+
+| | Overall | CRen | CDru | NPal | NHun | RMag | PWar | CPri | CSha | DRog |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C'Thun Renolock | 60.5% | · | 58 | 62 | 44 | 56 | 42 | 60 | 88 | 74 |
+| C'Thun Druid | 54.0% | 42 | · | 46 | 48 | 46 | 56 | 70 | 52 | 72 |
+| N'Zoth Paladin | 53.0% | 38 | 54 | · | 48 | 56 | 44 | 68 | 62 | 54 |
+| N'Zoth Hunter | 52.8% | 56 | 52 | 52 | · | 48 | 46 | 46 | 54 | 68 |
+| Reno Mage | 51.5% | 44 | 54 | 44 | 52 | · | 50 | 46 | 66 | 56 |
+| Pirate Warrior | 51.2% | 58 | 44 | 56 | 54 | 50 | · | 46 | 46 | 56 |
+| C'Thun Priest | 47.3% | 40 | 30 | 32 | 54 | 54 | 54 | · | 56 | 58 |
+| Control Shaman | 41.5% | 12 | 48 | 38 | 46 | 34 | 54 | 44 | · | 56 |
+| Deathrattle Rogue | 38.3% | 26 | 28 | 46 | 32 | 44 | 44 | 42 | 44 | · |
+
+- Overall is 400 games per deck, up to ±4.9 points. A single matchup is up to ±14.
+- The player going first won 52% (944 games to 856), ±2.3 points.
+
 Gains from the plans in `src/ai/decks/`, on deals not used to choose them, against decks without plans (`npm run plan`):
 
 | Deck | Without | With | Gain |
 |---|---|---|---|
 | Demon Handlock | 36.7% | 45.7% | 9.0 ± 4.2 |
+| N'Zoth Paladin | 50.0% | 56.5% | 6.5 ± 5.5 |
+| C'Thun Renolock | 52.6% | 57.0% | 4.3 ± 3.7 |
 | Aggro Paladin | 42.9% | 50.9% | 7.9 ± 5.0 |
 | Face Hunter | 37.6% | 43.5% | 5.9 ± 4.3 |
 | Token Druid | 42.4% | 47.4% | 5.0 ± 4.2 |
@@ -412,3 +433,8 @@ Gains from the plans in `src/ai/decks/`, on deals not used to choose them, again
 
 A plan for the Oil Rogue, holding Preparation for a spell in the same turn, gained nothing (-1.1 ± 2.8 over 476 deals) and was
 left out. Commit `25a9401` has it. The bot still plays Preparation with nothing after it in about one case in six.
+
+The two decks of Whispers of the Old Gods were measured against the 18 of The Grand Tournament, with all 877 cards for random effects, before
+the eras. The Renolock's figure is over all its deals, as neither half was clear alone. Plans tried for seven others gained nothing
+sure and were left out: C'Thun Druid 0.7 ± 4.3, N'Zoth Hunter 0.5 ± 4.9 (`4d7d138`), C'Thun Priest 1.9 ± 4.5, Reno Mage 3.5 ± 6.5 (`7b8e520`),
+Deathrattle Rogue -1.9 ± 5.8, Control Shaman -3.5 ± 8.3 and Pirate Warrior 3.3 ± 4.9 (`774e928`).
