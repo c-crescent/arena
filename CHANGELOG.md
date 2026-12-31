@@ -6,6 +6,10 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
+- Lava Shock no longer leaves you with more than 10 Mana.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
@@ -91,8 +95,6 @@ Notable changes to Classic HS, newest first. The format follows
 - Hero powers are round again on tall screens, where the larger mana crystals had squeezed them.
 - Flamewaker, Blackwing Corruptor, Dragon's Breath, Lava Shock and Ragnaros's DIE, INSECT! throw fire, where they showed a
   plain slash. Demonwrath burns fel green, Quick Shot looses an arrow and Axe Flinger throws a blade.
-- A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
-- Lava Shock no longer leaves you with more than 10 Mana.
 
 ## [0.9.0] - 2026-12-28
 
