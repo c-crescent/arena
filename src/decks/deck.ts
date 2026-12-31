@@ -21,7 +21,7 @@ export type Refusal = 'class' | 'legendary' | 'copies' | 'full';
 const byId = (a: CardDef, b: CardDef) => a.id.localeCompare(b.id);
 // The one switch for how far Constructed goes: the cards decks can hold, the Collection and its filters, and what random
 // effects make in these matches.
-export const CONSTRUCTED_POOL: PoolId = 'TGT';
+export const CONSTRUCTED_POOL: PoolId = 'OG';
 // Every card of that pool, with the two promo cards that Arena leaves out.
 export const CONSTRUCTED_CARDS: readonly CardDef[] = [...poolCards(CONSTRUCTED_POOL), ...[...ARENA_EXCLUDED].map(cardDef)].sort(byId);
 const allowed = new Set(CONSTRUCTED_CARDS.map((c) => c.id));

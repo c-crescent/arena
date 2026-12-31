@@ -139,6 +139,11 @@ describe('Blackrock Mountain', () => {
     s.players[0].overloadLocked = 3;
     const shocked = play(s, 'BRM_011', hero(1));
     expect([shocked.players[1].hp, shocked.players[0].mana, shocked.players[0].overloadLocked]).toEqual([28, 6, 0]);
+    // Never more than 10 Mana, as after The Coin, nor more than the crystals there are.
+    Object.assign(s.players[0], { overloadLocked: 3, mana: 10, maxMana: 10 });
+    expect(play(s, 'BRM_011', hero(1)).players[0].mana).toBe(10);
+    Object.assign(s.players[0], { overloadLocked: 5, mana: 2, maxMana: 2 });
+    expect(play(s, 'BRM_011', hero(1)).players[0].mana).toBe(2);
 
     s = ready('WARLOCK');
     putMinion(s, 0, 'BRM_006');

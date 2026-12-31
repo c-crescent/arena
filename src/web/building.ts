@@ -108,7 +108,7 @@ function decksScreen({ decks, unsaved }: Building): string {
   return `<main class="screen building"><h1>Deck Building</h1>${unsaved ? UNSAVED : ''}
     ${decks.length ? `<ul class="shelf-decks" tabindex="0" aria-label="Your decks">${decks.map((d) => `<li>${portrait(d.heroClass)}<div><strong>${esc(d.name)}</strong><span>${status(d)}</span></div>
       <div class="deck-actions">${[['edit', 'Edit'], ['copy', 'Copy'], ['delete', 'Delete']].map(([act, label]) => `<button class="btn small ${act === 'delete' ? 'danger' : ''}" data-act="${act}" data-arg="${esc(d.id)}" aria-label="${label} ${esc(d.name)}">${label}</button>`).join('')}</div></li>`).join('')}</ul>`
-    : '<p>Build a deck of 30 cards from everything up to The Grand Tournament, and play it in Constructed.</p>'}
+    : '<p>Build a deck of 30 cards from everything up to Whispers of the Old Gods, and play it in Constructed.</p>'}
     ${button('go', 'New deck', 'primary', 'hero')}</main>`;
 }
 
