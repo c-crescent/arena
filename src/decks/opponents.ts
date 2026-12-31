@@ -390,4 +390,37 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_105', 2], // Mountain Giant
     ['VAN_EX1_620', 2], // Molten Giant
   ) },
+  // AKAWonder's C'Thun Renolock of May 2016, hearthstonetopdecks.com/decks/akawonders-cthun-renolock-hearthstone-eu-spring-prelims-2016
+  { id: 'cthun-renolock', heroClass: 'WARLOCK', cards: list(
+    ['VAN_EX1_302', 1], // Mortal Coil
+    ['VAN_EX1_066', 1], // Acidic Swamp Ooze
+    ['OG_281', 1], // Beckoner of Evil
+    ['LOE_023', 1], // Dark Peddler
+    ['VAN_NEW1_021', 1], // Doomsayer
+    ['VAN_EX1_005', 1], // Big Game Hunter
+    ['LOE_077', 1], // Brann Bronzebeard
+    ['BRM_005', 1], // Demonwrath
+    ['OG_162', 1], // Disciple of C'Thun
+    ['VAN_CS2_117', 1], // Earthen Ring Farseer
+    ['BRM_006', 1], // Imp Gang Boss
+    ['VAN_CS2_057', 1], // Shadow Bolt
+    ['OG_286', 1], // Twilight Elder
+    ['OG_283', 1], // C'Thun's Chosen
+    ['VAN_EX1_093', 1], // Defender of Argus
+    ['VAN_CS2_062', 1], // Hellfire
+    ['VAN_EX1_303', 1], // Shadowflame
+    ['VAN_EX1_048', 1], // Spellbreaker
+    ['VAN_EX1_043', 1], // Twilight Drake
+    ['OG_321', 1], // Crazed Worshipper
+    ['OG_295', 1], // Cult Apothecary
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['LOE_011', 1], // Reno Jackson
+    ['VAN_EX1_309', 1], // Siphon Soul
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_131', 1], // Twin Emperor Vek'lor
+    ['OG_255', 1], // Doomcaller
+    ['VAN_EX1_312', 1], // Twisting Nether
+    ['VAN_EX1_323', 1], // Lord Jaraxxus
+    ['OG_280', 1], // C'Thun
+  ) },
 ];
