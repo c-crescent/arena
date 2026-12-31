@@ -262,7 +262,7 @@ button.pick:hover { transform: translateY(-6px); }
 .popup .menu-panel { width: max-content; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 34px #000c; } .popup hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .popup .menu-panel header { position: static; padding: 0; } .popup header h2 { font-size: 16px; }
 .popup label { display: grid; gap: 3px; } .popup label span { font-size: 13px; line-height: 1.2; color: var(--muted); } .popup select, .popup > * > .btn { min-height: 42px; padding: 6px 12px; font: inherit; }
-.popup select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); cursor: pointer; } .popup select:hover { border-color: var(--gold); }
+.popup select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); cursor: pointer; } .popup select:enabled:hover { border-color: var(--gold); } .popup select:disabled { opacity: 0.6; cursor: default; }
 .danger { border-color: #a5452f; color: #ffab97; }
 .ask .menu-panel { width: min(100%, 360px); padding: 18px 20px; box-shadow: 0 10px 34px #000c; } .ask h2 { font-size: 20px; } .ask p { margin: 6px 0 16px; color: var(--muted); }
 .ask-buttons { display: flex; justify-content: flex-end; gap: 10px; } .ask-buttons .btn { min-height: 42px; padding: 6px 16px; }

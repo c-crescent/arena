@@ -7,10 +7,10 @@ import type { CardClass, GameState, Minion, PlayerId, PlayerState, Target } from
 
 export const other = (p: PlayerId): PlayerId => (1 - p) as PlayerId;
 
-export function createPlayer(heroClass: CardClass, heroPowerId: string): PlayerState {
+export function createPlayer(heroClass: CardClass, heroPowerId: string, life = 30): PlayerState {
   return {
     heroClass, heroPowerId, heroPowerUsed: false,
-    hp: 30, maxHp: 30, armor: 0, weapon: null,
+    hp: life, maxHp: life, armor: 0, weapon: null,
     heroAttack: 0, heroImmune: false, heroAttacksThisTurn: 0, heroFrozen: false,
     deck: [], hand: [], board: [], secrets: [],
     mana: 0, maxMana: 0, tempMana: 0, overloadLocked: 0, overloadPending: 0, fatigue: 0,

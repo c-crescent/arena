@@ -970,6 +970,25 @@ test('settings open from the bottom right everywhere, fit the screen and close',
   await check();
 });
 
+test('40 life applies to the next match and is locked during one', async ({ page }) => {
+  const life = page.getByLabel('40 life');
+  await page.locator('.modes [data-arg="settings"]').click();
+  await expect(life).toHaveValue('30');
+  await life.selectOption('40');
+  await page.locator('.menu [data-arg="close"]').click();
+  await quickMatch(page);
+  await expect(page.locator('.hero .hp')).toHaveText(['40', '40']);
+  await page.reload();
+  await page.locator('.menu-button').click();
+  await expect(life).toBeDisabled();
+  await expect(life).toHaveValue('40');
+  await page.locator('.menu [data-act="concede"]').click();
+  await page.locator('.menu [data-arg="yes"]').click();
+  await expect(page.locator('.table')).toHaveCount(0);
+  await page.locator('.menu-button').click();
+  await expect(life).toBeEnabled();
+});
+
 test('the opponent waits while help is open', ONE_SIZE, async ({ page }) => {
   await quickMatch(page);
   await setUp(page, [YETI], 0, 10, LETHAL);

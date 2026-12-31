@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { randomPolicy } from '../src/ai/policy';
 import { poolCards } from '../src/engine/data';
 import { drawCards, returnToHand, silence, steal } from '../src/engine/effects/primitives';
-import { apply, cardDef, effectiveCost, hasTrigger } from '../src/engine/game';
+import { apply, cardDef, effectiveCost, hasTrigger, newGame } from '../src/engine/game';
 import type { CardClass, GameState } from '../src/engine/types';
 import {
   at, attack, BOAR, canAttack, canPlay, COIN, costIn, end, face, FIREBALL, get, giveCard, handIds, hit, ids, MOONFIRE, OGRE, play, putMinion, RAPTOR, ready, seeds,
   stats, targetsOf, WISP, YETI,
 } from './cardkit';
-import { breathe, setMana } from './helpers';
+import { breathe, deck30, setMana } from './helpers';
 
 const BRANN = 'LOE_077', NAGA = 'LOE_038', STONE = 'LOE_086', DJINNI = 'LOE_053', STATUE = 'LOE_107', CURSE = 'LOE_110t', MAP = 'LOE_019t', MONKEY = 'LOE_019t2';
 const SHIELD = 'VAN_CS2_004', MOLTEN = 'VAN_EX1_620', APPRENTICE = 'VAN_EX1_608', PYRO = 'VAN_NEW1_020', VELEN = 'VAN_EX1_350';
@@ -52,6 +52,16 @@ describe('Rafaam\'s artifacts', () => {
 });
 
 describe('Reno Jackson', () => {
+  it('heals to 40 in a match that starts at 40 life', () => {
+    let s = newGame({ seed: 'forty', classes: ['MAGE', 'WARRIOR'], decks: [deck30(), deck30()], firstPlayer: 0, life: 40 });
+    expect(s.players.map((p) => p.hp)).toEqual([40, 40]);
+    for (const player of [0, 1] as const) s = apply(s, { type: 'MULLIGAN', player, replace: [] }).state;
+    s.players[0].deck = [];
+    s.players[0].hp = 3;
+    s.players[0].mana = 10;
+    expect(play(s, 'LOE_011').players[0].hp).toBe(40);
+  });
+
   const reno = (deck: string[], change: (s: GameState) => void = () => {}) => {
     const s = explorers();
     setDeck(s, 0, deck);

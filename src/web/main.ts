@@ -1596,7 +1596,7 @@ function startDuel(deck: Playable): void {
   v.settings.deck = deck.id;
   saveSettings();
   v.place = 'constructed';
-  beginMatch(newGame({ seed: crypto.randomUUID(), pool: CONSTRUCTED_POOL, openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
+  beginMatch(newGame({ life: v.settings.life, seed: crypto.randomUUID(), pool: CONSTRUCTED_POOL, openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
   save();
   draw();
   openMatch();
@@ -1781,7 +1781,7 @@ function click(name: string, arg: string): void {
   }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
   else if (name === 'pick') v.run = pickCard(v.run!, Number(arg));
-  else if (name === 'fight') beginMatch(newGame(nextMatch(v.run!)), null);
+  else if (name === 'fight') beginMatch(newGame({ ...nextMatch(v.run!), life: v.settings.life }), null);
   else if (name === 'toggle') v.mulligan = v.mulligan.includes(Number(arg)) ? v.mulligan.filter((i) => i !== Number(arg)) : [...v.mulligan, Number(arg)];
   else if (name === 'mulligan') {
     const game = apply(v.game!, { type: 'MULLIGAN', player: FOE, replace: chooseMulligan(v.game!, FOE) }).state;
@@ -2048,6 +2048,7 @@ app.addEventListener('change', (e) => {
   if (dataset.filter) { filterBy(e.target as HTMLSelectElement); return; }
   if (dataset.setting === 'volume') setVolume(v.settings.volume = Number(value));
   else if (dataset.setting === 'speed' || dataset.setting === 'mySpeed') v.settings[dataset.setting] = value as Speed;
+  else if (dataset.setting === 'life' && (!v.game || v.game.phase === 'ENDED')) v.settings.life = value === '40' ? 40 : 30;
   else return;
   saveSettings();
   sound('select');
