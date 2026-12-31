@@ -1800,6 +1800,31 @@ test('an attack, a Hero Power and Fatigue have their own sounds', ONE_SIZE, asyn
   expect(await heard(/^FX_Minion_AttackImpact/)).toBe(blows);
 });
 
+test('windows and panels are heard opening and closing, and nothing is at volume 0', ONE_SIZE, async ({ page }) => {
+  const heard = await wikiSounds(page);
+  await quickMatch(page);
+  await setUp(page, [], 0);
+  const gear = page.locator('.menu-button');
+  await gear.click();
+  await expect.poll(() => heard(/^Pop_up_dialogue_window_open/)).toBe(1);
+  await page.locator('[data-setting="mySpeed"]').selectOption({ index: 0 });
+  await expect.poll(() => heard(/^UI_MouseClick/)).toBe(1);
+  await gear.click();
+  await expect.poll(() => heard(/^Pop_up_dialogue_window_close/)).toBe(1);
+  await page.locator('.log-toggle').click();
+  await expect.poll(() => heard(/^Hero_panel_slide_on/)).toBe(1);
+  await page.locator('.log-toggle').click();
+  await expect.poll(() => heard(/^Hero_panel_slide_off/)).toBe(1);
+  expect(await heard(/^Tiny_button_press/)).toBe(0);
+  await gear.click();
+  await page.locator('[data-setting="volume"]').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  const before = await heard(/./);
+  await gear.click();
+  await page.locator('.log-toggle').click();
+  await page.waitForTimeout(200);
+  expect(await heard(/./)).toBe(before);
+});
+
 test('a weapon that wears, one that breaks and a lost Taunt each have their own sound', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];

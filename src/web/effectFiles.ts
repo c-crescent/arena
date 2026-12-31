@@ -86,6 +86,14 @@ export const MOMENTS = table({
   powerUsed: { file: 'Hero power icon flip off', volume: 0.4 },
   powerReady: { file: 'Hero power icon flip on', volume: 0.4 },
   fatigue: { file: ['Fatigue ReaperStrike 01', 'Fatigue ReaperStrike 02', 'Fatigue ReaperStrike 03'], volume: 0.8, instead: 'hit' },
+
+  // Menus and panels.
+  windowOpens: { file: 'Pop up dialogue window open', volume: 0.6, instead: 'button' },
+  windowCloses: { file: 'Pop up dialogue window close', volume: 0.6, instead: 'button' },
+  panelIn: { file: 'Hero panel slide on', volume: 0.5, instead: 'button' }, // the log, the enemy deck and the deck tracker
+  panelOut: { file: 'Hero panel slide off', volume: 0.5, instead: 'button' },
+  back: { file: 'Back Click', volume: 0.6, instead: 'button' },
+  option: { file: 'UI MouseClick 01', volume: 0.6, instead: 'button' }, // a setting or filter changes
 });
 
 // Minions heard as they appear, besides their own voice.

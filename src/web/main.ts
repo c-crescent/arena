@@ -1558,7 +1558,9 @@ function markSeen(tip: Tip): void {
 
 // The gear closes whatever is open.
 function openMenu(kind: string): void {
+  const was = v.menu;
   v.menu = kind === 'help' || kind === 'concede' || kind === 'abandon' || kind === 'redraft' || kind === 'delete' ? kind : kind === 'settings' && !v.menu ? 'settings' : '';
+  if (v.menu || was) moment(v.menu ? 'windowOpens' : 'windowCloses');
   draw();
   if (v.menu) move(one('.menu-panel'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 140);
   else resume?.();
@@ -1573,6 +1575,7 @@ function clickPage(name: string, arg: string): boolean {
     if (name === 'tips-again') v.settings.seen = [];
     else if (name === 'tip') markSeen(arg as Tip);
     else return false;
+    sound('button');
     saveSettings();
     draw();
   }
@@ -1581,6 +1584,7 @@ function clickPage(name: string, arg: string): boolean {
 
 function toggleLog(kind: 'log' | 'foe'): void {
   Object.assign(v, { logOpen: kind === 'log' && !v.logOpen, foeOpen: kind === 'foe' && !v.foeOpen });
+  moment(v.logOpen || v.foeOpen ? 'panelIn' : 'panelOut');
   foldTracker(); // on a small screen it lies in the same place
   draw();
   if (!tempo.calm) app.querySelector('.log-panel')?.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
@@ -1590,6 +1594,7 @@ function toggleLog(kind: 'log' | 'foe'): void {
 function toggleTracker(): void {
   if (!roomy.matches && (v.logOpen || v.foeOpen)) toggleLog(v.logOpen ? 'log' : 'foe');
   const open = v.settings.tracker = !v.settings.tracker;
+  moment(open ? 'panelIn' : 'panelOut');
   saveSettings();
   const left = () => one('.field')!.getBoundingClientRect().left;
   const was = left();
@@ -1702,7 +1707,7 @@ function clickBuilding(name: string, arg: string): boolean {
   if (!BUILDING.has(name)) return false;
   const b = v.building;
   if (name === 'hear') { voice(arg, 'play'); return true; }
-  if (name !== 'add') sound(['use', 'opponent', 'deck-class', 'zoom', 'step'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button');
+  if (!['add', 'back'].includes(name) && !(name === 'delete' && arg !== 'yes')) sound(['use', 'opponent', 'deck-class', 'zoom', 'step', 'undo'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button'); // those have sounds of their own
   if (name === 'duel' || name === 'again') {
     const id = v.duel?.deckId;
     if (name === 'again') finish(v.game!.winner);
@@ -1729,7 +1734,8 @@ function clickBuilding(name: string, arg: string): boolean {
     keepDecks(b.decks.filter((d) => d.id !== b.doomed), deleteDeck(b.doomed!));
   } else if (name === 'add') {
     const reason = refusal(b.deck!, arg);
-    sound(reason ? 'unselect' : 'select');
+    if (reason) moment('refused');
+    else sound('select');
     if (reason) { notify(WHY[reason]); draw(); return true; }
     const face = one(`.shelved[data-arg="${arg}"] .face`);
     const from = face && shownAt(face);
@@ -1791,7 +1797,7 @@ function filterBy(el: HTMLSelectElement | HTMLInputElement): void {
     CHOICES.forEach((list) => one(list)?.remove()); // so that the new lists open at the chosen decks
   }
   else Object.assign(shelfOf(v), { [kind]: el.value, at: 0 });
-  sound('select');
+  moment('option');
   draw();
 }
 
@@ -1836,14 +1842,18 @@ addEventListener('pointerup', (e) => {
   draw();
 });
 
+// A question opens a window, which has its own sound. A new draft asks only once there is a record to lose.
+const asks = (name: string, arg: string) => arg !== 'yes' && (name !== 'redraft' || v.run!.phase === 'PLAY');
+
 function click(name: string, arg: string): void {
   v.peek = null;
-  if (clickPage(name, arg)) { sound('button'); return; }
+  if (clickPage(name, arg)) return;
   if (clickBuilding(name, arg)) return;
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
   else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (['new-run', 'resume', 'home', 'pool', 'fight', 'abandon', 'redraft', 'concede', 'finish'].includes(name)) sound('button');
+  else if (name === 'home') moment('back');
+  else if (['new-run', 'resume', 'pool', 'fight', 'finish'].includes(name) || (['abandon', 'redraft', 'concede'].includes(name) && !asks(name, arg))) sound('button');
   else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);
   if (['new-run', 'resume', 'home', 'pool', 'class', 'pick', 'fight', 'abandon', 'redraft'].includes(name)) stopDraft();
@@ -1855,10 +1865,10 @@ function click(name: string, arg: string): void {
     v.settings.pool = arg as PoolId;
     saveSettings();
   }
-  else if (name === 'abandon') { if (arg !== 'yes') { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.place = 'menu'; }
+  else if (name === 'abandon') { if (asks(name, arg)) { openMenu('abandon'); return; } v.menu = ''; v.run = null; v.place = 'menu'; }
   else if (name === 'redraft') {
     // Picks alone go without a question, for a quick new start. A record is asked about first.
-    if (v.run!.phase === 'PLAY' && arg !== 'yes') { openMenu('redraft'); return; }
+    if (asks(name, arg)) { openMenu('redraft'); return; }
     Object.assign(v, { run: newRun(crypto.randomUUID(), v.run!.pool), menu: '' });
   }
   else if (name === 'class') v.run = chooseClass(v.run!, arg as CardClass);
@@ -1871,7 +1881,7 @@ function click(name: string, arg: string): void {
     clearTable();
     act({ type: 'MULLIGAN', player: ME, replace: v.mulligan });
     return;
-  } else if (name === 'concede') { if (arg !== 'yes') { openMenu('concede'); return; } v.menu = ''; finish(FOE); resume?.(); }
+  } else if (name === 'concede') { if (asks(name, arg)) { openMenu('concede'); return; } v.menu = ''; finish(FOE); resume?.(); }
   else if (name === 'finish') finish(v.game!.winner);
   else { matchClick(name, arg); return; }
   save();
@@ -2140,7 +2150,7 @@ app.addEventListener('change', (e) => {
   else if (dataset.setting === 'life' && (!v.game || v.game.phase === 'ENDED')) v.settings.life = value === '40' ? 40 : 30;
   else return;
   saveSettings();
-  sound('select');
+  moment('option');
 });
 
 // ---- the Back button
@@ -2162,10 +2172,10 @@ function stepBack(): void {
   else if (v.game && v.foeOpen) toggleLog('foe');
   else if (v.game && v.settings.tracker && !roomy.matches) toggleTracker();
   else if (v.game) openMenu('settings');
-  else if (b.zoom !== null || b.listOpen !== null) { b.zoom = b.listOpen = null; draw(); }
-  else if (sieveOpen()) { shelfOf(v).open = false; draw(); }
-  else if (v.place === 'hero' || v.place === 'editor') { go('decks'); draw(); }
-  else if (v.place === 'decks' && b.via) { go('constructed'); draw(); }
+  else if (b.zoom !== null || b.listOpen !== null) { moment('back'); b.zoom = b.listOpen = null; draw(); }
+  else if (sieveOpen()) { moment('back'); shelfOf(v).open = false; draw(); }
+  else if (v.place === 'hero' || v.place === 'editor') { moment('back'); go('decks'); draw(); }
+  else if (v.place === 'decks' && b.via) { moment('back'); go('constructed'); draw(); }
   else if (v.place !== 'menu') click('home', '');
 }
 const syncBack = watchBack(stepsIn, stepBack);
