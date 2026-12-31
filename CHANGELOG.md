@@ -6,6 +6,10 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
+- Lava Shock no longer leaves you with more than 10 Mana.
+
 ## [0.11.0] - 2026-12-31
 
 ### Added
