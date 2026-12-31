@@ -4,14 +4,14 @@ import { resolveSpell } from './cast';
 import { cardDef } from './data';
 import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
-import { emit, log, processDeaths, arrived, react } from './events';
+import { emit, log, processDeaths, arrived, react, trigger } from './events';
 import { dress } from './hand';
 import { canPay, pay } from './paying';
-import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
+import { afterMinionPlayed, afterPowerUsed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
 import { powerCost, powerUsesAllowed } from './power';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
-import type { CardDef, CardInstance, GameState, PlayerId, Target } from './types';
+import type { CardDef, CardInstance, GameState, Minion, PlayerId, Target } from './types';
 import * as P from './effects/primitives';
 
 // Brann Bronzebeard repeats Battlecries, weapons' included, but not Choose One or Combo. Nothing dies in between. A second
@@ -25,19 +25,50 @@ function battlecry(def: CardDef, c: Ctx): void {
   for (let i = twice ? 2 : 1; i > 0; i--) runChosen(def.id, script.battlecry, c);
 }
 
+// Tunnel Trogg counts the crystals. A countered spell never gets here.
+function overload(state: GameState, p: PlayerId, def: CardDef): void {
+  if (!def.overload) return;
+  state.players[p].overloadPending += def.overload;
+  react(state, { type: 'overload', player: p, amount: def.overload });
+}
+
 const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
+
+// Djinni of Zephyrs repeats a spell on itself, last of all that answers it, if the spell's target is on its side by then,
+// even dead or in the hand.
+function djinnis(state: GameState, p: PlayerId, def: CardDef, aimed: Minion | undefined, c: Ctx, there: Minion[]): void {
+  if (!aimed) return;
+  for (const m of there) {
+    const pl = state.players[p];
+    if (aimed.owner !== p || m === aimed || m.silenced || !pl.board.includes(m)) continue;
+    trigger(state, p, m.cardId, m.iid, () => {
+      state.spellMult = velenMult(state, p);
+      try {
+        resolveSpell(def.id, { ...c, repeated: true, target: { kind: 'minion', iid: m.iid }, sd: pl.spellDamageTotal });
+      } finally {
+        state.spellMult = 1;
+      }
+    });
+  }
+}
 
 export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance): number {
   const def = cardDef(hand.cardId);
   const pl = state.players[p];
-  let cost = def.cost + hand.costMod + costAuraDelta(state, p, hand.cardId);
+  // Naga Sea Witch and Aviana set a cost, and only what came later still changes it. Iids give the order.
+  const witch = pl.board.filter((m) => m.cardId === 'LOE_038' && !m.silenced).sort((a, b) => b.iid - a.iid)[0];
+  const since = witch?.iid ?? -Infinity;
+  const enemyTurnCounts = !witch || witch.summonedTurn !== state.turn; // Loatheb and Millhouse, played the turn before
+  // A 1/1 copy made while she was there costs 1.
+  const five = witch && !(hand.oneOne && hand.iid > since);
+  let cost = (five ? 5 - (hand.costBefore ?? 0) : def.cost) + hand.costMod + costAuraDelta(state, p, hand.cardId, since, hand.iid > since);
   if (def.type === 'MINION') {
-    if (pl.board.some((m) => m.cardId === 'AT_045' && !m.silenced)) cost = 1; // Aviana
-    const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced).length;
+    if (pl.board.some((m) => m.cardId === 'AT_045' && !m.silenced && m.iid > since)) cost = 1; // Aviana
+    const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced && m.iid > since).length;
     if (portals > 0 && def.cost > 0) cost = Math.max(1, cost);
   } else if (def.type === 'SPELL') {
-    cost += pl.spellsCostMore ?? 0;
-    if (pl.enemySpellsCostZero) cost = 0;
+    if (enemyTurnCounts) cost += pl.spellsCostMore ?? 0;
+    if (enemyTurnCounts && pl.enemySpellsCostZero) cost = 0;
     if (isSecret(def) && pl.nextSecretCostZero) cost = 0;
     if (pl.preparationActive) cost = Math.max(0, cost - 3);
   }
@@ -91,11 +122,14 @@ export function playCard(
     battlecry(def, { state, player: p, target, choice, both, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
+    overload(state, p, def);
     processDeaths(state);
     afterMinionPlayed(state, p, m);
     const stayed = findMinion(state, m.iid);
-    if (stayed) arrived(state, stayed.owner, stayed);
+    if (stayed) {
+      react(state, { type: 'afterMinionPlayed', player: p, iid: stayed.iid, cardId: stayed.cardId });
+      arrived(state, stayed.owner, stayed);
+    }
   } else if (def.type === 'SPELL') {
     if (pl.preparationActive) pl.preparationActive = false;
     if (isSecret(def)) pl.nextSecretCostZero = false;
@@ -106,7 +140,7 @@ export function playCard(
       if (id) P.addCardToHand(state, p, id);
     }
     emit(state, { type: 'cardPlayed', player: p, cardId: hand.cardId, overload: def.overload ?? 0 });
-    emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target });
+    emit(state, { type: 'spellCast', player: p, cardId: hand.cardId, target, cost });
     if (isSecret(def)) secretPlayed(state, p, hand.cardId);
     if (counterSpell(state, p)) {
       if (isSecret(def)) pl.secrets = pl.secrets.filter((id) => id !== hand.cardId);
@@ -116,17 +150,21 @@ export function playCard(
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
       pl.spellsCastThisGame = (pl.spellsCastThisGame ?? 0) + 1;
-      if (def.overload) pl.overloadPending += def.overload;
+      overload(state, p, def);
       // What the "whenever" effects killed is gone before the spell does anything.
       processDeaths(state);
       const t = redirectSpellTarget(state, p, target);
+      const aimed = P.targetMinion(state, t);
+      const c: Ctx = { state, player: p, target: t, choice, both, combo, sd: pl.spellDamageTotal };
       state.spellMult = velenMult(state, p);
       try {
-        resolveSpell(hand.cardId, { state, player: p, target: t, choice, both, combo, sd: pl.spellDamageTotal });
+        resolveSpell(hand.cardId, c);
       } finally {
         state.spellMult = 1;
       }
+      const there = pl.board.filter((m) => m.cardId === 'LOE_053' && !m.pendingDestroy).sort((a, b) => a.iid - b.iid);
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
+      djinnis(state, p, def, aimed, c, there);
     }
   } else if (def.type === 'WEAPON') {
     P.equipWeapon(state, p, hand.cardId);
@@ -134,7 +172,7 @@ export function playCard(
     processDeaths(state);
     battlecry(def, { state, player: p, target, choice, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
+    overload(state, p, def);
   }
   refreshAll(state);
   processDeaths(state);
@@ -204,6 +242,7 @@ export function usePower(state: GameState, p: PlayerId, target?: Target, choice?
   // Inspire answers once the power and its deaths are done.
   if (state.phase !== 'PLAY') return;
   emit(state, { type: 'inspire', player: p });
+  afterPowerUsed(state, p);
   refreshAll(state);
   processDeaths(state);
 }

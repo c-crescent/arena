@@ -35,6 +35,8 @@ export interface CardInstance {
   oneOne?: true;
   shifting?: true;
   cthunFrom?: { attack: number; health: number };
+  // `costMod` when Naga Sea Witch arrived: only what came after it still counts.
+  costBefore?: number;
 }
 
 export interface Weapon {
@@ -153,6 +155,8 @@ export interface PlayerState {
   healingHurts?: boolean;
   // Renounce Darkness: cards of these classes cost 1 less when drawn.
   renounced?: CardClass[];
+  // The newest Naga Sea Witch whose arrival `costBefore` has been noted for.
+  seaWitch?: number;
 }
 
 export type Target =

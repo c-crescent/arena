@@ -23,8 +23,8 @@ export function getScript(cardId: string): CardScript | undefined {
   return SCRIPTS[cardId];
 }
 
-// Bolf Ramshield's is a hook on the damage his hero takes.
-const HOOKED = new Set(['AT_124']);
+// Bolf Ramshield's is a hook on the damage his hero takes, and Djinni of Zephyrs' is in `playCard`.
+const HOOKED = new Set(['AT_124', 'LOE_053']);
 // Whether a minion or weapon in play acts by itself when something happens. "Destroy" and "Freeze any minion damaged by this"
 // are written as triggers too, but they are part of how it hits.
 const PART_OF_HIT = /(Destroy|Freeze) any (minion|character) damaged by/i;

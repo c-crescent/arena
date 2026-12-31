@@ -3,10 +3,11 @@ import { act } from './choices';
 import { cloneState, health } from '../engine/state';
 import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
-import { basic, danger, DOOMED, evaluate, stanceOf, tempo, WIN, type Stance } from './evaluate';
+import { basic, danger, DOOMED, evaluate, handValue, stanceOf, tempo, WIN, type Stance } from './evaluate';
 import { imagine } from './imagine';
-import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, MAX_CRYSTALS, PLAY_TRIGGERS, WILD_GROWTH } from './knowledge';
+import { ADJACENCY_AURAS, ADJACENCY_BATTLECRIES, AREA_DAMAGE, best, BURN, CARD, CLASS_BURST, COIN, DEATHRATTLE_STATS, HARD_REMOVAL, MAX_CRYSTALS, PLAY_TRIGGERS, WILD_GROWTH } from './knowledge';
 import { findLethal, run } from './lethal';
+import { offerWorth } from './offers';
 import { misplay, planned } from './plans';
 import type { Policy } from './policy';
 import type { Switches } from './switches';
@@ -267,11 +268,26 @@ function candidates(found: Plan[]): Action[][] {
   return picked.map((plan) => plan.actions);
 }
 
+// The score values cards in hand much alike, so a card the turn leaves there counts for what it is worth as a pick instead.
+// One that is played has shown its worth on the table. A Hero Power stays either way.
+function kept(world: GameState, p: PlayerId, actions: Action[], id: string): number {
+  const worth = offerWorth(world, p, id);
+  if (cardDef(id).type === 'HERO_POWER') return worth;
+  const s = run(world, actions);
+  const card = s.phase === 'PLAY' ? s.players[p].hand.find((h) => h.cardId === id) : undefined;
+  return card ? worth - (handValue(s, p, card) - CARD) : 0;
+}
+
 // Which card to take from a Discover: the one with the best turn after it. It is known what is offered, so every world
 // offers the same.
 function answer(worlds: GameState[], p: PlayerId, stance: Stance, start: Plan): Action {
   const plans = [...candidates(searchTurn(start, p, stance)), ...legalActions(worlds[0], p).map((a) => [a])];
-  const values = plans.map((actions) => score(worlds, actions, p, stance));
+  const { options } = worlds[0].discovery!;
+  const values = plans.map((actions) => {
+    const first = actions[0];
+    const id = first.type === 'DISCOVER' ? options[first.index] : options[0];
+    return score(worlds, actions, p, stance) + kept(worlds[0], p, actions, id);
+  });
   return plans[values.indexOf(Math.max(...values))][0];
 }
 
