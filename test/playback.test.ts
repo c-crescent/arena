@@ -67,7 +67,7 @@ describe('playback order', () => {
     const s = foeTurn();
     Object.assign(s.players[1], { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', deck: [] });
     const hits = play(s, { type: 'POWER', player: 1 }).beats.flatMap((b) => (b.kind === 'hits' ? b.hits : []));
-    expect(hits.map((h) => [h.amount, h.quiet])).toEqual([[2, true], [1, undefined]]);
+    expect(hits.map((h) => [h.amount, h.quiet, h.fatigue])).toEqual([[2, true, undefined], [1, undefined, true]]);
   });
 
   it('lets a minion cry out only when its Battlecry does something', () => {

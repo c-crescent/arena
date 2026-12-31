@@ -3,7 +3,7 @@
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
 import type { CardClass } from '../engine/types';
-import { INTERFACE, MOMENTS, SPELLS, THEN } from './effectFiles';
+import { INTERFACE, MOMENTS, SPELLS, THEN, type Screen } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
 const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
@@ -32,17 +32,24 @@ export function setVoiceLevel(value: number): void {
   for (const p of [...players, ...effects, ...hovers]) { p.volume = level * (mix.get(p) ?? 1); if (!level) p.pause(); }
 }
 
+// iPhones play every element at full volume, whatever a page asks for.
+let levels: boolean | null = null;
+export function levelsWork(): boolean {
+  if (levels === null) { const probe = new Audio(); probe.volume = 0.5; levels = probe.volume === 0.5; }
+  return levels;
+}
+
 // Phones only let an element play later if it was first started by a tap, so a few are made then and used again.
 export function wakeVoices(): void {
   if (unlocked || !('Audio' in window)) return;
   if (!players.length) {
     players = Array.from({ length: 6 }, () => new Audio());
-    effects = Array.from({ length: 6 }, () => new Audio());
+    effects = Array.from({ length: 8 }, () => new Audio());
     hovers = Array.from({ length: 2 }, () => new Audio());
     // The end of a match is long to download and heard once, so it is left until it comes.
     const atTheEnd = ['victory', 'defeat', 'shatter'];
     preload(Object.entries(INTERFACE).filter(([name]) => !atTheEnd.includes(name)).flatMap(([, files]) => files.map(effectUrl)));
-    preload([...Object.values(MOMENTS), ...Object.values(THEN)].map((m) => m.file).map(effectUrl));
+    preload([...Object.values(MOMENTS).filter((m) => !m.screen), ...Object.values(THEN)].flatMap(filesOf).map(effectUrl));
   }
   for (const p of [...players, ...effects, ...hovers]) {
     if (!p.paused) continue;
@@ -74,6 +81,11 @@ function preload(urls: (string | undefined)[]): void {
     fetched.add(url);
     void fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' }).catch(() => fetched.delete(url));
   }
+}
+export const filesOf = ({ file }: { file: string | string[] }) => [file].flat();
+// What only one screen uses, once it is open and sound may play.
+export function preloadScreen(screen: Screen): void {
+  if (players.length) preload(Object.values(MOMENTS).filter((m) => m.screen === screen).flatMap(filesOf).map(effectUrl));
 }
 // Everything a card can be heard doing.
 export function preloadSounds(id: string, name: string): void {

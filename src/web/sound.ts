@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Sound effects. Browsers allow sound only after a click or tap, so the files are loaded then. docs/SOUNDS.md lists the recordings.
 import { INTERFACE, MOMENTS, SPELLS, THEN } from './effectFiles';
-import { effect, setVoiceLevel, wakeVoices } from './voice';
+import { effect, filesOf, levelsWork, setVoiceLevel, wakeVoices } from './voice';
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
 
@@ -60,9 +60,11 @@ export function sound(name: Sound, { volume = 1, delay = 0 } = {}): void {
   if (then) effect(then.file, { volume: LEVEL[name] * volume, delay: delay + then.after });
 }
 
-export function moment(name: keyof typeof MOMENTS): void {
-  const { file, volume } = MOMENTS[name];
-  effect(file, { volume, hover: name === 'buttonHover' });
+export function moment(name: keyof typeof MOMENTS, { volume = 1, delay = 0 } = {}): void {
+  const { instead, soft, ...found } = MOMENTS[name];
+  if (soft && !levelsWork()) return;
+  const files = filesOf(found);
+  effect(files[Math.floor(Math.random() * files.length)], { volume: found.volume * volume, delay, hover: name === 'buttonHover' }, () => { if (instead) recording(instead, volume, 0); });
 }
 
 // A spell or hero power's own effect. Where the wiki has none, or it does not come in time, `fallback` is heard.

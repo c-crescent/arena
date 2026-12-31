@@ -9,6 +9,9 @@ Notable changes to Classic HS, newest first. The format follows
 ### Added
 - Many more cards have an animation of their own instead of the one their school shares: damage and removal, buffs, secrets as they
   trigger, Battlecries, and minions that a card summons. With reduced motion none of them play.
+- More sounds from Hearthstone's own interface. In a match: picking up, putting back and playing a card, spending Mana, an attack
+  springing forward, the Hero Power turning over, Fatigue, and an action that is not allowed. Elsewhere: windows, panels, Back and
+  settings, the pages of the Collection, deleting a deck, and the draft.
 
 ### Fixed
 - The Hero Power that Shadowform gives no longer causes an error.
