@@ -31,12 +31,12 @@ export interface CardInstance {
   // Stats a minion card gained while in hand, added when it is played.
   handAttack?: number;
   handHealth?: number;
-  // `costMod` when Naga Sea Witch arrived: only what came after it still counts.
-  costBefore?: number;
   // Old Gods: a 1/1 copy (Shadowcaster), a Shifter Zerus that has begun to change, and C'Thun bonuses from before this card was one.
   oneOne?: true;
   shifting?: true;
   cthunFrom?: { attack: number; health: number };
+  // `costMod` when Naga Sea Witch arrived: only what came after it still counts.
+  costBefore?: number;
 }
 
 export interface Weapon {
@@ -144,8 +144,6 @@ export interface PlayerState {
   lockAndLoad?: number;
   // Dragon Consort: taken off the next Dragon played.
   dragonDiscount?: number;
-  // The newest Naga Sea Witch whose arrival `costBefore` has been noted for.
-  seaWitch?: number;
   // Old Gods. Replace `cthun` and `renounced` rather than changing them, as copies of the state share them.
   // What C'Thun has gained, and whether this player has had one.
   cthun?: { attack: number; health: number; taunt?: true; seen?: true };
@@ -157,6 +155,8 @@ export interface PlayerState {
   healingHurts?: boolean;
   // Renounce Darkness: cards of these classes cost 1 less when drawn.
   renounced?: CardClass[];
+  // The newest Naga Sea Witch whose arrival `costBefore` has been noted for.
+  seaWitch?: number;
 }
 
 export type Target =

@@ -4,7 +4,7 @@ import { deckPlan } from './decks';
 import { AREA_DAMAGE, COIN, FLOOD_CLASSES, SPELL_BODIES } from './knowledge';
 
 // Minions that need something already on the board, or do nothing on an empty one.
-const NOT_EARLY = new Set(['VAN_EX1_049', 'VAN_EX1_057', 'VAN_NEW1_017', 'VAN_EX1_005', 'VAN_EX1_045', 'VAN_NEW1_021', 'VAN_EX1_059', 'VAN_EX1_304']);
+const NOT_EARLY = new Set(['VAN_EX1_049', 'VAN_EX1_057', 'VAN_NEW1_017', 'VAN_EX1_005', 'VAN_EX1_045', 'VAN_NEW1_021', 'VAN_EX1_059', 'VAN_EX1_304', 'OG_123']);
 const RAMP = new Set(['VAN_CS2_013', 'VAN_EX1_169']);
 // Cheap answers a constructed deck is built to open with.
 const CHEAP_ANSWERS = new Set(['VAN_CS2_024', 'VAN_CS2_072', 'VAN_EX1_154']);

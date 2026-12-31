@@ -113,7 +113,7 @@ describe('card pools', () => {
   });
 
   it('moves a run and a match saved in a retired format to the next one up', () => {
-    for (const [old, now] of [['NAXX', 'GVG'], ['BRM', 'TGT'], ['GVG', 'GVG']] as [PoolId, PoolId][]) {
+    for (const [old, now] of [['NAXX', 'GVG'], ['BRM', 'TGT'], ['LOE', 'OG'], ['GVG', 'GVG']] as [PoolId, PoolId][]) {
       const run = { ...newRun('old'), pool: old };
       expect(upgradeRun(run)!.pool).toBe(now);
       const match = newGame({ seed: 'old', classes: ['MAGE', 'MAGE'], decks: [Array(30).fill('VAN_CS2_182'), Array(30).fill('VAN_CS2_182')], pool: old });

@@ -1,15 +1,13 @@
 # Roadmap
 
-Where Classic HS goes after **0.10**. Versions show order, not dates, and may change with
+Where Classic HS goes after **0.11**. Versions show order, not dates, and may change with
 feedback. What is already built is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-## 0.11: Whispers of the Old Gods
+## 0.12: the new cards in Constructed
 
-- The 134 cards of April 2016. Classic to The League of Explorers grows into Classic to Whispers of the Old Gods.
-- C'Thun and the cards that name him are not offered in drafts, as in Hearthstone.
-
-The new cards come to Arena first and to Constructed later, with new decks and win rates.
+- The League of Explorers and Whispers of the Old Gods in Constructed, Deck Building and the Collection.
+- A new AI deck for every class, and win rates and tiers measured again.
 
 ## 1.0: finished recreation
 

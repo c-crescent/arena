@@ -1,7 +1,9 @@
 import { cardDef, hasDef } from '../engine/data';
-import type { CardClass } from '../engine/types';
+import { handStats } from '../engine/cthun';
+import { costsHealth } from '../engine/paying';
+import type { CardClass, CardInstance, PlayerState } from '../engine/types';
 import { artClass, artImg, BACK_URL, boardArt, cardUrl, fit, heroArt, PATCHES } from './art';
-import { cardName, cardTextHtml, HERO_NAMES } from './text';
+import { cardName, cardTextHtml, HERO_NAMES, type Held } from './text';
 
 // The parts of the page that several screens draw.
 
@@ -21,18 +23,25 @@ function patch(id: string): string {
   return `<svg class="patch" viewBox="0 0 235 306" aria-hidden="true">${text}${parts.cost ? number(48, 55, '#376de7', '#2f62c4', def.cost) : ''}${parts.attack ? number(52, 270, '#debc4b', '#b8901f', def.attack!) : ''}${parts.health ? number(190, 270, '#c0362c', '#9c241c', def.health!) : ''}</svg>`;
 }
 
-// `grown` is what a card gained while in hand.
-export function cardFace(id: string, cost?: number, grown?: { handAttack?: number; handHealth?: number }): string {
+export function inHand(pl: PlayerState, card: CardInstance): Held {
+  const def = cardDef(card.cardId);
+  const stats = def.type === 'MINION' ? handStats(pl, card) : { attack: def.attack ?? 0, health: (def.type === 'WEAPON' ? def.durability : def.health) ?? 0 };
+  return { ...stats, blood: costsHealth(pl, def) };
+}
+
+// `held` is what a card has become while in hand.
+export function cardFace(id: string, cost?: number, held?: Held): string {
   const def = hasDef(id) ? cardDef(id) : null;
   const url = cardUrl(id);
   const printed = def?.cost ?? 2;
   const shown = cost ?? printed;
   const last = def?.type === 'WEAPON' ? def.durability : def?.health;
   const stats = def?.type === 'MINION' || def?.type === 'WEAPON' ? `<b class="atk">${def.attack ?? 0}</b><b class="hp">${last ?? 0}</b>` : '';
-  const changed = shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
+  const changed = held?.blood ? `<b class="cost-now blood">${shown}</b>` : shown === printed ? '' : `<b class="cost-now ${shown < printed ? 'less' : 'more'}">${shown}</b>`;
+  const now = (cls: string, value: number | undefined, was: number) => (value === undefined || value === was ? '' : `<b class="now ${cls} ${value > was ? 'up' : 'down'} ${value > 99 ? 'long' : ''}">${value}</b>`);
   return `<span class="face art ${artClass(url)} rarity-${(def?.rarity ?? 'FREE').toLowerCase()}">
     <span class="plain"><b class="cost">${printed}</b><strong>${cardName(id)}</strong><span>${cardTextHtml(id)}</span>${stats}</span>
-    ${artImg(url).replace('<img', `<img${fit(id)}`)}${patch(id)}${changed}${grown?.handAttack || grown?.handHealth ? `<b class="grown">+${grown.handAttack ?? 0}/+${grown.handHealth ?? 0}</b>` : ''}</span>`;
+    ${artImg(url).replace('<img', `<img${fit(id)}`)}${patch(id)}${changed}${now('atk', held?.attack, def?.attack ?? 0)}${now('hp', held?.health, last ?? 0)}</span>`;
 }
 
 export function cardBack(style = ''): string {

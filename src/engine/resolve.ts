@@ -59,7 +59,9 @@ export function effectiveCost(state: GameState, p: PlayerId, hand: CardInstance)
   const witch = pl.board.filter((m) => m.cardId === 'LOE_038' && !m.silenced).sort((a, b) => b.iid - a.iid)[0];
   const since = witch?.iid ?? -Infinity;
   const enemyTurnCounts = !witch || witch.summonedTurn !== state.turn; // Loatheb and Millhouse, played the turn before
-  let cost = (witch ? 5 - (hand.costBefore ?? 0) : def.cost) + hand.costMod + costAuraDelta(state, p, hand.cardId, since, hand.iid > since);
+  // A 1/1 copy made while she was there costs 1.
+  const five = witch && !(hand.oneOne && hand.iid > since);
+  let cost = (five ? 5 - (hand.costBefore ?? 0) : def.cost) + hand.costMod + costAuraDelta(state, p, hand.cardId, since, hand.iid > since);
   if (def.type === 'MINION') {
     if (pl.board.some((m) => m.cardId === 'AT_045' && !m.silenced && m.iid > since)) cost = 1; // Aviana
     const portals = pl.board.filter((m) => m.cardId === 'VAN_EX1_315' && !m.silenced && m.iid > since).length;
