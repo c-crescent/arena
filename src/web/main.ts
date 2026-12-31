@@ -20,7 +20,7 @@ import { SUMMONED } from './effectFiles';
 import { ANSWERS_SPELL, AREAS, CASTS, STRIKES } from './signatures';
 import { arriveAs, hasArea, perform as performCard, strikeAs, sweepAs, type Stage } from './spectacle';
 import { moment, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
-import { preloadSounds, voice, voiceUrl } from './voice';
+import { preloadScreen, preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
 import { battlecry, arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
@@ -156,6 +156,8 @@ function draw(): void {
   hold?.();
   v.game?.players[ME].hand.forEach((card) => { preloadArt(card.cardId); preloadSounds(card.cardId, cardDef(card.cardId).name); });
   v.game?.players.forEach(({ heroPowerId }) => preloadSounds(heroPowerId, cardName(heroPowerId)));
+  if (!v.game && ['collection', 'decks', 'hero', 'editor'].includes(v.place)) preloadScreen('collection');
+  if (!v.game && v.place === 'arena') preloadScreen('draft');
   hideArriving();
   if (before) slide(before);
   resumeMotions();
@@ -1031,9 +1033,12 @@ async function enterArena(fan: Shown[], live: () => boolean): Promise<void> {
 }
 
 const draftHero = () => one('.summary .portrait');
+function offer(): void {
+  moment('offer');
+  all('.pick').forEach((el) => appear(el.dataset.id!, el));
+}
 async function chooseHero(heroes: (Shown & { portrait: string; face: Spot })[], chosen: number, live: () => boolean): Promise<void> {
   const { portrait: face, face: from } = heroes[chosen];
-  const offer = () => all('.pick').forEach((el) => appear(el.dataset.id!, el));
   if (tempo.calm) { fadeIn(() => one('.screen')); offer(); return; }
   (hold = () => hide('.screen > *'))();
   heroes.forEach((h, i) => { if (i !== chosen) void sink(h, 0, 260); });
@@ -1114,11 +1119,12 @@ async function addCard(cards: Shown[], chosen: number, rows: Map<string, number>
   if (!live()) return;
   if (last) { await finishDeck(live); return; }
   arriveDraft();
-  all('.pick').forEach((el) => appear(el.dataset.id!, el));
+  offer();
 }
 
 async function finishDeck(live: () => boolean): Promise<void> {
   if (!live()) return;
+  moment('deckReady');
   if (!tempo.calm) await shine(one('.deck')!);
   if (!live()) return;
   arriveDraft();
@@ -1687,7 +1693,9 @@ function startDuel(deck: Playable): void {
 function turnPage(by: number): void {
   const shelf = shelfOf(v);
   const { from, page, pages } = pageAt(cardsOf(v).length, shelf.at, v.building.size);
-  if (page + by >= 0 && page + by < pages) shelf.at = from + by * v.building.size;
+  if (page + by < 0 || page + by >= pages) return;
+  moment(by > 0 ? 'pageForward' : 'pageBack');
+  shelf.at = from + by * v.building.size;
 }
 
 // Shows the card on its way to its line, which is already there.
@@ -1707,7 +1715,10 @@ function clickBuilding(name: string, arg: string): boolean {
   if (!BUILDING.has(name)) return false;
   const b = v.building;
   if (name === 'hear') { voice(arg, 'play'); return true; }
-  if (!['add', 'back'].includes(name) && !(name === 'delete' && arg !== 'yes')) sound(['use', 'opponent', 'deck-class', 'zoom', 'step', 'undo'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button'); // those have sounds of their own
+  if (name === 'deck-class') moment('deckHero');
+  else if (name === 'go' && arg === 'collection') moment('bookOpens');
+  else if (name === 'delete' && arg === 'yes') moment('deckDeleted');
+  else if (!['add', 'back', 'page', 'delete'].includes(name)) sound(['use', 'opponent', 'zoom', 'step', 'undo'].includes(name) ? 'select' : name === 'remove' ? 'unselect' : 'button'); // those have sounds of their own
   if (name === 'duel' || name === 'again') {
     const id = v.duel?.deckId;
     if (name === 'again') finish(v.game!.winner);
@@ -1837,7 +1848,6 @@ addEventListener('pointerup', (e) => {
   if (Math.abs(x) < 50 || Math.abs(x) < 2 * Math.abs(y)) return;
   held = true; // the click some browsers send after it is not a tap
   setTimeout(() => { held = false; }, 50);
-  sound('button');
   turnPage(x < 0 ? 1 : -1);
   draw();
 });
@@ -1851,8 +1861,10 @@ function click(name: string, arg: string): void {
   if (clickBuilding(name, arg)) return;
   if (v.busy && v.game?.phase === 'MULLIGAN') return; // the hand is already chosen
   if (name === 'toggle') sound(v.mulligan.includes(Number(arg)) ? 'unselect' : 'select');
-  else if (['class', 'pick', 'choice'].includes(name)) sound('select');
-  else if (name === 'home') moment('back');
+  else if (name === 'choice') sound('select');
+  else if (name === 'class') moment('draftHero');
+  else if (name === 'pick') moment('draftPick');
+  else if (name === 'home') moment(v.place === 'collection' ? 'bookCloses' : 'back');
   else if (['new-run', 'resume', 'pool', 'fight', 'finish'].includes(name) || (['abandon', 'redraft', 'concede'].includes(name) && !asks(name, arg))) sound('button');
   else if (name === 'mulligan') sound('end'); // the same click as End turn
   const animate = animateDraft(name, arg);

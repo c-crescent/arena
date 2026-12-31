@@ -1825,6 +1825,27 @@ test('windows and panels are heard opening and closing, and nothing is at volume
   expect(await heard(/./)).toBe(before);
 });
 
+test('the draft and the Collection have sounds of their own', ONE_SIZE, async ({ page }) => {
+  const heard = await wikiSounds(page);
+  await page.reload();
+  await page.locator('[data-act="go"][data-arg="collection"]').click();
+  await expect.poll(() => heard(/book_open/)).toBe(1);
+  await page.locator('[data-act="page"][data-arg="1"]').click();
+  await expect.poll(() => heard(/page_flip_forward/)).toBe(1);
+  await page.locator('[data-act="page"][data-arg="-1"]').click();
+  await expect.poll(() => heard(/page_flip_back/)).toBe(1);
+  await page.locator('[data-act="home"]').click();
+  await expect.poll(() => heard(/book_close/)).toBe(1);
+  await page.locator('[data-act="new-run"]').click();
+  await page.locator('[data-act="pool"]').first().click();
+  await page.locator('[data-act="class"]').first().click();
+  await expect.poll(() => heard(/^Collection_manager_select_hero/)).toBe(1);
+  await expect.poll(() => heard(/^Forge_normal_card_appears/)).toBe(1);
+  await page.locator('[data-act="pick"]').first().click();
+  await expect.poll(() => heard(/^Forge_select_card/)).toBe(1);
+  await expect.poll(() => heard(/^Forge_normal_card_appears/)).toBe(2);
+});
+
 test('a weapon that wears, one that breaks and a lost Taunt each have their own sound', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];

@@ -3,7 +3,7 @@
 // The wiki does not let another site read its files, so they play in audio elements rather than through Web Audio.
 import VOICES from '../../data/voices.json';
 import type { CardClass } from '../engine/types';
-import { INTERFACE, MOMENTS, SPELLS, THEN } from './effectFiles';
+import { INTERFACE, MOMENTS, SPELLS, THEN, type Screen } from './effectFiles';
 
 export type Voice = 'play' | 'attack' | 'death' | 'music';
 const KINDS: Voice[] = ['play', 'attack', 'death', 'music'];
@@ -49,7 +49,7 @@ export function wakeVoices(): void {
     // The end of a match is long to download and heard once, so it is left until it comes.
     const atTheEnd = ['victory', 'defeat', 'shatter'];
     preload(Object.entries(INTERFACE).filter(([name]) => !atTheEnd.includes(name)).flatMap(([, files]) => files.map(effectUrl)));
-    preload([...Object.values(MOMENTS), ...Object.values(THEN)].flatMap(filesOf).map(effectUrl));
+    preload([...Object.values(MOMENTS).filter((m) => !m.screen), ...Object.values(THEN)].flatMap(filesOf).map(effectUrl));
   }
   for (const p of [...players, ...effects, ...hovers]) {
     if (!p.paused) continue;
@@ -83,6 +83,10 @@ function preload(urls: (string | undefined)[]): void {
   }
 }
 export const filesOf = ({ file }: { file: string | string[] }) => [file].flat();
+// What only one screen uses, once it is open and sound may play.
+export function preloadScreen(screen: Screen): void {
+  if (players.length) preload(Object.values(MOMENTS).filter((m) => m.screen === screen).flatMap(filesOf).map(effectUrl));
+}
 // Everything a card can be heard doing.
 export function preloadSounds(id: string, name: string): void {
   preload([...KINDS.map((kind) => voiceUrl(id, kind)), ...Object.values(VERSUS[id] ?? {}).map(wikiUrl), ...Object.values(SPELLS[name] ?? {}).map(effectUrl)]);

@@ -51,9 +51,10 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
 export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
 
 // Moments with no recording of their own here. When the wiki does not answer they use the one named by `instead`, or are silent.
-// One of several files is picked at random.
+// One of several files is picked at random. The files of a `screen` are fetched only once it is open, as they are large.
 // A `soft` one is left out where a page cannot set how loud it is, as on iPhones.
-interface Moment { file: string | string[]; volume: number; instead?: Sound; soft?: true; }
+interface Moment { file: string | string[]; volume: number; instead?: Sound; screen?: Screen; soft?: true; }
+export type Screen = 'collection' | 'draft';
 const table = <Name extends string>(moments: Record<Name, Moment>): Record<Name, Moment> => moments;
 export const MOMENTS = table({
   buttonHover: { file: 'Small Mouseover', volume: 0.5 },
@@ -94,6 +95,20 @@ export const MOMENTS = table({
   panelOut: { file: 'Hero panel slide off', volume: 0.5, instead: 'button' },
   back: { file: 'Back Click', volume: 0.6, instead: 'button' },
   option: { file: 'UI MouseClick 01', volume: 0.6, instead: 'button' }, // a setting or filter changes
+
+  // The Collection and Deck Building. The book opens as its screen does, so its sound is fetched with the rest.
+  bookOpens: { file: 'Collection manager book open', volume: 0.6, instead: 'button' },
+  bookCloses: { file: 'Collection manager book close', volume: 0.6, instead: 'button', screen: 'collection' },
+  pageForward: { file: ['', ' 2', ' 3', ' 4'].map((n) => `Collection manager book page flip forward${n}`), volume: 0.6, instead: 'hover', screen: 'collection' },
+  pageBack: { file: ['', ' 2', ' 3', ' 4'].map((n) => `Collection manager book page flip back${n}`), volume: 0.6, instead: 'hover', screen: 'collection' },
+  deckDeleted: { file: 'Collection manager delete deck', volume: 0.6, instead: 'button', screen: 'collection' },
+  deckHero: { file: 'Collection manager select hero', volume: 0.6, instead: 'select', screen: 'collection' },
+
+  // The draft.
+  draftHero: { file: 'Collection manager select hero', volume: 0.6, instead: 'select', screen: 'draft' },
+  offer: { file: 'Forge normal card appears', volume: 0.4, screen: 'draft' }, // three cards to choose from
+  draftPick: { file: ['Forge select card 1', 'Forge select card 2', 'Forge select card 3'], volume: 0.6, instead: 'select', screen: 'draft' },
+  deckReady: { file: 'Forge commit deck', volume: 0.7, screen: 'draft' }, // the 30th card is in
 });
 
 // Minions heard as they appear, besides their own voice.
