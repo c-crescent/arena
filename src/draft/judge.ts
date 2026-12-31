@@ -10,20 +10,24 @@ export const isRated = (id: string): boolean => id in RATINGS;
 
 const has = (race: string) => (id: string) => cardDef(id).race === race;
 const keyword = (type: string, mechanic: string) => (id: string) => cardDef(id).type === type && (cardDef(id).mechanics ?? []).includes(mechanic);
+const deathrattleMinion = keyword('MINION', 'DEATHRATTLE');
 // Spells aimed at one of your own minions to improve it.
 const BUFFS = new Set([
-  'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
+  'LOE_105', 'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
   'VAN_CS2_045', 'VAN_CS2_073', 'VAN_CS2_087', 'VAN_CS2_092', 'VAN_CS2_103', 'VAN_CS2_104', 'VAN_CS2_236', 'VAN_EX1_155', 'VAN_EX1_316',
   'VAN_EX1_355', 'VAN_EX1_363', 'VAN_EX1_371', 'VAN_EX1_607', 'OG_023', 'OG_048', 'OG_094', 'OG_223',
 ]);
 const WHIRLWINDS = new Set(['VAN_EX1_400', 'FP1_021', 'BRM_015', 'OG_149']); // Whirlwind, Death's Bite, Revenge, Ravaging Ghoul
 // What a card's `with` counts in the rest of the deck. Each of the `at` counts reached adds 1, so a count listed twice
-// adds 2: the sheet's "much better".
+// adds 2: the sheet's "much better". A card may name several, with spaces between.
 const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] }> = {
   mech: { counts: has('MECHANICAL'), at: [3, 5] },
   beast: { counts: has('BEAST'), at: [3, 5] },
-  deathrattle: { counts: (id) => cardDef(id).type === 'MINION' && (cardDef(id).mechanics ?? []).includes('DEATHRATTLE'), at: [3, 5] },
+  deathrattle: { counts: deathrattleMinion, at: [3, 5] },
+  'deathrattle-strong': { counts: deathrattleMinion, at: [3, 3, 5, 5] },
+  'choose-one': { counts: (id) => /<b>Choose One/.test(cardDef(id).text ?? '') && id !== 'OG_044', at: [3, 5] }, // not Fandral Staghelm himself
   weapon: { counts: (id) => cardDef(id).type === 'WEAPON', at: [2] },
+  rogue: { counts: (id) => cardDef(id).cardClass === 'ROGUE', at: [1, 1] },
   murloc: { counts: has('MURLOC'), at: [2, 4] },
   demon: { counts: has('DEMON'), at: [2, 4] },
   pirate: { counts: has('PIRATE'), at: [2, 4] },
@@ -36,6 +40,8 @@ const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] 
   secret: { counts: keyword('SPELL', 'SECRET'), at: [2, 4] },
   battlecry: { counts: keyword('MINION', 'BATTLECRY'), at: [8, 10] },
   buff: { counts: (id) => BUFFS.has(id), at: [2, 4] },
+  'big-spell': { counts: (id) => cardDef(id).type === 'SPELL' && cardDef(id).cost >= 4, at: [3, 5] },
+  overload: { counts: (id) => !!cardDef(id).overload, at: [2, 4] },
   'cheap-spell': { counts: (id) => cardDef(id).type === 'SPELL' && cardDef(id).cost <= 2, at: [4, 6] },
   'damage-spell': { counts: (id) => cardDef(id).type === 'SPELL' && /\$\d+/.test(cardDef(id).text ?? ''), at: [4, 6] },
   // Grim Patron: the Warrior cards that do a little damage to everything.
@@ -57,10 +63,13 @@ export function cardRating(id: string, held: readonly string[] = [], others: rea
   if (!r) throw new Error(`no rating: ${id}`);
   // A second weapon is worth one less, unless the sheet gives its own figure.
   const base = held.includes(id) ? r.repeat ?? r.rating - (cardDef(id).type === 'WEAPON' ? 1 : 0) : r.rating;
-  const synergy = r.with ? SYNERGIES[r.with] : undefined;
-  if (!synergy) return base;
-  const count = others.filter(synergy.counts).length;
-  return Math.min(TOP_RATING, base + synergy.at.filter((n) => count >= n).length);
+  if (!r.with) return base;
+  const bonus = r.with.split(' ').reduce((sum, name) => {
+    const synergy = SYNERGIES[name];
+    const count = others.filter(synergy.counts).length;
+    return sum + synergy.at.filter((n) => count >= n).length;
+  }, 0);
+  return Math.min(TOP_RATING, base + bonus);
 }
 
 function slotCounts(deck: readonly string[]): number[] {
