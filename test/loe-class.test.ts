@@ -311,6 +311,15 @@ describe('Priest', () => {
     expect(canPlay(game('PRIEST'), 'LOE_104')).toBe(false);
   });
 
+  it('Entomb takes Djinni of Zephyrs along, unless he is silenced', () => {
+    for (const silenced of [false, true]) {
+      const s = game('PRIEST');
+      putMinion(s, 0, 'LOE_053').silenced = silenced;
+      const r = play(s, 'LOE_104', at(putMinion(s, 1, YETI)));
+      expect([ids(r, 0), deckIds(r, 0).includes('LOE_053')]).toEqual(silenced ? [['LOE_053'], false] : [[], true]);
+    }
+  });
+
   it('Excavated Evil deals 3 to all minions and goes into the other deck', () => {
     const s = game('PRIEST');
     const [yeti, ogre] = [putMinion(s, 0, YETI), putMinion(s, 1, OGRE)];

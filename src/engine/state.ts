@@ -55,6 +55,8 @@ function refreshStats(state: GameState, m: Minion): void {
     }
   }
   m.attack = Math.max(0, atk);
+  // Eerie Statue
+  if (m.cardId === 'LOE_107' && !m.silenced) m.cannotAttack = state.players[0].board.length + state.players[1].board.length > 1;
 }
 
 export function refreshAll(state: GameState): void {

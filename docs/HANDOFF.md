@@ -31,7 +31,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
 | `discover.ts` | Discover: see [below](#discover). |
-| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Only six cards so far; the rest are data and do nothing special yet. Brann Bronzebeard is `battlecry` in `resolve.ts`. |
+| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). The neutral ones are done; of the class cards only two are. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
 | `targets.ts` | `TARGET_SPECS` (per-card targeting domains/filters/choose-one choices), `PLAY_REQUIREMENTS` (weapon/2-minion/etc. gates), `validTargets`. Elusive excluded from spell/power targeting only. |
 | `rules.ts` | `createGame` (3/4 opening + Coin, random first), `applyMulligan`, `startTurn` (mana ramp, overload lock, corruption, Conceal expiry, Headcrack return), `endTurn` (die-at-end, Shadow Madness return, temp resets, freeze thaw). |
@@ -166,6 +166,16 @@ the answer.
   so between two ordinary cards its choice says little.
 - **Approximation:** the card goes to the hand at once. In Hearthstone it arrived when the whole play was over, which matters only if
   the play also fills the hand.
+
+## Naga Sea Witch and Djinni of Zephyrs
+
+- **Naga Sea Witch** sets a cost, and only what came later changes it. Iids give the order: a Giant drawn or already in hand costs 5, one
+  bounced or made after she arrived is discounted from 5. `CardInstance.costBefore` is the part of `costMod` she overrides. A card's own discount belongs in
+  `costAuraDelta`, written with `cardId ===`, which `effectiveCost` switches off for older cards.
+- **Approximation:** Preparation, Kirin Tor Mage, Dragon Consort and Wilfred Fizzlebang always count as later than she is.
+- **Djinni of Zephyrs** runs the spell's script again on itself, with `Ctx.repeated`: a script that checks again what it may be aimed at must
+  skip that check then. The target counts as friendly by its `owner` after the spell, so a spell that takes a minion has to set it.
+- `spellCast` carries the mana paid as `cost`, for Summoning Stone.
 
 ## Deathrattles given to a minion
 

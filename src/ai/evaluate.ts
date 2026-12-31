@@ -21,7 +21,7 @@ export function minionValue(m: Minion): number {
   // Soul of the Forest leaves a 2/2 Treant, and Ancestral Spirit brings the minion back.
   const granted = (m.deathrattles ?? []).reduce((sum, id) => sum + (DEATHRATTLES[id] ?? 0), 0) + 3 * m.soulOfForest + m.ancestralSpirit * ((own.attack ?? 0) + (own.health ?? 0));
   const engine = m.silenced ? 0 : (ENGINES[m.cardId] ?? 0) + (DEATHRATTLES[m.cardId] ?? 0) + granted;
-  return (m.cannotAttack ? 0 : (statue(m) ? 0.35 : 1) * m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
+  return (statue(m) ? 0.35 * m.attack : m.cannotAttack ? 0 : m.attack * (hasWindfury(m) ? 1.5 : 1)) + health(m) + engine
     + (m.divineShield ? 2 : 0) + (m.taunt ? 0.5 : 0) - (m.frozen ? 1 : 0) + 1;
 }
 
@@ -37,8 +37,7 @@ const attackOf = (m: Minion) => (m.cannotAttack || m.frozen ? 0 : m.attack * (ha
 // What the attacker's board and weapon can put on the defending hero next turn, past any Taunts.
 export function reach(attacker: PlayerState, defender: PlayerState): number {
   const taunts = defender.board.filter((m) => m.taunt && !m.stealth).reduce((sum, m) => sum + health(m), 0);
-  const alone = attacker.board.length + defender.board.length === 1;
-  const hits = attacker.board.map((m) => (statue(m) && !alone ? 0 : attackOf(m)));
+  const hits = attacker.board.map(attackOf);
   const minions = hits.reduce((sum, n) => sum + n, 0);
   const armor = defender.board.find((m) => m.cardId === ANIMATED_ARMOR && !m.silenced);
   // Every hit takes 1 until Animated Armor is dead, so the attack that kills it is lost to the hero.

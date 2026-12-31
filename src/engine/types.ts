@@ -31,6 +31,8 @@ export interface CardInstance {
   // Stats a minion card gained while in hand, added when it is played.
   handAttack?: number;
   handHealth?: number;
+  // `costMod` when Naga Sea Witch arrived: only what came after it still counts.
+  costBefore?: number;
 }
 
 export interface Weapon {
@@ -138,6 +140,8 @@ export interface PlayerState {
   lockAndLoad?: number;
   // Dragon Consort: taken off the next Dragon played.
   dragonDiscount?: number;
+  // The newest Naga Sea Witch whose arrival `costBefore` has been noted for.
+  seaWitch?: number;
 }
 
 export type Target =

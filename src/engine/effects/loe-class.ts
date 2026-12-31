@@ -96,6 +96,7 @@ reg('LOE_104', { spell: (c) => {
   if (!m) return;
   const { board } = c.state.players[m.owner];
   board.splice(board.indexOf(m), 1);
+  m.owner = c.player; // Djinni of Zephyrs then answers it, and goes into the deck too
   P.shuffleIntoDeck(c.state, c.player, m.cardId);
   refreshAll(c.state);
   log(c.state, 'shuffled', { iid: m.iid, player: c.player, cardId: m.cardId });
