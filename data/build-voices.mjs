@@ -25,6 +25,15 @@ const BORROWED = {
   BRM_030: ['VO_BRMA13_1_HP_GENERIC_18.wav', 'VO_BRM_030_Attack_20.wav', 'VO_BRM_030_Death_21.wav'],
   LOE_119: ['LOEA16_27_SteelSentinel_Start.wav', 'LOEA14_1_SteelSentinel_Attack.wav', 'LOEA14_1_SteelSentinel_Death.wav'],
   VAN_EX1_614: ['VO_TUTORIAL_05_ILLIDAN_01_02.wav', 'VO_TUTORIAL_05_ILLIDAN_04_05.wav', 'VO_EX1_614_Death_01.wav', 'Pegasus_Stinger_Demon_HumanVillain.wav'],
+  // Old Gods tokens whose name is a list of pages, and C'Thun, whose page also has the words he says in play.
+  OG_156a: ['Slime_OG_156a_Play.wav', 'Slime_OG_156a_Attack.wav', 'Slime_OG_156a_Death.wav'],
+  OG_202c: ['Slime_OG_202c_Play.wav', 'Slime_OG_202c_Attack.wav', 'Slime_OG_202c_Death.wav'],
+  OG_249a: ['Slime_OG_249a_Play.wav', 'Slime_OG_249a_Attack.wav', 'Slime_OG_249a_Death.wav'],
+  OG_314b: ['Slime_OG_314b_Play.wav', 'Slime_OG_314b_Attack.wav', 'Slime_OG_314b_Death.wav'],
+  OG_195c: ['OG_195c_EvilWisp_Play.wav', 'OG_195c_EvilWisp_Attack.wav', 'OG_195c_EvilWisp_Death.wav'],
+  OG_216a: ['Spider_OG_216a_Play.wav', 'Spider_OG_216a_Attack.wav', 'Spider_OG_216a_Death.wav'],
+  OG_318t: ['OG_318t_InfestedGnoll_Play.wav', 'OG_318t_InfestedGnoll_Attack.wav', 'OG_318t_InfestedGnoll_Death.wav'],
+  OG_280: ['VO_OG_280_Male_OldGod_Play_01.wav', 'VO_OG_280_Male_OldGod_Attack_01.wav', 'VO_OG_280_Male_OldGod_Death_01.wav'],
 };
 
 const minions = JSON.parse(readFileSync(new URL('./cards.json', import.meta.url), 'utf8')).filter((c) => c.type === 'MINION');

@@ -121,8 +121,8 @@ describe('cards put into a deck or hand', () => {
     expect(after('LOE_111', (t) => t.players[1].deck.push(card('LOE_111', 9001))).log).toEqual(["Excavated Evil goes into the opponent's deck"]);
     expect(after('LOE_019t2', () => undefined).log).toEqual(['Golden Monkey turns your hand and deck into Legendary minions']);
   });
-  it('stay unmentioned when any other card did it', () => {
-    expect(after(SCARAB, (t) => t.players[1].hand.push(card('LOE_007t', 9001))).log).toEqual([]);
+  it('are not named when any other card did it', () => {
+    expect(after(SCARAB, (t) => t.players[1].hand.push(card('LOE_007t', 9001))).log).toEqual(['Opponent gets a card']);
   });
 });
 

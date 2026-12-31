@@ -42,7 +42,14 @@ const LOE: Partial<Record<Look, string>> = {
   fire: 'LOE_002 LOE_002t', shadow: 'LOE_007 LOE_007t LOE_104 LOE_110t LOE_111', holy: 'LOE_027', arrow: 'LOE_021', nature: 'LOE_046', arcane: 'LOEA16_4',
 };
 for (const [look, ids] of Object.entries(LOE)) for (const id of ids.split(' ')) LOOKS.set(id, look as Look);
-const ONLY_CHANGE_DAMAGE = new Set(['LOE_118', 'LOE_119']); // Cursed Blade and Animated Armor
+
+const OG: Partial<Record<Look, string>> = {
+  fire: '080f 083 086 179', frost: '081', arcane: '120', nature: '314', lightning: '162 206', arrow: '061', knife: '282',
+  shadow: '100 116 151 161 176 239 280',
+};
+for (const [look, ids] of Object.entries(OG)) for (const id of ids.split(' ')) LOOKS.set(`OG_${id}`, look as Look);
+// Their text speaks of damage, but they deal none: Cursed Blade, Animated Armor and eight of the Old Gods.
+const ONLY_CHANGE_DAMAGE = new Set(['LOE_118', 'LOE_119', 'OG_082', 'OG_104', 'OG_209', 'OG_229', 'OG_276', 'OG_303', 'OG_318', 'OG_321']);
 
 const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 export const LIFE_TAP = 'VAN_HERO_07bp';

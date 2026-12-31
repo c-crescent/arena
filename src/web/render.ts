@@ -9,10 +9,10 @@ import { dragAims, nextStep, targetKey, type Selection, type Step } from './inte
 import { askHtml, helpHtml, menuHtml, tipHtml } from './help';
 import type { Settings, Tip } from './settings';
 import { powerCost, TOTEM_CHOICES } from '../engine/power';
-import { button, cardBack, cardFace, cardKind, deckTiles, manaCurve, portrait, tally } from './pieces';
+import { button, cardBack, cardFace, cardKind, deckTiles, inHand, manaCurve, portrait, tally } from './pieces';
 import { buildingOverlay, buildingScreen, foePanel, duelResult, type Building, type Duel } from './building';
 import { trackerButton, trackerPanel } from './tracker';
-import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type LogLine } from './text';
+import { cardLabel, cardName, cardTextHtml, esc, plainText, choiceTexts, className, HERO_NAMES, type Held, type LogLine } from './text';
 
 // Where the player is when no match is on. Whatever run waits stays behind the Arena button.
 export type Place = 'menu' | 'arena' | 'collection' | 'decks' | 'hero' | 'editor' | 'constructed';
@@ -29,7 +29,7 @@ export interface View {
   log: LogLine[];
   logOpen: boolean;
   foeOpen: boolean; // the opponent's deck list, where the log goes
-  reveal: { cardId: string | null; label: string } | null;
+  reveal: { cardId: string | null; label: string; held?: Held; cls?: string } | null;
   hint: string;
   looking?: boolean; // at the board, with the cards of a Discover put aside
   busy: boolean;
@@ -204,18 +204,18 @@ function heroRow(v: View, p: PlayerId, legal: Action[], step: Step | null): stri
 }
 
 // A minion whose battlecry still needs a target stands on the board while the player chooses.
-export function placedMinion(v: View, step: Step | null): { iid: number; cardId: string; position: number } | null {
+export function placedMinion(v: View, step: Step | null): { iid: number; cardId: string; position: number; held: Held } | null {
   if (step?.need !== 'target' || v.sel?.src !== 'card' || (v.dragging && v.sel.position === undefined)) return null;
   const { iid, position = 0 } = v.sel;
   const card = v.game!.players[ME].hand.find((h) => h.iid === iid);
-  return card && cardDef(card.cardId).type === 'MINION' ? { iid, cardId: card.cardId, position } : null;
+  return card && cardDef(card.cardId).type === 'MINION' ? { iid, cardId: card.cardId, position, held: inHand(v.game!.players[ME], card) } : null;
 }
 
-function placedTile({ iid, cardId }: { iid: number; cardId: string }): string {
+function placedTile({ iid, cardId, held }: { iid: number; cardId: string; held: Held }): string {
   const art = boardArt(cardId);
   const def = cardDef(cardId);
   return `<div class="minion placed" data-key="m:${iid}" aria-hidden="true"><span class="oval art ${art.cls}"><span class="plain">${cardName(cardId)}</span>${art.img}</span>
-    <b class="atk">${def.attack ?? 0}</b><b class="hp">${def.health ?? 0}</b></div>`;
+    <b class="atk ${statColor(held.attack, def.attack)}">${held.attack}</b><b class="hp ${statColor(held.health, def.health)}">${held.health}</b></div>`;
 }
 
 function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): string {
@@ -287,7 +287,7 @@ function handRow(v: View, legal: Action[], step: Step | null): string {
     const playable = !waiting(v) && legal.some((a) => a.type === 'PLAY' && a.iid === h.iid);
     const selected = v.sel?.src === 'card' && v.sel.iid === h.iid;
     return `<button class="hand-card ${playable ? 'playable' : ''} ${selected ? 'selected' : ''} ${selected && v.dragging ? 'dragged' : ''} ${h.iid === placed ? 'on-board' : ''} ${v.waiting.includes(h.iid) ? 'queued' : ''}" data-key="c:${h.iid}" data-act="card" data-arg="${h.iid}" data-card="${h.cardId}" style="--t:${mid ? ((i - mid) / mid).toFixed(3) : 0}"
-      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h), h)}</button>`;
+      aria-label="${cardLabel(h.cardId, effectiveCost(g, ME, h), inHand(g.players[ME], h))}${playable ? '' : '. Not playable now'}">${cardFace(h.cardId, effectiveCost(g, ME, h), inHand(g.players[ME], h))}</button>`;
   }).join('')}</div>`;
 }
 
@@ -298,9 +298,10 @@ function reader(v: View, step: Step | null): string {
   if (!h || v.dragging) return '';
   const def = cardDef(h.cardId);
   const cost = effectiveCost(v.game!, ME, h);
-  const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${def.attack ?? 0}/${(def.type === 'WEAPON' ? def.durability : def.health) ?? 0}` : '';
-  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost, h)}
-    <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} mana${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
+  const held = inHand(v.game!.players[ME], h);
+  const stats = def.type === 'MINION' || def.type === 'WEAPON' ? ` · ${held.attack}/${held.health}` : '';
+  return `<div class="reader ${step?.need === 'target' ? 'picking' : ''}" aria-hidden="true">${cardFace(h.cardId, cost, held)}
+    <div class="rules"><strong>${cardName(h.cardId)}</strong><em>${cost} ${held.blood ? 'Health' : 'mana'}${stats}</em><span>${cardTextHtml(h.cardId)}</span></div></div>`;
 }
 
 // Lies over the table, so the cards come out of the deck. The Coin joins once the player has chosen, which sets `busy`.
@@ -319,8 +320,8 @@ export function hiddenFace(): string {
   return '<span class="face"><span class="plain"><strong>Secret</strong><span>Hidden until it triggers.</span></span></span>';
 }
 
-function revealHtml({ cardId, label }: NonNullable<View['reveal']>): string {
-  return `<div class="reveal"><em>${label}</em>${cardId ? cardFace(cardId) : hiddenFace()}</div>`;
+function revealHtml({ cardId, label, held, cls = '' }: NonNullable<View['reveal']>): string {
+  return `<div class="reveal ${cls}"><em>${label}</em>${cardId ? cardFace(cardId, undefined, held) : hiddenFace()}</div>`;
 }
 
 function logPanel(v: View): string {

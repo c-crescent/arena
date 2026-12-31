@@ -1,5 +1,7 @@
+import { CTHUN, handStats } from '../engine/cthun';
 import { cardDef } from '../engine/data';
 import { effectiveCost, HERO_ATTACKER, partOfHit } from '../engine/game';
+import { costsHealth } from '../engine/paying';
 import { powerCost, powerUsesAllowed } from '../engine/power';
 import { createMinion, findMinion, sameTarget } from '../engine/state';
 import { specForChoice } from '../engine/targets';
@@ -27,11 +29,15 @@ export type Beat = { lit?: string[] } & (
   | { kind: 'health'; who: PlayerId; hp: number; from: string } // a hero's Health set outright, by the minion at `from`
   | { kind: 'changes' }
   | { kind: 'hero'; who: PlayerId; cardId: string }
-  | { kind: 'leave' | 'steal' | 'transform'; iid: number }
+  | { kind: 'leave' | 'steal'; iid: number }
+  | { kind: 'transform'; into: { iid: number; cardId: string }[] }
+  | { kind: 'cthun'; who: PlayerId; attack: number; health: number; taunt: boolean } // what he has become, wherever he is
+  // The `nth` of `of` spells that the minion `by` casts at random. A null cardId is a secret of the opponent.
+  | { kind: 'cast'; who: PlayerId; by: string; from: string; cardId: string | null; nth: number; of: number; target?: string; fizzled?: true }
   | { kind: 'summon'; who: PlayerId; iid: number; cardId: string; cry?: 'yes' | 'if raised' }
   | { kind: 'weapon'; who: PlayerId; cardId: string }
   | { kind: 'draw'; who: PlayerId; cardId: string | null; iid: number }
-  | { kind: 'recast'; iid: number; into: string } // a card that changes in your hand
+  | { kind: 'recast'; into: { iid: number; cardId: string }[] } // cards that change in your hand
   | { kind: 'triggers' } // some that show nothing until the end, such as a buff
   | { kind: 'turn'; who: PlayerId });
 
@@ -40,6 +46,7 @@ export function heft(cardId: string): number {
   return Math.min(1, Math.max(0, ((cardDef(cardId).cost ?? 0) - 1) / 8));
 }
 
+const YOGG = 'OG_134';
 const JARAXXUS = 'VAN_EX1_323';
 export const isSecretCard = (id: string) => (cardDef(id).mechanics ?? []).includes('SECRET');
 
@@ -72,6 +79,15 @@ export function curseDamage(events: GameEvent[]): Set<GameEvent> {
   return found;
 }
 
+// With Cho'gall, the hero pays for a spell before it is played.
+export function healthPaid(events: GameEvent[], action: Action): GameEvent | undefined {
+  if (action.type !== 'PLAY') return undefined;
+  const i = events.findIndex((e) => e.type === 'cardPlayed');
+  if (i < 0 || cardDef(events[i].cardId as string).type !== 'SPELL') return undefined;
+  return events.slice(0, i).find((e) => e.type === 'damage' && e.kind === 'hero' && e.player === action.player && e.sourcePlayer === action.player && e.sourceIid === undefined);
+}
+export const SPENDS_ALL = new Set(['OG_051', 'OG_086', 'OG_101', 'OG_114', 'OG_198']); // the Forbidden cards
+
 const JOINS = new Set(['damage', 'heal', 'armor', 'shield', 'minionDies']);
 
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
@@ -99,7 +115,17 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     beats.push({ kind: 'hits', hits: [h], ...(cause && { cause }) });
   };
   const curses = curseDamage(events);
-  for (const e of arrange(events, action)) {
+  // Evolve and Renounce Darkness change everything at once.
+  const together = (kind: 'transform' | 'recast', one: { iid: number; cardId: string }) => {
+    const last = beats.at(-1);
+    if (last?.kind === kind && !last.into.some((x) => x.iid === one.iid)) last.into.push(one);
+    else beats.push({ kind, into: [one] });
+  };
+  const paid = healthPaid(events, action);
+  const casts = new Map<number, number>();
+  const casters = new Map<number, string>();
+  const arranged = arrange(events, action);
+  for (const [i, e] of arranged.entries()) {
     const who = e.player as PlayerId;
     const cardId = e.cardId as string;
     const iid = e.iid as number;
@@ -112,6 +138,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'cardPlayed':
         if (action.type !== 'PLAY') break;
         acting = { who, cardId, from: cardDef(cardId).type === 'MINION' ? `m:${iid}` : `h:${who}` };
+        casters.set(iid, cardId);
         cried = iid;
         // A battlecry is aimed by the minion, so its arrow waits until the minion is on the board.
         if (target && cardDef(cardId).type === 'MINION') battlecry = { iid, to: target };
@@ -133,7 +160,27 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'explode': beats.push({ kind: 'lost', who, cardId, how: 'exploded' }); break;
       case 'shuffled': beats.push({ kind: 'leave', iid }); break;
       case 'discard': beats.push({ kind: 'lost', who, cardId, how: 'discarded' }); break;
-      case 'damage': case 'heal': if (curses.has(e)) acting = { who, cardId: CURSED, from: `f:${who}` };
+      case 'cthun': {
+        if (!e.shown) break;
+        const now = { attack: e.attack as number, health: e.health as number, taunt: e.taunt as boolean };
+        const last = beats.at(-1);
+        if (last?.kind === 'cthun' && last.who === who) Object.assign(last, now);
+        else beats.push({ kind: 'cthun', who, ...now });
+        break;
+      }
+      case 'randomCast': {
+        const nth = (casts.get(iid) ?? 0) + 1;
+        casts.set(iid, nth);
+        // Your own secret is named by the event that follows.
+        const next = arranged[i + 1];
+        const spell = !e.secret ? cardId : next?.type === 'secretPlayed' ? hidden(next.cardId as string) : null;
+        acting = spell && !e.secret && !e.fizzled ? { who, cardId: spell, from: `m:${iid}` } : null;
+        fighting = [];
+        beats.push({ kind: 'cast', who, by: casters.get(iid) ?? YOGG, from: `m:${iid}`, cardId: spell, nth, of: events.filter((x) => x.type === 'randomCast' && x.iid === iid).length, target, ...(e.fizzled === true && { fizzled: true }) });
+        break;
+      }
+      case 'damage': case 'heal': if (e === paid) { beats.push({ kind: 'hits', hits: [{ key: `h:${who}`, amount: e.amount as number, type: 'damage' }] }); break; }
+        if (curses.has(e)) acting = { who, cardId: CURSED, from: `f:${who}` };
         hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e);
         if (acting && /^[df]:/.test(acting.from)) acting = null; // done with one blow
         break;
@@ -157,7 +204,8 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       // So is a weapon's, after it breaks.
       case 'weaponDestroyed': if (dealsDamage(cardId)) { acting = { who, cardId, from: `w:${who}` }; fighting = []; } break;
       case 'return': beats.push({ kind: 'leave', iid }); break;
-      case 'steal': case 'transform': beats.push({ kind: e.type, iid }); break;
+      case 'steal': beats.push({ kind: 'steal', iid }); break;
+      case 'transform': together('transform', { iid, cardId: e.into as string }); break;
       case 'minionSummoned':
         // Lord Jaraxxus never stands on the board: he becomes the hero.
         beats.push(cardId === JARAXXUS && action.type === 'PLAY' && acting?.from === `m:${iid}` ? { kind: 'hero', who, cardId } : { kind: 'summon', who, iid, cardId });
@@ -167,7 +215,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       case 'heroReplaced': beats.push({ kind: 'hero', who, cardId }); break;
       case 'draw': beats.push({ kind: 'draw', who, cardId: hidden(cardId), iid }); break;
       // The opponent's stays face down, so there is nothing to see.
-      case 'handTransform': if (who === human) beats.push({ kind: 'recast', iid, into: e.into as string }); break;
+      case 'handTransform': if (who === human) together('recast', { iid, cardId: e.into as string }); break;
       case 'turnStart': if (e.turn !== undefined) beats.push({ kind: 'turn', who }); break;
     }
     // They light up with the first thing that shows, which may have joined the beat before.
@@ -185,8 +233,34 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
   if (kill > 1 && beats[0].kind === 'card' && beats.slice(1, kill).every((b) => b.kind === 'draw' || (b.kind === 'hits' && b.hits.every((h) => h.type === 'heal')))) beats.splice(1, 0, ...beats.splice(kill, 1));
   // A spell that changes minions and draws cards does so in that order.
   if (beats[0]?.kind === 'card' && beats.length > 1 && beats.slice(1).every((b) => b.kind === 'draw')) beats.splice(1, 0, { kind: 'changes' });
-  const played = strikeLast(beats);
+  const played = strikeLast(volleys(beats));
   return lit.length ? [...played, { kind: 'triggers', lit }] : played;
+}
+
+// A great C'Thun would throw his missiles for half a minute, so past ten they come several at a time.
+const VOLLEYS = 10;
+function volleys(beats: Beat[]): Beat[] {
+  const out: Beat[] = [];
+  for (let i = 0; i < beats.length;) {
+    let end = i;
+    for (let b = beats[end]; b?.kind === 'hits' && b.more; b = beats[end]) end++;
+    const run = beats.slice(i, end + 1);
+    i = end + 1;
+    const size = Math.ceil(run.length / VOLLEYS);
+    if (size < 2) { out.push(...run); continue; }
+    for (let n = 0; n < run.length; n += size) {
+      const hits: Hit[] = [];
+      const some = run.slice(n, n + size);
+      for (const h of some.flatMap((b) => (b.kind === 'hits' ? b.hits : []))) {
+        const same = hits.find((x) => x.key === h.key && x.type === h.type && h.type === 'damage');
+        if (same) same.amount += h.amount;
+        else hits.push({ ...h });
+      }
+      const lit = some.flatMap((b) => b.lit ?? []);
+      out.push({ ...(some[0] as Extract<Beat, { kind: 'hits' }>), hits, more: n + size < run.length, ...(lit.length && { lit }) });
+    }
+  }
+  return out;
 }
 
 // Whether a minion played from the hand has a Battlecry that does something. One that needed a target found none, and one with
@@ -197,7 +271,7 @@ function cryOf(cardId: string, rest: Beat[], key: string, action: Extract<Action
   if (action.target) return 'yes';
   if (specForChoice(cardId, action.choice)) return undefined;
   if (!/Battlecry:?<\/b>:? If\b/.test(text ?? '')) return 'yes';
-  return rest.some((b) => (b.kind === 'hits' ? b.cause?.from === key : ['summon', 'steal', 'transform'].includes(b.kind))) ? 'yes' : 'if raised';
+  return rest.some((b) => (b.kind === 'hits' ? b.cause?.from === key : ['summon', 'steal', 'transform', 'cthun'].includes(b.kind))) ? 'yes' : 'if raised';
 }
 
 // What became of a minion without the engine saying so: buffs, silence, freezing and shields.
@@ -249,6 +323,15 @@ export function putInPiles(played: string | null | undefined, was: GameState, no
   });
 }
 
+// Cards that came into a hand without the engine saying so: gifts, copies, and those pulled out of a deck. `shown` has already
+// taken in every draw and return.
+export function newCards(shown: GameState, after: GameState): { who: PlayerId; card: CardInstance; fromDeck: boolean }[] {
+  return ([0, 1] as PlayerId[]).flatMap((who) => {
+    const [was, now] = [shown.players[who], after.players[who]];
+    return now.hand.filter((c) => !was.hand.some((x) => x.iid === c.iid)).map((card) => ({ who, card, fromDeck: was.deck.some((x) => x.iid === card.iid) }));
+  });
+}
+
 function removeMinion(shown: GameState, iid: number): void {
   for (const pl of shown.players) pl.board = pl.board.filter((m) => m.iid !== iid);
 }
@@ -265,6 +348,20 @@ function placeMinion(shown: GameState, after: GameState, iid: number): boolean {
   return true;
 }
 
+// Gives a minion the shape it took, when the final board no longer shows it: it has died, or changed again.
+function reshape(shown: GameState, iid: number, cardId: string): void {
+  const m = findMinion(shown, iid);
+  if (!m) return;
+  const { board } = shown.players[m.owner];
+  const at = board.indexOf(m);
+  board.splice(at, 1);
+  const made = createMinion(shown, cardId, m.owner, at);
+  made.iid = iid;
+}
+
+// What the card of the minion being played adds to its printed numbers.
+const brought = new WeakMap<GameState, { attack: number; health: number }>();
+
 // Not always the top card: some effects pull out a certain one, and the deck tracker would show the loss of another.
 const takeFrom = (deck: CardInstance[], is: (card: CardInstance) => boolean): CardInstance | undefined => deck.splice(Math.max(0, deck.findIndex(is)), 1)[0];
 
@@ -275,7 +372,13 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       const pl = shown.players[beat.who];
       const card = pl.hand.find((h) => h.iid === beat.iid);
       if (!card) return;
-      pl.mana = Math.max(0, pl.mana - effectiveCost(shown, beat.who, card));
+      const def = cardDef(card.cardId);
+      if (costsHealth(pl, def)) delete pl.nextSpellCostsHealth;
+      else pl.mana = SPENDS_ALL.has(card.cardId) ? 0 : Math.max(0, pl.mana - effectiveCost(shown, beat.who, card));
+      if (def.type === 'MINION') {
+        const { attack, health } = handStats(pl, card);
+        brought.set(shown, { attack: attack - (card.oneOne ? 1 : def.attack ?? 0), health: health - (card.oneOne ? 1 : def.health ?? 1) });
+      }
       pl.hand = pl.hand.filter((h) => h !== card);
       return;
     }
@@ -323,6 +426,9 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
         if (!m) continue;
         if (h.type === 'shield') m.divineShield = false;
         else m.damage += h.type === 'heal' ? -h.amount : h.amount;
+        // Nothing said that it had grown, but it lives.
+        const last = findMinion(after, m.iid);
+        if (m.damage >= m.maxHealth && last?.cardId === m.cardId) m.maxHealth = Math.max(m.maxHealth, last.maxHealth);
         if (h.type === 'damage') m.frozen ||= findMinion(after, m.iid)?.frozen ?? false;
       }
       return;
@@ -350,14 +456,33 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       Object.assign(shown.players[beat.who], { hp, maxHp: hp, armor: 0, heroPowerId, heroPowerUsed: false, heroFrozen: false });
       return;
     }
-    case 'steal': case 'transform': placeMinion(shown, after, beat.iid); return;
+    case 'steal': placeMinion(shown, after, beat.iid); return;
+    case 'transform':
+      for (const { iid, cardId } of beat.into) if (findMinion(after, iid)?.cardId !== cardId || !placeMinion(shown, after, iid)) reshape(shown, iid, cardId);
+      return;
+    case 'cthun': {
+      const pl = shown.players[beat.who];
+      const def = cardDef(CTHUN);
+      const [attack, health] = [beat.attack - def.attack!, beat.health - def.health!];
+      const more = { attack: attack - (pl.cthun?.attack ?? 0), health: health - (pl.cthun?.health ?? 0) };
+      pl.cthun = { attack, health, ...(beat.taunt && { taunt: true }), seen: true };
+      for (const m of pl.board) {
+        if (m.cardId !== CTHUN || m.silenced) continue;
+        m.attack += more.attack;
+        m.maxHealth += more.health;
+        m.taunt ||= beat.taunt;
+      }
+      return;
+    }
     case 'summon': {
       if (placeMinion(shown, after, beat.iid)) {
         const m = findMinion(shown, beat.iid)!;
         m.damage = 0;
         if (beat.cry) { // what it gains shows after its Battlecry
           const has = (word: string) => (cardDef(m.cardId).mechanics ?? []).includes(word);
-          Object.assign(m, { attack: m.baseAttack + m.auraAttack, maxHealth: m.baseHealth + m.auraHealth, taunt: has('TAUNT'), divineShield: has('DIVINE_SHIELD'), charge: has('CHARGE') });
+          const { attack, health } = brought.get(shown) ?? { attack: 0, health: 0 };
+          const taunt = has('TAUNT') || (m.cardId === CTHUN && !!shown.players[beat.who].cthun?.taunt);
+          Object.assign(m, { attack: m.baseAttack + m.auraAttack + attack, maxHealth: m.baseHealth + m.auraHealth + health, taunt, divineShield: has('DIVINE_SHIELD'), charge: has('CHARGE'), frozen: false, silenced: false });
         }
         return;
       }
@@ -378,8 +503,13 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
       return;
     }
     case 'recast': {
-      const card = shown.players.flatMap((pl) => pl.hand).find((h) => h.iid === beat.iid);
-      if (card) Object.assign(card, { cardId: beat.into, costMod: 0 });
+      for (const { iid, cardId } of beat.into) {
+        for (const p of [0, 1] as const) {
+          const i = shown.players[p].hand.findIndex((h) => h.iid === iid);
+          const final = after.players[p].hand.find((h) => h.iid === iid && h.cardId === cardId);
+          if (i >= 0) shown.players[p].hand[i] = structuredClone(final ?? { iid, cardId, costMod: 0 });
+        }
+      }
       return;
     }
     case 'turn': {

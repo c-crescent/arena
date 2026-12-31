@@ -79,6 +79,8 @@ export function helpHtml(settings: Settings): string {
       <li>Drag a spell that needs a target onto that target. Drag anything else onto the board.</li>
       <li>To change your mind, let go over your hand.</li>
       <li>Discover shows you three cards and you keep one. Look at the board puts them aside for a moment. You have to choose before you can go on, and your opponent does not see what you were offered.</li>
+      <li>C'Thun grows wherever he is, even in your deck. Each time, he appears beside the board with his new Attack and Health, and his card in your hand shows them too.</li>
+      <li>Yogg-Saron casts a random spell for each one you have cast this match, at random targets. They are shown one after another, and Log lists them.</li>
       <li>${READ}</li></ul></section>
     <section><h2>Attacking</h2><ul>
       <li>Drag a minion, or your hero with a weapon, onto an enemy. You can also ${touch('tap', 'click')} one, then the other.</li>
