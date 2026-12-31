@@ -40,8 +40,8 @@ describe('browsing the cards', () => {
   });
 
   it('offers a deck only what its class can play', () => {
-    expect(new Set(find({}, 'MAGE').map((c) => c.id))).toEqual(new Set(deckCards('MAGE').map((c) => c.id)));
-    expect(find({ cls: 'NEUTRAL' }, 'MAGE').every((c) => c.cardClass === 'NEUTRAL')).toBe(true);
+    expect(new Set(find({}, { heroClass: 'MAGE', era: 'TGT' }).map((c) => c.id))).toEqual(new Set(deckCards('MAGE', 'TGT').map((c) => c.id)));
+    expect(find({ cls: 'NEUTRAL' }, { heroClass: 'MAGE', era: 'OG' }).every((c) => c.cardClass === 'NEUTRAL')).toBe(true);
   });
 
   it('keeps the place when the page size changes', () => {

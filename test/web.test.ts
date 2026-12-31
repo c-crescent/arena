@@ -203,9 +203,9 @@ describe('sounds', () => {
 
 describe('settings', () => {
   it('falls back to defaults for missing or damaged values', () => {
-    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', volume: 75, seen: [], tracker: false };
+    const fresh = { scale: 2, speed: 'fast', mySpeed: 'normal', volume: 75, seen: [], tracker: false, era: 'TGT', duels: { TGT: {}, OG: {} } };
     for (const raw of [null, '', '{', 'null', '3', '{"speed":"toString","seen":"draft"}']) expect(parseSettings(raw)).toEqual(fresh);
-    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', volume: 75, seen: ['draft'], tracker: false });
+    expect(parseSettings('{"scale":2,"speed":"normal","mySpeed":"very fast","seen":["draft","gone"]}')).toEqual({ scale: 2, speed: 'normal', mySpeed: 'very fast', volume: 75, seen: ['draft'], tracker: false, era: 'TGT', duels: { TGT: {}, OG: {} } });
     expect(parseSettings('{"scale":2,"volume":0}').volume).toBe(0);
     expect(parseSettings('{"volume":30}').volume).toBe(75);
     expect(parseSettings('{"scale":2,"mySpeed":"slow"}').mySpeed).toBe('normal');
@@ -216,8 +216,11 @@ describe('settings', () => {
     expect(pace('slow', 'slow')).toEqual(['normal', 'normal']);
     expect(pace('normal', 'fast')).toEqual(['fast', 'very fast']);
     expect(pace('fast', 'very fast')).toEqual(['very fast', 'very fast']);
-    expect(parseSettings('{"opponent":"dragon-priest"}').opponent).toBe('dragon-priest');
-    expect(parseSettings('{"opponent":3}')).not.toHaveProperty('opponent');
+    expect(parseSettings('{"opponent":"dragon-priest"}')).toMatchObject({ era: 'TGT', duels: { TGT: { opponent: 'dragon-priest' } } });
+    expect(parseSettings('{"opponent":3}').duels).toEqual({ TGT: {}, OG: {} });
+    const chosen = { era: 'OG', duels: { TGT: { deck: 'a' }, OG: { deck: 'b', opponent: 'c' } } };
+    expect(parseSettings(JSON.stringify(chosen))).toMatchObject(chosen);
+    expect(parseSettings('{"era":"XYZ","duels":{"OG":null}}')).toMatchObject({ era: 'TGT', duels: { TGT: {}, OG: {} } });
     const once = parseSettings('{"speed":"normal"}');
     expect(parseSettings(JSON.stringify(once))).toEqual(once);
   });

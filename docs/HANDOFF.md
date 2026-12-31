@@ -71,9 +71,10 @@ Decisions:
 | File | Role |
 |---|---|
 | `src/decks/deck.ts` | Pure. What a constructed deck may hold (`refusal` says why a card cannot join), names, and records. A record belongs to the exact cards it was won with, so changing the cards resets it and undoing the change does not. |
+| `src/decks/eras.ts` | The eras of Constructed. `Deck.era` and `Opponent.era` say where a deck belongs, and `Settings.era` which era is on screen. A deck saved before 0.12 has none and is read as `TGT`. |
 | `src/web/deckStore.ts` | Decks in `localStorage` under `classic-arena:decks`, apart from the run. Every save re-reads the store and changes one deck, so two tabs never undo each other. What cannot be read is kept under `classic-arena:decks-damaged`, and data from a newer version is never written over. `false` means not saved: tell the player. |
 | `src/decks/browse.ts` | Pure. The filters, search and order of the Collection and the editor, and `pageAt`, which keeps the place when the page size changes. |
-| `src/decks/opponents.ts` | The opponents' decks, two per class; the owner chose the first of each. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. The name shown is made from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks have played each other again. |
+| `src/decks/opponents.ts` | The opponents' decks: two per class for The Grand Tournament, of which the owner chose the first, and one per class for Whispers of the Old Gods. Adding one here is enough to offer it to both sides. `chosenDeck` and `chosenFoe` in `building.ts` read the choices from the settings, by `id`, so never rename an `id`. `opponentName` makes the name shown from it: `totem-shaman` is Totem Shaman. `winRate` gives a deck its tier badge (`tierOf`). Remove it when a list changes, until all the decks of its era have played each other again. |
 
 A constructed match is `GameState` with `openLists`, saved beside the run with a `Duel`: the deck's id and both starting
 lists. `duel: null` means the match belongs to the run, as in every save from before 0.9. `finish` in `main.ts` sends the
@@ -196,8 +197,9 @@ do not see those yet.
 - **Arena:** set `ready` on the pool in `draft/cardPool.ts`, once the owner's ratings are in `data/ratings.json`; a test fails for a ready pool with
   unrated cards. Until then the format is out of sight, but `npm run tune -- --pool` plays it if its unrated cards are given a value in `draft/judge.ts`.
   A pool that the next one replaces moves to `RETIRED`.
-- **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
-  tools in `src/sim/`. The tests that count 877 cards change with it.
+- **Constructed:** `ERAS` in `decks/eras.ts` gives each era its pool, for deck building, random effects and the tools in `src/sim/`. The sets of a
+  pool are one list in `POOL_SETS` (`engine/data.ts`); `STANDARD` is the one that Arena does not offer. A changed pool changes what random
+  effects make, so measure that era's decks again. The Collection shows `CONSTRUCTED_CARDS`, every card of any era.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
 
 ## The League of Explorers
@@ -346,13 +348,13 @@ rule. A change to what the bot does should keep them passing.
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
 | `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
-| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
-| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
+| `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes] [TGT or OG]`. Every AI deck of an era against every other; `OG` if not said. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
+| `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck of its era without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |
 
 - Each pair plays one match twice with the policies swapped, so decks, class and coin cancel out.
   A policy against itself scores exactly 50%.
-- `--pool CONSTRUCTED` plays the opponents' decks against each other, with open lists.
+- `--pool CONSTRUCTED` plays the opponents' decks against others of their era, with open lists.
 - Cycle: add a switch, test it, **confirm a winner on a new seed**, then make it the default and delete
   the switch. With several switches in one run, expect an occasional false "better".
 - A game takes about 4 s of one core, so 500 pairs take about 17 minutes on four; they resolve differences of roughly 2 points.

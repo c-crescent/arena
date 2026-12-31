@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classSecrets, likelyCard } from '../src/ai/knowledge';
-import { SETS } from '../src/decks/browse';
-import { CONSTRUCTED_CARDS, CONSTRUCTED_POOL } from '../src/decks/deck';
+import { SETS, setsOf } from '../src/decks/browse';
 import { eraPool } from '../src/decks/eras';
 import { OPPONENTS } from '../src/decks/opponents';
 import { cardPool, POOLS } from '../src/draft/cardPool';
@@ -31,9 +30,9 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
     expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBe('OG');
   });
 
-  it('come to Constructed by one switch', () => {
-    expect(CONSTRUCTED_POOL).toBe('OG');
-    expect(CONSTRUCTED_CARDS).toHaveLength(poolCards(CONSTRUCTED_POOL).length + 2);
+  it('are an era of their own in Constructed', () => {
+    expect(setsOf('TGT').map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT']);
+    expect(setsOf('OG').map(([id]) => id)).toEqual(['VANILLA', 'BRM', 'TGT', 'LOE', 'OG']);
     expect(SETS.map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE', 'OG']);
   });
 

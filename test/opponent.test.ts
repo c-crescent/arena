@@ -21,7 +21,7 @@ function open(foe = deckOf('midrange-hunter'), seed = 'open'): GameState {
 
 describe('opponent decks', () => {
   it('are legal', () => {
-    for (const { heroClass, cards } of OPPONENTS) expect(isPlayable({ heroClass, cards: [...cards] })).toBe(true);
+    for (const { heroClass, era, cards } of OPPONENTS) expect(isPlayable({ heroClass, era, cards: [...cards] })).toBe(true);
   });
 });
 

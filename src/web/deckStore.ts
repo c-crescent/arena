@@ -1,11 +1,13 @@
 import { isLegal, trimName, type Deck } from '../decks/deck';
+import { isEra } from '../decks/eras';
 import { PLAYABLE_CLASSES } from '../engine/data';
 
 // Apart from the run and match, so that resetting those never touches a deck.
 export const DECKS_KEY = 'classic-arena:decks';
 // Whatever could not be read, kept as it was found.
 export const DAMAGED_KEY = 'classic-arena:decks-damaged';
-const VERSION = 1;
+// 2 gave each deck its era. A deck from before belongs to The Grand Tournament.
+const VERSION = 2;
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 interface Contents { decks: Deck[]; damaged: boolean; newer: boolean; }
@@ -15,11 +17,12 @@ const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as nu
 
 function parseDeck(x: unknown): Deck | null {
   if (!isObject(x)) return null;
-  const { id, name, heroClass, cards, record } = x;
+  const { id, name, heroClass, cards, record, era = 'TGT' } = x;
   if (typeof id !== 'string' || !id || typeof name !== 'string' || !trimName(name)) return null;
   if (!(PLAYABLE_CLASSES as readonly unknown[]).includes(heroClass)) return null;
+  if (!isEra(era)) return null;
   if (!Array.isArray(cards) || !cards.every((c) => typeof c === 'string')) return null;
-  const deck: Deck = { id, name: trimName(name), heroClass: heroClass as Deck['heroClass'], cards };
+  const deck: Deck = { id, name: trimName(name), heroClass: heroClass as Deck['heroClass'], era, cards };
   if (!isLegal(deck)) return null;
   if (record === undefined) return deck;
   if (!isObject(record) || typeof record.list !== 'string' || !isCount(record.wins) || !isCount(record.losses) || !isCount(record.ties)) return null;
@@ -31,7 +34,7 @@ function parse(raw: string | null): Contents {
   let saved: unknown;
   try { saved = JSON.parse(raw); } catch { /* handled as damaged below */ }
   if (isObject(saved) && typeof saved.version === 'number' && saved.version > VERSION) return { decks: [], damaged: false, newer: true };
-  if (!isObject(saved) || saved.version !== VERSION || !Array.isArray(saved.decks)) return { decks: [], damaged: true, newer: false };
+  if (!isObject(saved) || (saved.version !== 1 && saved.version !== VERSION) || !Array.isArray(saved.decks)) return { decks: [], damaged: true, newer: false };
   const decks: Deck[] = [];
   let damaged = false;
   for (const entry of saved.decks) {

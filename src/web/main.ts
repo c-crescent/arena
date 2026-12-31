@@ -26,11 +26,12 @@ import { applyBeat, changes, chosenCard, heft, isSecretCard, newCards, putInPile
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, playable, shelfOf, WHY, type Duel, type Playable } from './building';
 import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
-import { addCard as withCard, CONSTRUCTED_POOL, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
+import { eraPool, type EraId } from '../decks/eras';
+import { addCard as withCard, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
 import { pageAt } from '../decks/browse';
 import { cardBack, cardFace, inHand, portrait } from './pieces';
 import { COIN, currentTip, discovering, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
-import { paceOf, parseSettings, type Settings, type Speed, type Tip } from './settings';
+import { paceOf, parseSettings, type Picks, type Settings, type Speed, type Tip } from './settings';
 import { cardName, className, narrate, type LogLine } from './text';
 import { CTHUN, cthunStats } from '../engine/cthun';
 
@@ -1590,13 +1591,19 @@ function editDeck(deck: Deck): void {
   go('editor');
 }
 
+function pickForDuel(pick: Picks): void {
+  const { duels, era } = v.settings;
+  duels[era] = { ...duels[era], ...pick };
+  saveSettings();
+}
+
 function startDuel(deck: Playable): void {
+  v.settings.era = deck.era;
   const foe = chosenFoe(v);
   const lists: Duel['lists'] = [[...deck.cards], [...foe.cards]];
-  v.settings.deck = deck.id;
-  saveSettings();
+  pickForDuel({ deck: deck.id });
   v.place = 'constructed';
-  beginMatch(newGame({ seed: crypto.randomUUID(), pool: CONSTRUCTED_POOL, openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
+  beginMatch(newGame({ seed: crypto.randomUUID(), pool: eraPool(deck.era), openLists: true, deckIds: [deck.id, foe.id], classes: [deck.heroClass, foe.heroClass], decks: [[...deck.cards], [...foe.cards]] }), { deckId: deck.id, lists });
   save();
   draw();
   openMatch();
@@ -1637,14 +1644,14 @@ function clickBuilding(name: string, arg: string): boolean {
     go(arg as Place);
   } else if (name === 'back') { stepBack(); return true; }
   else if (name === 'done') go('decks');
-  else if (name === 'use') { v.settings.deck = arg; saveSettings(); }
-  else if (name === 'opponent') { v.settings.opponent = arg; saveSettings(); }
+  else if (name === 'use') pickForDuel({ deck: arg });
+  else if (name === 'opponent') pickForDuel({ opponent: arg });
   else if (name === 'list') b.listOpen = arg === '' ? null : arg === '0' ? ME : FOE;
-  else if (name === 'deck-class') editDeck(newDeck(crypto.randomUUID(), arg as CardClass, b.decks));
+  else if (name === 'deck-class') editDeck(newDeck(crypto.randomUUID(), arg as CardClass, v.settings.era, b.decks));
   else if (name === 'edit') editDeck(b.decks.find((d) => d.id === arg)!);
   else if (name === 'copy') {
-    const { name: title, heroClass, cards } = b.decks.find((d) => d.id === arg)!;
-    keepDeck({ id: crypto.randomUUID(), name: trimName(`${title.slice(0, 19)} copy`), heroClass, cards });
+    const { name: title, heroClass, era, cards } = b.decks.find((d) => d.id === arg)!;
+    keepDeck({ id: crypto.randomUUID(), name: trimName(`${title.slice(0, 19)} copy`), heroClass, era, cards });
     b.deck = null;
   } else if (name === 'delete') {
     if (arg !== 'yes') { b.doomed = arg; openMenu('delete'); return true; }
@@ -1708,7 +1715,12 @@ function filterBy(el: HTMLSelectElement | HTMLInputElement): void {
     else v.building.deck = deck; // saved with its first card
     return;
   }
-  Object.assign(shelfOf(v), { [kind]: el.value, at: 0 });
+  if (kind === 'era') {
+    v.settings.era = el.value as EraId;
+    saveSettings();
+    CHOICES.forEach((list) => one(list)?.remove()); // so that the new lists open at the chosen decks
+  }
+  else Object.assign(shelfOf(v), { [kind]: el.value, at: 0 });
   sound('select');
   draw();
 }

@@ -6,9 +6,17 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
 ### Added
-- The League of Explorers and Whispers of the Old Gods in Constructed, Deck Building and the Collection, which now have all 877
-  cards. Random effects in Constructed can bring the new cards too, whichever decks are played.
+- Constructed has two eras, chosen beside the title there and in Deck Building. The Grand Tournament is Constructed as it was,
+  with 698 cards. Whispers of the Old Gods is the Standard format of 2016, with 720: Classic, Blackrock Mountain, The Grand Tournament, The
+  League of Explorers and Whispers of the Old Gods, without Naxxramas, Goblins vs Gnomes and four promotion and reward cards.
+- The era decides which cards a deck can hold, which decks can meet, and which cards random effects and Discover can bring. A
+  deck belongs to the era it was made in, and the decks you have already belong to The Grand Tournament.
+- Nine AI decks for Whispers of the Old Gods, one for each class, from tournaments and the ladder of 2016. Their tier shields
+  come from playing each other.
+- The Collection shows all 877 cards.
 
 ### Fixed
 - On a phone, the deck editor fills the screen from the first card on, and its filters no longer cover the search box.

@@ -28,8 +28,10 @@ to Goblins vs Gnomes (with Naxxramas), Classic to The Grand Tournament (with eve
 Old Gods (with The League of Explorers).
 
 ## Constructed
-- **Format:** every collectible card from Classic to Whispers of the Old Gods, 877 in all, including the two promotional
-  Legendaries that Arena leaves out. Random cards in a match come from the Classic to Whispers of the Old Gods pool.
+- **Eras:** the player chooses one of two, and each has its own cards, decks and tiers. The Grand Tournament has every collectible card from
+  Classic to The Grand Tournament, 698 in all, including the two promotional Legendaries that Arena leaves out. Whispers of the Old Gods is
+  the Standard format of 2016: 720 cards, without Naxxramas, Goblins vs Gnomes and the promotion and reward cards. Random cards in a match come
+  from its era. A deck stays in the era it was made in.
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The

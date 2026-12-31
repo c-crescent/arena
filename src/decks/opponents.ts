@@ -1,7 +1,8 @@
 import type { CardClass } from '../engine/types';
 import type { EraId } from './eras';
 
-// `winRate` is the percentage of games won against the other opponents' decks, 50 games each, bot against bot (commit c468ed6).
+// `winRate` is the percentage of games won against the other decks of the era, 50 games each, bot against bot (commit c468ed6 for
+// The Grand Tournament, 570f164 for Whispers of the Old Gods).
 // It belongs to these exact lists: leave it out when a list changes, until the decks have played again.
 export interface Opponent { id: string; heroClass: CardClass; era: EraId; winRate?: number; cards: readonly string[]; }
 
@@ -15,7 +16,7 @@ export const opponentName = (id: string): string => id.split('-').map((word) => 
 
 const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
-// Three per class: the first chosen by the owner, the third from Standard in 2016, with Whispers of the Old Gods. The hero's name is the opponent's.
+// Three per class: two for The Grand Tournament, the first chosen by the owner, and one for Whispers of the Old Gods. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
   { id: 'totem-shaman', heroClass: 'SHAMAN', era: 'TGT', winRate: 54.2, cards: list(
