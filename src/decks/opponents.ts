@@ -300,6 +300,30 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_030', 1], // Loatheb
     ['VAN_CS2_077', 2], // Sprint
   ) },
+  // Fyrzabre's N'Zoth and C'Thun Rogue of the Americas Spring Prelims, May 2016, hearthstonetopdecks.com/decks/fyrzabres-nzothcthun-rogue-hearthstone-americas-spring-prelims-2016
+  { id: 'deathrattle-rogue', heroClass: 'ROGUE', cards: list(
+    ['VAN_CS2_072', 2], // Backstab
+    ['VAN_EX1_144', 1], // Shadowstep
+    ['VAN_CS2_074', 2], // Deadly Poison
+    ['VAN_EX1_124', 2], // Eviscerate
+    ['VAN_EX1_581', 1], // Sap
+    ['LOE_046', 2], // Huge Toad
+    ['OG_330', 2], // Undercity Huckster
+    ['VAN_EX1_129', 1], // Fan of Knives
+    ['OG_176', 2], // Shadow Strike
+    ['VAN_CS2_117', 1], // Earthen Ring Farseer
+    ['VAN_EX1_134', 2], // SI:7 Agent
+    ['LOE_019', 2], // Unearthed Raptor
+    ['OG_249', 1], // Infested Tauren
+    ['LOE_012', 2], // Tomb Pillager
+    ['VAN_EX1_284', 1], // Azure Drake
+    ['OG_295', 1], // Cult Apothecary
+    ['OG_291', 1], // Shadowcaster
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_282', 1], // Blade of C'Thun
+    ['OG_280', 1], // C'Thun
+    ['OG_133', 1], // N'Zoth, the Corruptor
+  ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
   { id: 'dragon-warrior', heroClass: 'WARRIOR', winRate: 58.6, cards: list(
     ['VAN_CS2_108', 1], // Execute
