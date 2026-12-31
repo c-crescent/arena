@@ -22,10 +22,10 @@ it('starts a new tier every 5 points down from 55%', () => {
 });
 
 describe('deck rules', () => {
-  it('offers all 698 cards, each class its own and the neutral ones', () => {
-    expect(CONSTRUCTED_CARDS).toHaveLength(698);
+  it('offers all 877 cards, each class its own and the neutral ones', () => {
+    expect(CONSTRUCTED_CARDS).toHaveLength(877);
     const seen = new Set(PLAYABLE_CLASSES.flatMap((cls) => deckCards(cls).map((c) => c.id)));
-    expect(seen.size).toBe(698);
+    expect(seen.size).toBe(877);
     for (const cls of PLAYABLE_CLASSES) expect(deckCards(cls).every((c) => c.cardClass === cls || c.cardClass === 'NEUTRAL')).toBe(true);
   });
 
