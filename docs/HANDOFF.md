@@ -45,8 +45,8 @@ Record user-visible changes in `CHANGELOG.md`.
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
-| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG or TGT; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament, Classic to Whispers of the Old Gods; `upgradePool` moves saves from the retired three) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG, TGT or OG; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card, otherwise a random one. Below zero it is the chance of taking the least valuable one. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
@@ -193,9 +193,9 @@ do not see those yet.
 
 ## Releasing a new set
 
-- **Arena:** set `ready` on the pool in `draft/cardPool.ts`. Until then the format is out of sight, but `npm run tune -- --pool LOE` or `OG` plays it. First put the owner's
-  ratings into `data/ratings.json` and take the set off `AWAITING_RATINGS` in `draft/judge.ts`; a test fails for a ready pool with unrated cards. When
-  Whispers of the Old Gods is ready, `LOE` moves to `RETIRED`.
+- **Arena:** set `ready` on the pool in `draft/cardPool.ts`, once the owner's ratings are in `data/ratings.json`; a test fails for a ready pool with
+  unrated cards. Until then the format is out of sight, but `npm run tune -- --pool` plays it if its unrated cards are given a value in `draft/judge.ts`.
+  A pool that the next one replaces moves to `RETIRED`.
 - **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
   tools in `src/sim/`. The tests that count 698 cards change with it.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
@@ -345,7 +345,7 @@ rule. A change to what the bot does should keep them passing.
 | File | Role |
 |---|---|
 | `src/ai/switches.ts` | Registry of experiments, all off by default. Empty until the next tuning cycle. `parseSwitches('a+b')`. |
-| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|LOE\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
+| `src/sim/tune.ts` | `npm run tune -- [pairs] [seed] [switch or a+b ...] [--base a+b] [--pool CLASSIC\|GVG\|TGT\|OG\|CONSTRUCTED]`. No names = every switch. Uses all cores. |
 | `src/sim/matchups.ts` | `npm run matchups -- [games per matchup] [results file] [stop after minutes]`. Every AI deck against every other. To share a run between machines, give each a range such as `10-15` for the first number and join the files. Run it again with the same file to go on; a changed deck starts over, but a changed bot needs a new file. |
 | `src/sim/plan.ts` | `npm run plan -- [deck id] [deals] [seed]`. A deck with its plan against the same deck without it, on the same deals, facing every other AI deck without theirs. |
 | `src/sim/report.ts` | Win rate with a 95% interval, expected arena wins at that win rate, turns, time per game, verdict. |

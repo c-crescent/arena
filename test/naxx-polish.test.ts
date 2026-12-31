@@ -99,7 +99,8 @@ describe('the pool screen', () => {
     expect(parseSettings(JSON.stringify({ pool: 'GVG' })).pool).toBe('GVG');
     expect(parseSettings(JSON.stringify({ pool: 'NAXX' })).pool).toBe('GVG');
     expect(parseSettings(JSON.stringify({ pool: 'BRM' })).pool).toBe('TGT');
-    expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBeUndefined();
+    expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBe('OG');
+    expect(parseSettings(JSON.stringify({ pool: 'WOG' })).pool).toBeUndefined();
   });
   it('puts the last choice first and marks it, and starts on Classic the first time', () => {
     const first = (html: string) => html.match(/class="pool-pick ([^"]*)" data-act="pool" data-arg="(\w+)"/)!.slice(1);

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SETS } from '../src/decks/browse';
 import { CONSTRUCTED_CARDS, CONSTRUCTED_POOL } from '../src/decks/deck';
 import { cardPool, POOLS } from '../src/draft/cardPool';
-import { draftDeck } from '../src/draft/drafter';
-import { cardRating, isRated } from '../src/draft/judge';
+import { isRated } from '../src/draft/judge';
 import { newRun } from '../src/draft/run';
 import { allCards, cardDef, PLAYABLE_CLASSES, poolCards, undraftable } from '../src/engine/data';
 import { parseSettings } from '../src/web/settings';
@@ -22,11 +21,11 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
     expect([cardDef('OG_188').mechanics, cardDef('OG_334').mechanics]).toEqual([['BATTLECRY'], undefined]);
   });
 
-  it('stay out of every format a player can choose', () => {
-    expect(POOLS.filter((p) => p.ready).map((p) => p.id)).toEqual(['CLASSIC', 'GVG', 'TGT']);
-    for (const p of POOLS.filter((x) => x.ready)) expect(poolCards(p.id).some((c) => c.set === 'LOE' || c.set === 'OG')).toBe(false);
-    expect(() => newRun('x', 'LOE')).toThrow();
-    expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBeUndefined();
+  it('are drafted together, in the format that took the place of The League of Explorers', () => {
+    expect(POOLS.map((p) => [p.id, p.ready])).toEqual([['CLASSIC', true], ['GVG', true], ['TGT', true], ['OG', true]]);
+    for (const set of ['LOE', 'OG']) expect(POOLS.filter((p) => poolCards(p.id).some((c) => c.set === set)).map((p) => p.id)).toEqual(['OG']);
+    expect(newRun('x', 'OG').pool).toBe('OG');
+    expect(parseSettings(JSON.stringify({ pool: 'LOE' })).pool).toBe('OG');
   });
 
   it('come to Constructed by one switch', () => {
@@ -35,17 +34,8 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
     expect(SETS.map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT']);
   });
 
-  it('need the owner\'s ratings before their format is ready', () => {
+  it('have the owner\'s ratings', () => {
     for (const p of POOLS.filter((x) => x.ready)) for (const cls of PLAYABLE_CLASSES) for (const c of cardPool(cls, p.id)) expect([c.id, isRated(c.id)]).toEqual([c.id, true]);
-    expect([isRated('OG_293'), cardRating('OG_293')]).toEqual([false, 3]);
-  });
-
-  it('can be drafted already, for testing', () => {
-    for (const pool of ['LOE', 'OG'] as const) {
-      const deck = draftDeck({ rngState: 3 }, 'PALADIN', 0.5, pool);
-      expect(deck).toHaveLength(30);
-    }
-    expect(cardPool('MAGE', 'LOE').some((c) => c.set === 'OG')).toBe(false);
   });
 
   it('keep C\'Thun and the 17 cards that name him out of drafts, but not out of random effects', () => {

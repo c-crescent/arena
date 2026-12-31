@@ -21,12 +21,11 @@ export const POOLS: readonly PoolInfo[] = [
   { id: 'CLASSIC', name: 'Classic', about: 'The 380 cards of June 2014.', sets: POOL_SETS.CLASSIC, ready: true },
   { id: 'GVG', name: 'Classic to Goblins vs Gnomes', about: 'Adds Naxxramas and Goblins vs Gnomes, with Mechs and Spare Parts.', sets: POOL_SETS.GVG, boosted: 'GVG', ready: true },
   { id: 'TGT', name: 'Classic to The Grand Tournament', about: 'Everything to August 2015, with Dragons, Inspire and Joust.', sets: POOL_SETS.TGT, boosted: 'TGT', ready: true },
-  { id: 'LOE', name: 'Classic to The League of Explorers', about: 'Everything to November 2015, with Discover.', sets: POOL_SETS.LOE, boosted: 'LOE', ready: false },
-  { id: 'OG', name: 'Classic to Whispers of the Old Gods', about: 'Everything to April 2016.', sets: POOL_SETS.OG, boosted: 'OG', ready: false },
+  { id: 'OG', name: 'Classic to Whispers of the Old Gods', about: 'Everything to April 2016, with Discover and the Old Gods.', sets: POOL_SETS.OG, boosted: 'OG', ready: true },
 ];
 
-// Saves from when Naxxramas and Blackrock Mountain had formats of their own move to the next one up.
-const RETIRED: Record<string, PoolId> = { NAXX: 'GVG', BRM: 'TGT' };
+// Saves from when Naxxramas, Blackrock Mountain and The League of Explorers had formats of their own move to the next one up.
+const RETIRED: Record<string, PoolId> = { NAXX: 'GVG', BRM: 'TGT', LOE: 'OG' };
 export const upgradePool = (id: string): PoolId => RETIRED[id] ?? (id as PoolId);
 
 export const DEFAULT_POOL: PoolId = 'CLASSIC';

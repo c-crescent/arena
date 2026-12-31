@@ -854,5 +854,6 @@
 "OG_141":{"name":"Faceless Behemoth","rating":2},
 "OG_133":{"name":"N'Zoth, the Corruptor","rating":2,"with":"deathrattle-strong"},
 "OG_042":{"name":"Y'Shaarj, Rage Unbound","rating":3},
-"OG_134":{"name":"Yogg-Saron, Hope's End","rating":3}
+"OG_134":{"name":"Yogg-Saron, Hope's End","rating":3},
+"LOE_006":{"name":"Museum Curator","rating":4}
 }

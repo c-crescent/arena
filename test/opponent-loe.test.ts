@@ -100,7 +100,7 @@ describe('what the opponent knows of the League of Explorers', () => {
   });
 
   it('suspects the two new secrets, in this format only', () => {
-    expect([classSecrets('HUNTER', 'LOE').includes('LOE_021'), classSecrets('PALADIN', 'LOE').includes('LOE_027')]).toEqual([true, true]);
+    expect([classSecrets('HUNTER', 'OG').includes('LOE_021'), classSecrets('PALADIN', 'OG').includes('LOE_027')]).toEqual([true, true]);
     expect([classSecrets('HUNTER', 'TGT').includes('LOE_021'), classSecrets('PALADIN', 'TGT').includes('LOE_027')]).toEqual([false, false]);
     const s = explorers('PALADIN');
     const early = secretWorth(s, 0, 'LOE_027');
