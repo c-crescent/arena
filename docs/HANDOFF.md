@@ -31,7 +31,7 @@ Record user-visible changes in `CHANGELOG.md`.
 | `effects/brm.ts` | Blackrock Mountain scripts (ids `BRM_*`). Deaths-this-turn discounts and Dragon Consort are in `costAuraDelta`; "holding a Dragon" targeting is `TargetSpec.when`; Resurrect reads `PlayerState.graveyard`. |
 | `effects/tgt.ts` | The Grand Tournament scripts (ids `AT_*`), Joust and the upgraded hero powers. |
 | `discover.ts` | Discover: see [below](#discover). |
-| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Only six cards so far; the rest are data and do nothing special yet. Brann Bronzebeard is `battlecry` in `resolve.ts`. |
+| `effects/loe-class.ts`, `effects/loe-neutral.ts` | The League of Explorers scripts (ids `LOE_*`, Rafaam's artifacts `LOEA16_*`). Dart Trap and Sacred Trial are in `secrets.ts`. In `resolve.ts`: Brann Bronzebeard (`battlecry`), Djinni of Zephyrs (`djinnis`) and Naga Sea Witch (`effectiveCost`). Eerie Statue is in `refreshStats`. Two triggers that are not logged serve them: `afterMinionPlayed` (after secrets, before `afterSummon`) and `overload`; every Overload has to go through `overload()` in `resolve.ts`. |
 | `cthun.ts`, `paying.ts`, `both.ts`, `cast.ts`, `hand.ts`, `transforming.ts`, `targets-og.ts` | The rules of Whispers of the Old Gods: see [below](#whispers-of-the-old-gods). |
 | `effects/og-rules.ts` and the other `effects/og-*.ts` | Whispers of the Old Gods scripts (ids `OG_*`): the 42 cards the rules were built for, and five files for the other 92, still empty. |
 | Rules shared by the expansions | `MISFIRE` mechanic (`misfire` in `combat.ts`: 50% to attack another enemy character, ignoring Taunt, before secrets), `handTriggers` on a `CardScript` (run from `emit` for cards in hand; the `draw` event carries the drawn card's `iid`), `CardInstance.handAttack/handHealth` (added when played), `countRace` in `state.ts`, and `poolCards`/`POOL_SETS` in `data.ts` with `randomPoolCard` in `primitives.ts` for random cards from the match's pool. Tests in `test/shared-rules.test.ts`. |
@@ -45,8 +45,8 @@ Record user-visible changes in `CHANGELOG.md`.
 
 | File | Role |
 |---|---|
-| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
-| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG or TGT; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
+| `src/draft/cardPool.ts` | `POOLS` (Classic, Classic to Goblins vs Gnomes, Classic to The Grand Tournament, Classic to The League of Explorers; `upgradePool` moves saves from the retired two) and `cardPool(class, pool)`: neutral + class cards whose `set` is in the pool (Classic is 380 cards: the two Promo legendaries are excluded). `FREE` counts as `COMMON`. A run's pool is `RunState.pool`; a match's is `GameState.pool`, which random cards and the bot's guesses read. The last pool chosen is `Settings.pool`, shown first on the pool screen. |
+| `src/draft/arena.ts` | Class offer, rarity roll, weighted 1-of-3 offers, tunable constants. `draftWeight` adds `NEWEST_SET_WEIGHT` for minions of the pool's `boosted` set (GVG, TGT or LOE; Classic has none); spells and weapons keep only their own bonus. Constructed does not use it. |
 | `src/draft/judge.ts` | `cardRating` (1 to 5 from `data/ratings.json`, with a lower `repeat` value for some second copies), the mana `CURVE`, `deckScore` (ratings minus 1 per card off the curve) and `pickValue`. |
 | `src/draft/drafter.ts` | `choosePick(rng, offer, deck, skill)`, `draftDeck`. Skill = chance of taking the most valuable card, otherwise a random one. Below zero it is the chance of taking the least valuable one. |
 | `src/draft/run.ts` | Pure, JSON-serializable `RunState`: `newRun` → `chooseClass` → `pickCard` ×30 → `nextMatch` / `recordResult`. **The GUI should use this.** Human is player 0. |
@@ -159,15 +159,29 @@ the answer.
   `GameState.discovery` holding the options, and `legalActions` gives only `DISCOVER` actions, one for each option. Answering plays the
   same action again from its start with every answer so far. The same start gives the same play, so nothing changes on the
   way, and only events not yet returned are returned. Anything may be offered: Sir Finley's options are Hero Powers.
+- **On screen** it is `discoverModal` and `foeChoosing` in `render.ts`, and `dealOptions`, `choose` and `takeChoice` in `main.ts`. The damage of a Cursed! is
+  recognized as hero damage with no minion behind it, between the start of the turn and the draw, so a later card that hurts its own hero
+  then needs a source.
 - **Do not change the state while a choice is open.** The answer starts from `discovery.from`, so the change would be lost.
 - **Two choices in one play** (Brann) stop it twice. `discovery.picks` has the earlier answers.
 - **Nobody to ask.** On the other player's turn, and inside `choosingAtRandom`, the choice is random. Yogg-Saron's spells need that.
 - **Hidden.** The engine logs nothing about the options or the pick. The screen must show `discovery.options` only to `discovery.player`.
-- **The opponent** searches with `act` (`ai/choices.ts`), which answers choices in imagined worlds, where the options are imagined too. Once the
-  real options are on the table, `answer` in `planner.ts` compares the turns after each. It still values most cards in hand alike,
-  so between two ordinary cards its choice says little.
+- **The opponent** searches with `act` (`ai/choices.ts`), which answers choices in imagined worlds, where the options are imagined too. It
+  takes the option with the highest `offerWorth` (`ai/offers.ts`) without trying the others, so Discover does not slow the search. Once the real
+  options are on the table, `answer` in `planner.ts` plans the turn after each. A card still in hand at the end of that turn counts by
+  `offerWorth`: the owner's rating, whether it can be played soon, and what the table needs. Hero Powers and Rafaam's artifacts have rules of their own there.
 - **Approximation:** the card goes to the hand at once. In Hearthstone it arrived when the whole play was over, which matters only if
   the play also fills the hand.
+
+## Naga Sea Witch and Djinni of Zephyrs
+
+- **Naga Sea Witch** sets a cost, and only what came later changes it. Iids give the order: a Giant drawn or already in hand costs 5, one
+  bounced or made after she arrived is discounted from 5. `CardInstance.costBefore` is the part of `costMod` she overrides. A card's own discount belongs in
+  `costAuraDelta`, written with `cardId ===`, which `effectiveCost` switches off for older cards.
+- **Approximation:** Preparation, Kirin Tor Mage, Dragon Consort and Wilfred Fizzlebang always count as later than she is.
+- **Djinni of Zephyrs** runs the spell's script again on itself, with `Ctx.repeated`: a script that checks again what it may be aimed at must
+  skip that check then. The target counts as friendly by its `owner` after the spell, so a spell that takes a minion has to set it.
+- `spellCast` carries the mana paid as `cost`, for Summoning Stone.
 
 ## Deathrattles given to a minion
 
@@ -185,6 +199,14 @@ do not see those yet.
 - **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
   tools in `src/sim/`. The tests that count 698 cards change with it.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
+
+## The League of Explorers
+
+- **Opponent.** The new cards are in the lists of `ai/knowledge.ts`. A Cursed! card counts against the side that holds it, and `imagine` keeps it in
+  the enemy hand, as both players know of it. `reach` knows Animated Armor and Cursed Blade. `HELD` has cards that wait for something worth
+  their effect, and `IN_DECK` what a card shuffled into its own deck is worth.
+- **Approximation:** Animated Armor always acts before Ice Block, where Hearthstone went by the order of play. Entomb goes to your own deck even
+  with a full board, where a bug of 2015 sent the minion to the opponent's.
 
 ## Whispers of the Old Gods
 

@@ -20,7 +20,7 @@ export type Beat = { lit?: string[] } & (
   | { kind: 'attack'; who: PlayerId; from: string; to: string; damage: number }
   | { kind: 'joust'; who: PlayerId; mine: string | null; theirs: string | null; won: boolean }
   | { kind: 'secretSet'; who: PlayerId; cardId: string | null }
-  | { kind: 'secret'; who: PlayerId; cardId: string }
+  | { kind: 'secret'; who: PlayerId; cardId: string; drawn?: true } // or a card that casts itself as it is drawn
   | { kind: 'lost'; who: PlayerId; cardId: string; how: 'burned' | 'discarded' | 'exploded' }
   | { kind: 'hits'; hits: Hit[]; cause?: Cause; more?: boolean }
   | { kind: 'deaths'; iids: number[]; cause?: Cause }
@@ -57,6 +57,21 @@ export function arrange(events: GameEvent[], action: Action): GameEvent[] {
   return [{ ...events[i], target: 'target' in action ? action.target : undefined }, ...events.slice(0, i), ...events.slice(i + 1)];
 }
 
+// What Cursed! does from the hand comes without its name: damage of a player to their own hero, by no minion, between the
+// start of the turn and its draw. Fatigue is told apart by the event that follows it.
+export const CURSED = 'LOE_007t';
+export function curseDamage(events: GameEvent[]): Set<GameEvent> {
+  const found = new Set<GameEvent>();
+  let turn: unknown = null;
+  events.forEach((e, i) => {
+    if (e.type === 'turnStart') turn = e.player;
+    else if (e.type === 'draw') turn = null;
+    else if (e.type === 'damage' && turn !== null && e.kind === 'hero' && e.player === turn && e.sourcePlayer === turn && e.sourceIid === undefined
+      && events[i + 1]?.type !== 'fatigue') found.add(e);
+  });
+  return found;
+}
+
 const JOINS = new Set(['damage', 'heal', 'armor', 'shield', 'minionDies']);
 
 export function toBeats(events: GameEvent[], action: Action, human: PlayerId): Beat[] {
@@ -83,6 +98,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
     if (same && apart) last.more = true;
     beats.push({ kind: 'hits', hits: [h], ...(cause && { cause }) });
   };
+  const curses = curseDamage(events);
   for (const e of arrange(events, action)) {
     const who = e.player as PlayerId;
     const cardId = e.cardId as string;
@@ -110,14 +126,17 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       }
       case 'joust': beats.push({ kind: 'joust', who, mine: (e.mine as string) ?? null, theirs: (e.theirs as string) ?? null, won: e.won as boolean }); break;
       // Cast from the top of the deck: shown as it goes.
-      case 'drawCast': beats.push({ kind: 'secret', who, cardId }); break;
+      case 'drawCast': acting = { who, cardId, from: `d:${who}` }; beats.push({ kind: 'secret', who, cardId, drawn: true }); break;
       case 'secretPlayed': beats.push({ kind: 'secretSet', who, cardId: hidden(cardId) }); break;
       case 'secretRevealed': acting = { who, cardId, from: `h:${who}` }; beats.push({ kind: 'secret', who, cardId }); break;
       case 'burn': beats.push({ kind: 'lost', who, cardId, how: 'burned' }); break;
       case 'explode': beats.push({ kind: 'lost', who, cardId, how: 'exploded' }); break;
       case 'shuffled': beats.push({ kind: 'leave', iid }); break;
       case 'discard': beats.push({ kind: 'lost', who, cardId, how: 'discarded' }); break;
-      case 'damage': case 'heal': hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e); break;
+      case 'damage': case 'heal': if (curses.has(e)) acting = { who, cardId: CURSED, from: `f:${who}` };
+        hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e);
+        if (acting && /^[df]:/.test(acting.from)) acting = null; // done with one blow
+        break;
       case 'armor': {
         const h: Hit = { key: `h:${who}`, amount: e.amount as number, type: 'armor' };
         const last = beats.at(-1);
@@ -207,6 +226,29 @@ function strikeLast(beats: Beat[]): Beat[] {
   return [...beats.slice(0, i), ...beats.slice(i + 1, j), { ...attack, damage: struck(beats[j])!.amount }, ...beats.slice(j)];
 }
 
+// What a Discover gave. `card` is missing if the hand had no room, or for a Hero Power.
+export function chosenCard(before: GameState, after: GameState, action: Extract<Action, { type: 'DISCOVER' }>): { id: string; card?: CardInstance } {
+  const id = before.discovery!.options[action.index];
+  const held = before.players[action.player].hand;
+  return { id, card: after.players[action.player].hand.find((h) => h.cardId === id && !held.some((x) => x.iid === h.iid)) };
+}
+
+// Cards of The League of Explorers that put another, known to both players, into a deck or hand. The engine does not report it.
+const PUTS: Record<string, { pile: 'deck' | 'hand'; cardId: string }> = {
+  LOE_002: { pile: 'deck', cardId: 'LOE_002t' }, LOE_007: { pile: 'hand', cardId: 'LOE_007t' }, LOE_019t: { pile: 'deck', cardId: 'LOE_019t2' },
+  LOE_079: { pile: 'deck', cardId: 'LOE_019t' }, LOE_110: { pile: 'deck', cardId: 'LOE_110t' }, LOE_111: { pile: 'deck', cardId: 'LOE_111' },
+};
+export const REPLACES_ALL = 'LOE_019t2'; // Golden Monkey
+export function putInPiles(played: string | null | undefined, was: GameState, now: GameState): { who: PlayerId; pile: 'deck' | 'hand'; cards: CardInstance[] }[] {
+  const put = played ? PUTS[played] : undefined;
+  if (!put) return [];
+  return ([0, 1] as PlayerId[]).flatMap((who) => {
+    const known = new Set([...was.players[who].deck, ...was.players[who].hand].map((c) => c.iid));
+    const cards = now.players[who][put.pile].filter((c) => c.cardId === put.cardId && !known.has(c.iid));
+    return cards.length ? [{ who, pile: put.pile, cards }] : [];
+  });
+}
+
 function removeMinion(shown: GameState, iid: number): void {
   for (const pl of shown.players) pl.board = pl.board.filter((m) => m.iid !== iid);
 }
@@ -247,6 +289,11 @@ export function applyBeat(shown: GameState, beat: Beat, after: GameState): void 
     case 'secretSet': shown.players[beat.who].secrets.push(beat.cardId ?? 'hidden'); return;
     case 'secret': {
       const pl = shown.players[beat.who];
+      if (beat.drawn) {
+        const left = pl.hand.findIndex((h) => h.cardId === beat.cardId && !after.players[beat.who].hand.some((x) => x.iid === h.iid));
+        if (left >= 0) pl.hand.splice(left, 1);
+        return;
+      }
       const i = pl.secrets.indexOf(beat.cardId);
       if (i >= 0) pl.secrets.splice(i, 1);
       return;

@@ -1,7 +1,7 @@
 import { nextRandom, shuffle } from '../engine/rng';
 import { cloneState } from '../engine/state';
 import type { CardInstance, GameState } from '../engine/types';
-import { classSecrets, COIN, likelyCard } from './knowledge';
+import { classSecrets, COIN, CURSED, likelyCard } from './knowledge';
 
 type Rng = { rngState: number };
 
@@ -27,9 +27,10 @@ function deal(state: GameState, rng: Rng): GameState {
   shuffle(rng, me.deck.sort((a, b) => a.iid - b.iid));
   const unseen = (n: number, from: number): CardInstance[] =>
     Array.from({ length: n }, (_, i) => ({ iid: -(from + i), cardId: likelyCard(foe.heroClass, nextRandom(rng), s.pool, !s.openLists), costMod: 0 }));
-  const coin = foe.hand.some((h) => h.cardId === COIN);
-  foe.hand = unseen(foe.hand.length - (coin ? 1 : 0), 100);
-  if (coin) foe.hand.push({ iid: -99, cardId: COIN, costMod: 0 });
+  // The Coin and a Cursed! are given in plain sight.
+  const known = foe.hand.filter((h) => h.cardId === COIN || h.cardId === CURSED).map((h) => h.cardId);
+  foe.hand = unseen(foe.hand.length - known.length, 100);
+  known.forEach((cardId, i) => foe.hand.push({ iid: i - 99, cardId, costMod: 0 }));
   foe.deck = unseen(foe.deck.length, 200);
   const set: string[] = [];
   foe.secrets.forEach((_, i) => {

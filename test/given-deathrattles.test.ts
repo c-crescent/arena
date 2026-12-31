@@ -3,7 +3,7 @@ import { minionValue } from '../src/ai/evaluate';
 import { giveDeathrattle, transform, triggerDeathrattles } from '../src/engine/effects/primitives';
 import { hasDeathrattle } from '../src/engine/keywords';
 import type { GameState, Minion } from '../src/engine/types';
-import { at, get, handIds, hit, ids, play, putMinion, ready, stats, WISP, YETI } from './cardkit';
+import { at, get, handIds, hit, ids, play, putMinion, ready, stats, targetsOf, WISP, YETI } from './cardkit';
 
 const HAT = 'LOE_105', RAPTOR = 'LOE_019', BRANN = 'LOE_077', CREEPER = 'FP1_002', SPIDER = 'FP1_002t';
 const game = (): GameState => { const s = ready('ROGUE'); s.pool = 'LOE'; return s; };
@@ -69,7 +69,7 @@ describe('Deathrattles given to other minions', () => {
     expect([ids(end, 0).sort(), handIds(end, 0)]).toEqual([[CREEPER, SPIDER, SPIDER, RAPTOR, 'VAN_EX1_tk9'].sort(), [HAT]]);
   });
 
-  it('Unearthed Raptor gains nothing from a plain or silenced minion, copies twice with Brann, and never more than 16 at once', () => {
+  it('Unearthed Raptor is aimed at a Deathrattle only, copies twice with Brann, and never more than 16 at once', () => {
     const copied = (set: (m: Minion, s: GameState) => void) => {
       const s = game();
       const creeper = putMinion(s, 0, CREEPER);
@@ -77,7 +77,12 @@ describe('Deathrattles given to other minions', () => {
       return play(s, RAPTOR, at(creeper)).players[0].board.at(-1)!.deathrattles?.length ?? 0;
     };
     expect(copied(() => {})).toBe(1);
-    expect(copied((m) => { m.silenced = true; })).toBe(0);
+    const s = game();
+    const creeper = putMinion(s, 0, CREEPER);
+    putMinion(s, 0, CREEPER).silenced = true;
+    putMinion(s, 0, YETI);
+    putMinion(s, 1, CREEPER);
+    expect(targetsOf(s, RAPTOR)).toEqual([at(creeper)]);
     expect(copied((_, s) => { putMinion(s, 0, BRANN); })).toBe(2);
     expect(copied((m) => { for (let i = 0; i < 20; i++) giveDeathrattle(m, HAT); })).toBe(16);
     expect(play(game(), RAPTOR).players[0].board).toHaveLength(1);

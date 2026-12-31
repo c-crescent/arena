@@ -7,6 +7,8 @@ import { BURN, POWER_DAMAGE } from './knowledge';
 const NODES = 5000;
 const GAMBLES = 4;
 const UNSURE = 100;
+// Damage a card can bring that `BURN` does not count, as it is not aimed at the hero.
+const INDIRECT: Record<string, number> = { LOEA16_3: 10, LOEA16_4: 10 };
 
 // A generous ceiling on this turn's damage, so the search only runs when a kill is conceivable.
 function damageCeiling(state: GameState, p: PlayerId): number {
@@ -15,7 +17,7 @@ function damageCeiling(state: GameState, p: PlayerId): number {
   const hero = 2 * ((me.weapon?.attack ?? 0) + me.heroAttack);
   const hand = me.hand.reduce((sum, h) => {
     const def = cardDef(h.cardId);
-    return sum + Math.max(BURN[h.cardId] ?? 0, def.attack ?? 0, 2 + me.board.length * 2) + me.spellDamageTotal;
+    return sum + Math.max(BURN[h.cardId] ?? 0, INDIRECT[h.cardId] ?? 0, def.attack ?? 0, 2 + me.board.length * 2) + me.spellDamageTotal;
   }, 0);
   return minions + hero + hand + (POWER_DAMAGE[me.heroPowerId] ?? 0);
 }

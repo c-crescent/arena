@@ -2,7 +2,7 @@ import { cardDef } from '../engine/data';
 import type { Action, GameState, Minion, PlayerId } from '../engine/types';
 import { deckPlan } from './decks';
 import { boardMana, reach, type Stance } from './evaluate';
-import { MAX_CRYSTALS, WILD_GROWTH } from './knowledge';
+import { ANYFIN, MAX_CRYSTALS, WILD_GROWTH } from './knowledge';
 
 // How the owner wants the constructed decks played. Arena drafts are played without any of this.
 // A deck's own plan, in decks/, comes before these.
@@ -43,6 +43,8 @@ export function misplay(state: GameState, p: PlayerId, action: Action, stance: S
   const id = me.hand.find((h) => h.iid === action.iid)?.cardId;
   // The tenth crystal comes by itself next turn, and from then on the card draws. This holds in Arena too.
   if (id === WILD_GROWTH) return me.maxMana === MAX_CRYSTALS - 1 ? 10 : 0;
+  // It waits for enough dead Murlocs to be worth a whole turn.
+  if (id === ANYFIN) return [me, foe].flatMap((pl) => pl.graveyard ?? []).filter((c) => cardDef(c).race === 'MURLOC').length >= 3 ? 0 : 10;
   if (!stance.plans) return 0;
   const target = action.target;
   const life = foe.hp + foe.armor;

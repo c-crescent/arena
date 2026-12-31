@@ -38,11 +38,17 @@ const TGT: Partial<Record<Look, string>> = {
 };
 for (const [look, ids] of Object.entries(TGT)) for (const id of ids.split(' ')) LOOKS.set(`AT_${id}`, look as Look);
 
+const LOE: Partial<Record<Look, string>> = {
+  fire: 'LOE_002 LOE_002t', shadow: 'LOE_007 LOE_007t LOE_104 LOE_110t LOE_111', holy: 'LOE_027', arrow: 'LOE_021', nature: 'LOE_046', arcane: 'LOEA16_4',
+};
+for (const [look, ids] of Object.entries(LOE)) for (const id of ids.split(' ')) LOOKS.set(id, look as Look);
+const ONLY_CHANGE_DAMAGE = new Set(['LOE_118', 'LOE_119']); // Cursed Blade and Animated Armor
+
 const text = (id: string) => (hasDef(id) ? cardDef(id).text ?? '' : '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 export const LIFE_TAP = 'VAN_HERO_07bp';
 
 export const lookOf = (id: string): Look => LOOKS.get(id) ?? (id.startsWith('SHADOWFORM') ? 'shadow' : 'slash');
-export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !== LIFE_TAP && /damage/i.test(text(id)));
+export const dealsDamage = (id: string) => id.startsWith('SHADOWFORM') || (id !== LIFE_TAP && !ONLY_CHANGE_DAMAGE.has(id) && /damage/i.test(text(id)));
 export const destroys = (id: string) => /destroy/i.test(text(id));
 export const poisons = (id: string) => /destroy any minion damaged by/i.test(text(id));
 export const hitsAll = (id: string) => /damage to all/i.test(text(id));
