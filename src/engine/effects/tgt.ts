@@ -63,7 +63,7 @@ function targets(ev: GameEvent, c: Ctx): boolean {
 }
 reg('AT_115', { battlecry: (c) => { const pl = c.state.players[c.player]; pl.powerDiscount = (pl.powerDiscount ?? 0) + 2; } });
 reg('AT_106', { battlecry: (c) => { const m = tm(c); if (m) P.silence(c.state, m); } });
-reg('AT_117', { battlecry: (c) => { if (friendlyMinions(c).some((m) => m !== c.source && m.spellDamage > 0 && !m.silenced)) grow(c, 2, 2); } });
+reg('AT_117', { battlecry: (c) => { if (c.state.players[c.player].spellDamageTotal > 0) grow(c, 2, 2); } });
 reg('AT_086', { battlecry: (c) => { const them = c.state.players[foe(c)]; them.powerTax = (them.powerTax ?? 0) + 5; } });
 reg('AT_108', { battlecry: whenWon((c) => { c.source!.charge = true; }) });
 reg('AT_121', { triggers: { cardPlayed: (c, ev) => {

@@ -31,6 +31,7 @@ export interface View {
   foeOpen: boolean; // the opponent's deck list, where the log goes
   reveal: { cardId: string | null; label: string } | null;
   hint: string;
+  looking?: boolean; // at the board, with the cards of a Discover put aside
   busy: boolean;
   next: GameState | null; // the match once everything that is still playing out is over
   waiting: number[]; // cards already played whose turn to move has not come
@@ -236,6 +237,7 @@ function boardRow(v: View, p: PlayerId, legal: Action[], step: Step | null): str
 }
 
 function promptBar(v: View, step: Step | null): string {
+  if (discovering(v)) return v.looking ? button('look', 'Choose a card', 'primary small') : '';
   const cancel = button('cancel', 'Cancel', 'small');
   if (v.hint) return `<span>${v.hint}</span>`;
   if (waiting(v)) return '<span class="thinking">Opponent is thinking…</span>';
@@ -261,6 +263,20 @@ function choiceModal(v: View, step: Step): string {
       : `<button class="choice" data-act="choice" data-arg="${c}">${texts[c]}</button>`)).join('')}</div>
     ${tracking ? '' : button('cancel', 'Cancel', 'small')}</div>`;
 }
+
+// Whether the player has to choose now. The options of the opponent must never reach the page.
+export const discovering = (v: View) => !v.busy && v.game?.phase === 'PLAY' && v.game.discovery?.player === ME;
+
+function discoverModal(v: View): string {
+  const { options, picks, action, from } = v.game!.discovery!;
+  const asking = action.type === 'PLAY' ? from.players[ME].hand.find((h) => h.iid === action.iid)?.cardId : undefined;
+  const title = `${asking ? `${cardName(asking)}: ` : ''}${picks.length ? 'choose another' : 'choose one'}`;
+  return `<div class="modal discover" role="dialog" aria-modal="true" aria-label="${title}"><header><h2>${title}</h2>${button('look', 'Look at the board', 'small')}</header>
+    <div class="offer cards">${options.map((id, i) => `<button class="pick" data-act="discover" data-arg="${i}" data-id="${id}" data-card="${id}" aria-label="${cardLabel(id)}">${cardFace(id)}</button>`).join('')}</div></div>`;
+}
+
+// Face down, where the cards the opponent plays are shown.
+const foeChoosing = (count: number) => `<div class="reveal choosing" role="img" aria-label="Opponent is choosing one of ${count} cards"><em>Opponent chooses</em><span class="backs">${Array.from({ length: count }, (_, i) => cardBack(`--i:${i - (count - 1) / 2}`)).join('')}</span></div>`;
 
 function handRow(v: View, legal: Action[], step: Step | null): string {
   const placed = placedMinion(v, step)?.iid;
@@ -323,18 +339,19 @@ function matchScreen(v: View): string {
   const step = later ? null : next;
   const over = g.phase === 'ENDED';
   const myTurn = g.active === ME && !over && g.phase === 'PLAY';
-  const idle = myTurn && !v.busy && legal.length === 1;
-  const canEnd = myTurn && !waiting(v) && ahead.active === ME && ahead.phase === 'PLAY';
+  const choosing = discovering(v);
+  const idle = myTurn && !v.busy && !ahead.discovery && legal.length === 1;
+  const canEnd = myTurn && !waiting(v) && !ahead.discovery && ahead.active === ME && ahead.phase === 'PLAY';
   const opening = g.phase === 'MULLIGAN';
-  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen || v.foeOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : v.foeOpen && v.duel ? foePanel(v.duel) : ''}<section class="table" ${over || opening || step?.need === 'choice' ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
+  return `<main class="match ${step?.need === 'target' ? 'targeting' : ''} ${v.logOpen || v.foeOpen ? 'log-open' : ''} ${over ? resultKind(g.winner) : ''}">${v.logOpen ? logPanel(v) : v.foeOpen && v.duel ? foePanel(v.duel) : ''}<section class="table" ${over || opening || step?.need === 'choice' || (choosing && !v.looking) ? 'inert' : ''}>${opening ? '' : '<h1 class="sr-only">Match</h1>'}
     ${heroRow(v, FOE, legal, step)}
     <div class="middle-row"><div class="toggles">${v.duel ? foeButton(v) : ''}<button class="btn log-toggle" data-act="log" data-arg="" aria-expanded="${v.logOpen}">Log</button></div>
     <div class="field">${boardRow(v, FOE, legal, step)}<div class="middle"><div class="prompt">${promptBar(v, step)}</div></div>${boardRow(v, ME, legal, step)}</div>
     <button class="end-turn" data-act="end" data-arg="" ${canEnd ? '' : 'disabled'}><span class="lid ${idle ? 'idle' : canEnd ? '' : 'off'}">${myTurn ? 'End turn' : 'Enemy turn'}</span></button></div>
     ${heroRow(v, ME, legal, step)}${opening ? '<div class="hand"></div>' : handRow(v, legal, step)}${reader(v, step)}
-    ${v.reveal ? revealHtml(v.reveal) : ''}${tip(v)}</section>
+    ${v.reveal ? revealHtml(v.reveal) : g.discovery?.player === FOE ? foeChoosing(g.discovery.options.length) : ''}${tip(v)}</section>
     ${v.settings.tracker ? trackerPanel(v) : ''}${trackerButton(v.settings.tracker)}
-    ${step ? choiceModal(v, step) : ''}
+    ${step ? choiceModal(v, step) : ''}${choosing && !v.looking ? discoverModal(v) : ''}
     ${over ? resultModal(v) : ''}${opening ? openingHand(v) : ''}</main>`;
 }
 
@@ -353,7 +370,7 @@ function screen(v: View): string {
 }
 
 export function currentTip(v: View): Tip | null {
-  const here = v.game ? (v.game.phase === 'PLAY' && v.game.active === ME && !v.busy && !v.sel ? 'match' : null)
+  const here = v.game ? (v.game.phase === 'PLAY' && v.game.active === ME && !v.busy && !v.sel && !v.game.discovery ? 'match' : null)
     : v.place === 'constructed' ? 'constructed' : v.place !== 'arena' ? null : v.run?.phase === 'CLASS' ? 'class' : v.run?.phase === 'DRAFT' ? 'draft' : v.run?.phase === 'PLAY' ? 'record' : null;
   return here && !v.settings.seen.includes(here) ? here : null;
 }

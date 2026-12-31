@@ -5,14 +5,14 @@ import { DECK_SIZE } from './arena';
 const RATINGS: Record<string, { rating: number; repeat?: number; with?: string }> = data;
 
 // Sets whose ratings the owner has still to give. Until then every card in them counts as average.
-const AWAITING_RATINGS = new Set(['LOE', 'OG']);
+const AWAITING_RATINGS = new Set(['OG']);
 export const isRated = (id: string): boolean => id in RATINGS;
 
 const has = (race: string) => (id: string) => cardDef(id).race === race;
 const keyword = (type: string, mechanic: string) => (id: string) => cardDef(id).type === type && (cardDef(id).mechanics ?? []).includes(mechanic);
 // Spells aimed at one of your own minions to improve it.
 const BUFFS = new Set([
-  'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
+  'LOE_105', 'AT_013', 'AT_074', 'GVG_010', 'GVG_041', 'VAN_CS1_129', 'VAN_CS2_004', 'VAN_CS2_009', 'VAN_CS2_038', 'VAN_CS2_039', 'VAN_CS2_041',
   'VAN_CS2_045', 'VAN_CS2_073', 'VAN_CS2_087', 'VAN_CS2_092', 'VAN_CS2_103', 'VAN_CS2_104', 'VAN_CS2_236', 'VAN_EX1_155', 'VAN_EX1_316',
   'VAN_EX1_355', 'VAN_EX1_363', 'VAN_EX1_371', 'VAN_EX1_607',
 ]);
@@ -36,6 +36,8 @@ const SYNERGIES: Record<string, { counts: (id: string) => boolean; at: number[] 
   secret: { counts: keyword('SPELL', 'SECRET'), at: [2, 4] },
   battlecry: { counts: keyword('MINION', 'BATTLECRY'), at: [8, 10] },
   buff: { counts: (id) => BUFFS.has(id), at: [2, 4] },
+  'big-spell': { counts: (id) => cardDef(id).type === 'SPELL' && cardDef(id).cost >= 4, at: [3, 5] },
+  overload: { counts: (id) => !!cardDef(id).overload, at: [2, 4] },
   'cheap-spell': { counts: (id) => cardDef(id).type === 'SPELL' && cardDef(id).cost <= 2, at: [4, 6] },
   'damage-spell': { counts: (id) => cardDef(id).type === 'SPELL' && /\$\d+/.test(cardDef(id).text ?? ''), at: [4, 6] },
   // Grim Patron: the Warrior cards that do a little damage to everything.

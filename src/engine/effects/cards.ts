@@ -14,6 +14,8 @@ export interface Ctx {
   both?: boolean; // Fandral Staghelm: both effects of a Choose One card
   source?: Minion;
   combo?: boolean;
+  // Cast again by Djinni of Zephyrs, on himself: what the spell may be aimed at does not matter.
+  repeated?: boolean;
   sd: number;
 }
 
