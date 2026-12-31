@@ -5,8 +5,9 @@ import { classSecrets } from '../src/ai/knowledge';
 import { offerWorth } from '../src/ai/offers';
 import { createPolicy } from '../src/ai/planner';
 import { misplay } from '../src/ai/plans';
+import { apply } from '../src/engine/game';
 import type { CardClass, GameState } from '../src/engine/types';
-import { equip, FIREBALL, giveCard, handIds, MURLOC, OGRE, play, putMinion, RAPTOR, ready, WISP, YETI } from './cardkit';
+import { equip, FIREBALL, giveCard, handIds, ids, MURLOC, OGRE, play, putMinion, RAPTOR, ready, WISP, YETI } from './cardkit';
 
 const LANTERN = 'LOEA16_3', TIMEPIECE = 'LOEA16_4', MIRROR = 'LOEA16_5', CURSED = 'LOE_007t', RENO = 'LOE_011';
 const explorers = (cls: CardClass = 'MAGE', foe: CardClass = 'WARRIOR'): GameState => { const s = ready(cls, foe); s.pool = 'LOE'; return s; };
@@ -105,5 +106,55 @@ describe('what the opponent knows of the League of Explorers', () => {
     const early = secretWorth(s, 0, 'LOE_027');
     for (let i = 0; i < 3; i++) putMinion(s, 1, WISP);
     expect(secretWorth(s, 0, 'LOE_027')).toBeGreaterThan(early);
+  });
+});
+
+describe('whole turns with the new cards', () => {
+  const bot = createPolicy();
+  // Plays the turn with this hand, and says which cards were played.
+  const turn = (s: GameState, mana: number, hand: string[]) => {
+    Object.assign(s.players[0], { mana, maxMana: mana });
+    for (const id of hand) giveCard(s, 0, id);
+    const rng = { rngState: 1 };
+    const played: string[] = [];
+    for (let i = 0; i < 20 && s.phase === 'PLAY'; i++) {
+      const a = bot(s, rng);
+      if (a.type === 'END_TURN') break;
+      if (a.type === 'PLAY') played.push(s.players[0].hand.find((h) => h.iid === a.iid)!.cardId);
+      s = apply(s, a).state;
+    }
+    return { played, s };
+  };
+
+  it('plays Reno Jackson when hurt, and something else when not', () => {
+    const singles = (hp: number) => {
+      const s = explorers();
+      s.players[0].hp = hp;
+      s.players[0].deck = [WISP, YETI, OGRE].map((cardId, i) => ({ iid: 900 + i, cardId, costMod: 0 }));
+      return turn(s, 6, [RENO, OGRE]);
+    };
+    expect(singles(9).s.players[0].hp).toBe(30);
+    expect(singles(30).played).toEqual([OGRE]);
+  });
+
+  it('spends Entomb and Keeper of Uldaman on big minions', () => {
+    const small = explorers('PRIEST');
+    putMinion(small, 1, WISP);
+    expect(turn(small, 6, ['LOE_104', OGRE]).played).toEqual([OGRE]);
+    const big = explorers('PRIEST');
+    putMinion(big, 1, OGRE);
+    putMinion(big, 1, WISP);
+    expect(ids(turn(big, 6, ['LOE_104', YETI]).s, 1)).toEqual([WISP]);
+    const shrunk = explorers('PALADIN');
+    putMinion(shrunk, 1, OGRE);
+    expect(turn(shrunk, 4, ['LOE_017', YETI]).s.players[1].board[0].attack).toBe(3);
+  });
+
+  it('gets rid of a Cursed! with spare mana', () => {
+    expect(turn(explorers(), 6, [CURSED, YETI]).played.sort()).toEqual([CURSED, YETI].sort());
+  });
+
+  it('plays Tunnel Trogg before it Overloads', () => {
+    expect(turn(explorers('SHAMAN'), 5, ['VAN_EX1_248', 'LOE_018']).played).toEqual(['LOE_018', 'VAN_EX1_248']);
   });
 });
