@@ -115,7 +115,7 @@ export const DEATHRATTLES: Record<string, number> = {
   GVG_035: 3, GVG_082: 1.5, GVG_096: 3, GVG_105: 5, GVG_110t: 2.5, GVG_114: 7, GVG_115: 1.5,
   LOE_012: 1.5, LOE_046: 0.5, LOE_050: 2, LOE_061: 2, LOE_089: 7, LOE_105: 1.5,
   OG_045: 1.5, OG_080: 1.2, OG_109: 1.5, OG_120: 2, OG_147: -2.5, OG_151: 0.5, OG_158: 0.7, OG_179: 1, OG_216: 4, OG_221: 1, OG_241: 2,
-  OG_249: 3, OG_256: 2, OG_267: 1, OG_272: 8, OG_323: 1.5, OG_330: 1.5, OG_335: 1.5,
+  OG_249: 3, OG_256: 2, OG_267: 1, OG_272: 8, OG_317: 0, OG_323: 1.5, OG_330: 1.5, OG_335: 1.5,
 };
 
 // The stats a Deathrattle leaves its owner: bodies, buffs or a weapon. Random minions count as an average one of their cost.
