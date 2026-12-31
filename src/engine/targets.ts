@@ -208,6 +208,8 @@ const TARGET_SPECS: Record<string, TargetSpec> = {
 
   LOE_019: S('friendlyMinion'),
   LOE_105: S('anyMinion'),
+
+  LOEA16_3: S('anyMinion'),
 };
 
 const hasRoom = (s: GameState, p: PlayerId) => s.players[p].board.length < 7;
@@ -240,6 +242,8 @@ export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) =
   AT_025: (s, p) => s.players[other(p)].board.length >= 1,
   AT_062: hasRoom,
   BRM_017: (s, p) => hasRoom(s, p) && !!s.players[p].graveyard?.length,
+
+  LOEA16_5: hasRoom,
 };
 
 export function isElusive(m: Minion): boolean {

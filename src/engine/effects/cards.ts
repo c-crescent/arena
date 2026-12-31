@@ -13,6 +13,8 @@ export interface Ctx {
   choice?: number;
   source?: Minion;
   combo?: boolean;
+  // Cast again by Djinni of Zephyrs, on himself: what the spell may be aimed at does not matter.
+  repeated?: boolean;
   sd: number;
 }
 

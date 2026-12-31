@@ -21,7 +21,7 @@ export function daggers(c: Ctx, dagger: string): void {
 reg('VAN_EX1_625', { spell: (c) => { const pl = c.state.players[c.player]; setPower(pl, pl.heroPowerId.startsWith('SHADOWFORM') ? 'SHADOWFORM_2' : 'SHADOWFORM_1'); } });
 
 // ---------------- Rogue ----------------
-reg('VAN_CS2_072', { spell: (c) => { const m = tm(c); if (m && m.damage === 0) dmg(c, c.target!, 2 + c.sd); } });
+reg('VAN_CS2_072', { spell: (c) => { const m = tm(c); if (m && (c.repeated || m.damage === 0)) dmg(c, c.target!, 2 + c.sd); } });
 reg('VAN_CS2_073', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, c.combo ? 4 : 2, 0); refreshAll(c.state); } } });
 reg('VAN_CS2_074', { spell: (c) => { const w = c.state.players[c.player].weapon; if (w) w.attack += 2; } });
 reg('VAN_CS2_075', { spell: (c) => dmg(c, { kind: 'hero', player: foe(c) }, 3 + c.sd) });
@@ -97,9 +97,9 @@ reg('VAN_NEW1_003', { spell: (c) => {
 
 // ---------------- Warrior ----------------
 reg('VAN_CS2_103', { spell: (c) => { const m = tm(c); if (m) { P.buff(m, 2, 0); m.charge = true; refreshAll(c.state); } } });
-reg('VAN_CS2_104', { spell: (c) => { const m = tm(c); if (m && m.damage > 0) { P.buff(m, 3, 3); refreshAll(c.state); } } });
+reg('VAN_CS2_104', { spell: (c) => { const m = tm(c); if (m && (c.repeated || m.damage > 0)) { P.buff(m, 3, 3); refreshAll(c.state); } } });
 reg('VAN_CS2_105', { spell: (c) => { c.state.players[c.player].heroAttack += 4; } });
-reg('VAN_CS2_108', { spell: (c) => { const m = tm(c); if (m && m.damage > 0) P.destroy(m); } });
+reg('VAN_CS2_108', { spell: (c) => { const m = tm(c); if (m && (c.repeated || m.damage > 0)) P.destroy(m); } });
 reg('VAN_CS2_114', { spell: atOnce((c) => { const foes = [...enemyMinions(c)]; for (let i = 0; i < 2 && foes.length; i++) { const m = foes.splice(randInt(c.state, foes.length), 1)[0]; P.damageMinion(c.state, m, 2 + c.sd, { player: c.player }); } }) });
 reg('VAN_EX1_391', { spell: (c) => { const m = tm(c); if (!m) return; const iid = m.iid; dmg(c, c.target!, 2 + c.sd); processDeaths(c.state); if (findMinion(c.state, iid)) P.drawCards(c.state, c.player, 1); } });
 reg('VAN_EX1_392', { spell: (c) => { const pl = c.state.players[c.player]; let n = pl.board.filter((m) => m.damage > 0).length; if (pl.hp < pl.maxHp) n++; P.drawCards(c.state, c.player, n); } });
