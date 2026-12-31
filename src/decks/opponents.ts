@@ -171,6 +171,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['VAN_EX1_573', 1], // Cenarius
   ) },
+  // Caster's C'Thun Druid of June 2016, hearthstonetopdecks.com/decks/casters-cthun-druid-hct-asia-pacific-spring-championship-2016
+  { id: 'cthun-druid', heroClass: 'DRUID', cards: list(
+    ['VAN_EX1_169', 2], // Innervate
+    ['AT_037', 2], // Living Roots
+    ['VAN_CS2_013', 2], // Wild Growth
+    ['VAN_EX1_154', 2], // Wrath
+    ['OG_281', 1], // Beckoner of Evil
+    ['LOE_077', 1], // Brann Bronzebeard
+    ['OG_162', 2], // Disciple of C'Thun
+    ['OG_286', 2], // Twilight Elder
+    ['VAN_CS2_012', 2], // Swipe
+    ['OG_044', 1], // Fandral Staghelm
+    ['OG_188', 2], // Klaxxi Amber-Weaver
+    ['OG_202', 1], // Mire Keeper
+    ['VAN_EX1_164', 2], // Nourish
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['OG_293', 2], // Dark Arakkoa
+    ['VAN_EX1_178', 2], // Ancient of War
+    ['OG_131', 1], // Twin Emperor Vek'lor
+    ['OG_280', 1], // C'Thun
+  ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
   { id: 'midrange-hunter', heroClass: 'HUNTER', winRate: 45.3, cards: list(
     ['VAN_CS2_084', 1], // Hunter's Mark
