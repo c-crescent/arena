@@ -11,6 +11,7 @@ Notable changes to Classic HS, newest first. The format follows
   cards. Random effects in Constructed can bring the new cards too, whichever decks are played.
 
 ### Fixed
+- On a phone, the deck editor fills the screen from the first card on, and its filters no longer cover the search box.
 - A hero who dies attacking Zombie Chow loses, as at launch. Until now its healing saved them.
 - Lava Shock no longer leaves you with more than 10 Mana.
 
