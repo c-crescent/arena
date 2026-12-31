@@ -86,7 +86,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
   await go(page, 'collection');
   const size = isMobile ? 5 : 10;
   await expect(page.locator('.shelved')).toHaveCount(size);
-  await expect(page.locator('.pager')).toContainText(`698 cards · Page 1 of ${Math.ceil(698 / size)}`);
+  await expect(page.locator('.pager')).toContainText(`877 cards · Page 1 of ${Math.ceil(877 / size)}`);
   const first = await page.locator('.shelved').first().getAttribute('data-id');
   await act(page, 'page', '1').click();
   await expect(page.locator('.pager')).toContainText('Page 2 of');
@@ -107,7 +107,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
   await expect(search).toBeFocused();
   await expect(page.locator('.nothing')).toContainText('No cards match.');
   await act(page, 'clear').click();
-  await expect(page.locator('.pager')).toContainText('698 cards');
+  await expect(page.locator('.pager')).toContainText('877 cards');
   await search.fill('dr. boom');
   await act(page, 'zoom', 'GVG_110').click();
   await expect(page.locator('.about')).toContainText('Goblins vs Gnomes');
