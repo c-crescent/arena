@@ -207,6 +207,29 @@ function strikeLast(beats: Beat[]): Beat[] {
   return [...beats.slice(0, i), ...beats.slice(i + 1, j), { ...attack, damage: struck(beats[j])!.amount }, ...beats.slice(j)];
 }
 
+// What a Discover gave. `card` is missing if the hand had no room, or for a Hero Power.
+export function chosenCard(before: GameState, after: GameState, action: Extract<Action, { type: 'DISCOVER' }>): { id: string; card?: CardInstance } {
+  const id = before.discovery!.options[action.index];
+  const held = before.players[action.player].hand;
+  return { id, card: after.players[action.player].hand.find((h) => h.cardId === id && !held.some((x) => x.iid === h.iid)) };
+}
+
+// Cards of The League of Explorers that put another, known to both players, into a deck or hand. The engine does not report it.
+const PUTS: Record<string, { pile: 'deck' | 'hand'; cardId: string }> = {
+  LOE_002: { pile: 'deck', cardId: 'LOE_002t' }, LOE_007: { pile: 'hand', cardId: 'LOE_007t' }, LOE_019t: { pile: 'deck', cardId: 'LOE_019t2' },
+  LOE_079: { pile: 'deck', cardId: 'LOE_019t' }, LOE_110: { pile: 'deck', cardId: 'LOE_110t' }, LOE_111: { pile: 'deck', cardId: 'LOE_111' },
+};
+export const REPLACES_ALL = 'LOE_019t2'; // Golden Monkey
+export function putInPiles(played: string | null | undefined, was: GameState, now: GameState): { who: PlayerId; pile: 'deck' | 'hand'; cards: CardInstance[] }[] {
+  const put = played ? PUTS[played] : undefined;
+  if (!put) return [];
+  return ([0, 1] as PlayerId[]).flatMap((who) => {
+    const known = new Set([...was.players[who].deck, ...was.players[who].hand].map((c) => c.iid));
+    const cards = now.players[who][put.pile].filter((c) => c.cardId === put.cardId && !known.has(c.iid));
+    return cards.length ? [{ who, pile: put.pile, cards }] : [];
+  });
+}
+
 function removeMinion(shown: GameState, iid: number): void {
   for (const pl of shown.players) pl.board = pl.board.filter((m) => m.iid !== iid);
 }

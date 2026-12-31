@@ -12,7 +12,7 @@ import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
 import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
 import {
-  armorUp, becomeHero, boom, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, flare, fold, gather, growIce, healingRing, mend, pop, rise, seize,
+  armorUp, becomeHero, boom, GOLD, glow, pillar, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, flare, fold, gather, growIce, healingRing, mend, pop, rise, seize,
   riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
 import { hitsAll, lookOf, poisons, splits } from './looks';
@@ -21,16 +21,16 @@ import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
 import { setUpInstall, updateIfSafe } from './install';
 import { battlecry, arriveInLight, banner, callDown, celebrate, clash, coat, fall, flip, hammer, joust, lightUp, lock, owe, powerBack, refill, rootUp, showResult, spend, spinDagger, spinIn, usePower, type Fighter } from './moments';
-import { applyBeat, changes, heft, isSecretCard, toBeats, type Beat, type Cause, type Hit } from './playback';
+import { applyBeat, changes, chosenCard, heft, isSecretCard, putInPiles, REPLACES_ALL, toBeats, type Beat, type Cause, type Hit } from './playback';
 import { burn, burst, CARD, clang, dropHold, dropTime, equip, finishMotions, fly, force, homeward, hurtFlash, impact, lift, lunge, quake, resume as resumeMotions, run, settle, shatter, slash, spotOf, STEEL, tear, tempo, thump, type Blow, type Spot } from './motion';
 import { cardsOf, chosenDeck, chosenFoe, newBuilding, newShelf, playable, shelfOf, WHY, type Duel, type Playable } from './building';
 import { DECKS_KEY, deleteDeck, loadDecks, saveDeck, updateDeck } from './deckStore';
 import { addCard as withCard, CONSTRUCTED_POOL, newDeck, refusal, removeCard, renameDeck, trimName, withResult, type Deck } from '../decks/deck';
 import { pageAt } from '../decks/browse';
 import { cardBack, cardFace, portrait } from './pieces';
-import { COIN, currentTip, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
+import { COIN, currentTip, discovering, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
 import { paceOf, parseSettings, type Settings, type Speed, type Tip } from './settings';
-import { className, narrate, type LogLine } from './text';
+import { ANCIENT_CURSE, cardName, className, narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
 const SETTINGS_KEY = 'classic-arena:settings';
@@ -44,7 +44,7 @@ function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem(SETTINGS_KEY)); } catch { return parseSettings(null); }
 }
 
-const v: View = { run: null, place: 'menu', game: null, duel: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, foeOpen: false, reveal: null, hint: '', busy: false, next: null, waiting: [], menu: '', settings: loadSettings(), building: newBuilding() };
+const v: View = { run: null, place: 'menu', game: null, duel: null, sel: null, peek: null, dragging: false, mulligan: [], log: [], logOpen: false, foeOpen: false, reveal: null, hint: '', looking: false, busy: false, next: null, waiting: [], menu: '', settings: loadSettings(), building: newBuilding() };
 let hintTimer = 0;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -327,6 +327,7 @@ function originOf(cause: Cause, shown: GameState): { cardId: string; look: Retur
   return { cardId, look: lookOf(cardId), from };
 }
 
+const RENO = 'LOE_011';
 const iced = (g: GameState) => g.players.flatMap((pl, who) => [...(pl.heroFrozen ? [`h:${who}`] : []), ...pl.board.filter((m) => m.frozen).map((m) => `m:${m.iid}`)]);
 let missiles = 0;
 async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void, shown: GameState, after: GameState, slow: boolean): Promise<void> {
@@ -373,6 +374,11 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   else if (struck.length && !(origin && thrown.length)) sound('hit');
   if (shields.size) sound('pop');
   if (healed.length) sound('heal');
+  if (healed.length && origin?.cardId === RENO) {
+    const at = placeOf(healed[0].key)();
+    moment('reno');
+    if (at && !tempo.calm) { void pillar(at); void glow(at, at.w * 2.6, GOLD, 700); }
+  }
   if (beat.hits.some((h) => h.type === 'armor')) sound('armor');
   const worst = force(Math.max(0, ...damaged.map((h) => h.amount)));
   if (!landing && damaged.length > 2) quake(1 + 12 * worst, 180 + 240 * worst);
@@ -557,7 +563,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'lost': {
-      const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} Mine explodes` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
+      const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} ${beat.cardId === ANCIENT_CURSE ? `${cardName(ANCIENT_CURSE)} strikes` : 'Mine explodes'}` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
       const held = () => shown.players[beat.who].hand.map((h) => h.iid);
       const hand = held();
       const spots = new Map(hand.map((iid) => [iid, handSpot(iid)]));
@@ -611,7 +617,15 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (!m || !from) { step(); return; }
       const size = shown.players[m.owner].hand.length;
       const tile = minionTile(m, '', 'none');
+      const deck = [ME, FOE].find((p) => intoDeck(m.cardId, shown, after, p));
+      if (deck !== undefined) shown.players[deck].deck.push(intoDeck(m.cardId, shown, after, deck)!);
       step();
+      if (deck !== undefined) {
+        sound('shuffle');
+        await lift(inert(tile), cardFace(m.cardId), from, () => pileSpot('deck', deck), innerHeight * 0.1, 680);
+        await menuClosed();
+        return;
+      }
       const card = shown.players[m.owner].hand[size];
       const mine = m.owner === ME;
       const to = !card ? null : mine ? () => handSpot(card.iid) : () => pileSpot('fan', FOE);
@@ -635,6 +649,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const replaced = facing.heroPowerId === 'VAN_EX1_tk33' || facing.heroPowerId === 'BRM_027p';
       voice(beat.cardId, 'play', 0, replaced ? undefined : facing.heroClass);
       voice(beat.cardId, 'music');
+      if (beat.cardId === 'LOE_089t') moment('runts');
       let landed: Promise<unknown> | undefined;
       const power = action.type === 'POWER' && m ? shown.players[beat.who].heroPowerId : '';
       if (way?.from && m) landed = arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), way.from, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
@@ -757,9 +772,14 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
   }
 }
 
+// The card a minion becomes when it is shuffled into a deck.
+const intoDeck = (cardId: string, shown: GameState, after: GameState, p: number): CardInstance | undefined =>
+  structuredClone(after.players[p].deck.find((c) => c.cardId === cardId && !shown.players.some((pl) => [...pl.deck, ...pl.hand].some((x) => x.iid === c.iid))));
+
 // Where a minion summoned without being played comes from: a deck or a hand, the dead of this turn, or above when it is huge.
 const VENOM = ['#e7ffb0', '#7ddf3a', '#2f7a1c'];
 const KEL_THUZAD = 'FP1_013';
+const RAISES = new Set(['LOE_026', 'LOEA16_5']); // Anyfin Can Happen and Mirror of Doom
 function arrival(beat: Extract<Beat, { kind: 'summon' }>, shown: GameState, after: GameState, action: Action): { from?: Spot | null; how: string; card?: CardInstance } | null {
   const [was, now] = [shown.players[beat.who], after.players[beat.who]];
   const left = (pile: 'deck' | 'hand') => was[pile].find((c) => c.cardId === beat.cardId && !now[pile].some((x) => x.iid === c.iid));
@@ -768,6 +788,7 @@ function arrival(beat: Extract<Beat, { kind: 'summon' }>, shown: GameState, afte
   const fromHand = left('hand');
   if (fromHand) return { from: beat.who === ME ? handSpot(fromHand.iid) : pileSpot('fan', FOE), how: 'hand', card: fromHand };
   if (action.type === 'END_TURN' && (was.diedThisTurn ?? []).includes(beat.cardId) && now.board.some((m) => m.cardId === KEL_THUZAD)) return { how: 'risen' };
+  if (action.type === 'PLAY' && shownCard && RAISES.has(shownCard)) return { how: 'risen' };
   if (heft(beat.cardId) >= 0.8) return { how: 'huge' };
   return null;
 }
@@ -1113,6 +1134,96 @@ function waitingCard(iid: number, drop: Drop | null): HTMLElement | null {
   return el;
 }
 
+// ---- Discover
+
+// The cards to choose from come out of the one that asks, or out of the hero for a spell.
+let dealt = 0;
+function dealOptions(): void {
+  const cards = all('.discover .pick');
+  const { action, from } = v.game!.discovery!;
+  const iid = action.type === 'PLAY' ? v.game!.players[ME].board.find((m) => !from.players.some((pl) => pl.board.some((x) => x.iid === m.iid)) && m.cardId === from.players[ME].hand.find((h) => h.iid === action.iid)?.cardId)?.iid : undefined;
+  const source = (iid === undefined ? null : spotOf(keyEl(`m:${iid}`))) ?? spotOf(keyEl(`h:${ME}`));
+  const pace = Math.min(1, tempo.pace);
+  dealt = performance.now() + 300 * pace;
+  moment('discover');
+  sound('draw');
+  if (tempo.calm || !source) { cards.forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], 180)); return; }
+  cards.forEach((el, i) => {
+    const at = spotOf(el)!;
+    el.animate([{ opacity: 0, transform: `translate(${source.x - at.x}px, ${source.y - at.y}px) scale(.15)` }, { opacity: 1, transform: 'translateY(-6px) scale(1.03)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: 280 * pace, delay: 60 * i * pace, easing: 'ease-out', fill: 'backwards' });
+  });
+}
+
+let options: Shown[] = []; // as they lay when one was chosen
+function choose(index: number): void {
+  // A tap meant for the board, just as the cards appear, must not choose one.
+  if (!discovering(v) || scene || performance.now() < dealt) return;
+  options = all('.discover .pick .face').map(shownAt);
+  v.looking = false;
+  sound('select');
+  act({ type: 'DISCOVER', player: ME, index });
+}
+
+// The chosen card goes to the hand and the others sink away. The opponent's stay face down, and it is always the middle one
+// that goes: Rafaam's artifacts come in a fixed order, so the place would tell which it was.
+async function takeChoice(before: GameState, shown: GameState, after: GameState, action: Extract<Action, { type: 'DISCOVER' }>): Promise<void> {
+  const { player } = action;
+  const mine = player === ME;
+  const { id, card } = chosenCard(before, after, action);
+  const from = mine ? options[action.index]?.at : spotOf(one('.choosing .backs'));
+  const cards = options.splice(0);
+  const pl = shown.players[player];
+  delete shown.discovery;
+  if (card) pl.hand.push(structuredClone(card));
+  const power = cardDef(id).type === 'HERO_POWER';
+  const key = card && mine ? `c:${card.iid}` : null;
+  if (key) arriving.add(key);
+  draw();
+  cards.forEach((c, i) => { if (!tempo.calm && (i !== action.index || !(card || power))) void sink(c, (i - 1) * 6, 260); });
+  if (power) {
+    if (from) await fly(cardFace(id), mine ? null : cardBack(), from, () => spotOf(keyEl(`p:${player}`)), 460, { lift: innerHeight * 0.04 });
+    if (v.game !== shown) return;
+    Object.assign(pl, { heroPowerId: id, heroPowerUsed: after.players[player].heroPowerUsed, powerUses: after.players[player].powerUses });
+    draw();
+    sound('equip');
+    if (tempo.calm) fadeIn(() => keyEl(`p:${player}`));
+    else void turnOver(keyEl(`p:${player}`));
+  } else if (card) {
+    sound('draw', { volume: mine ? 1 : 0.6 });
+    const flight = !from ? Promise.resolve() : mine ? takeCard(cardFace(id), id, from, () => handSpot(card.iid)) : fly(cardBack(), null, from, () => pileSpot('fan', FOE), 380);
+    await (key ? arrive(key, flight) : flight);
+  }
+  await pause(mine ? 80 : 200);
+  await menuClosed();
+}
+
+// Cards that a play put into a deck or hand go there in sight, and Golden Monkey turns over the whole hand.
+async function showGifts(shown: GameState, after: GameState, by: number): Promise<void> {
+  for (const { who, pile, cards } of putInPiles(shownCard, shown, after)) {
+    const from = spotOf(keyEl(`h:${by}`));
+    const to = pile === 'hand' && who === ME ? () => handSpot(cards[0].iid) : () => pileSpot(pile === 'hand' ? 'fan' : 'deck', who);
+    shown.players[who][pile].push(...structuredClone(cards));
+    const keys = pile === 'hand' && who === ME ? cards.map((c) => `c:${c.iid}`) : [];
+    keys.forEach((key) => arriving.add(key));
+    draw();
+    sound(pile === 'deck' ? 'shuffle' : 'draw');
+    const flight = from ? fly(cardFace(cards[0].cardId), null, { ...from, w: from.w * 1.1 }, to, 620, { lift: innerHeight * 0.12 }) : Promise.resolve();
+    await Promise.all(keys.length ? keys.map((key) => arrive(key, flight)) : [flight]);
+    await menuClosed();
+    if (v.game !== shown) return;
+  }
+  if (shownCard !== REPLACES_ALL) return;
+  sound('shuffle');
+  const hand = by === ME ? shown.players[ME].hand.map((h) => `c:${h.iid}`) : [];
+  await Promise.all(hand.map((key) => whirl(keyEl(key))));
+  if (v.game !== shown) return;
+  shown.players[by].hand = structuredClone(after.players[by].hand);
+  shown.players[by].deck = structuredClone(after.players[by].deck);
+  draw();
+  if (by === ME) for (const { iid } of shown.players[ME].hand) if (tempo.calm) fadeIn(() => keyEl(`c:${iid}`)); else dropIn(() => keyEl(`c:${iid}`));
+  await pause(200);
+}
+
 // Plays an action out on a display copy of the match. Resolves to false if the match was left meanwhile.
 async function perform({ action, events: all, after, lines, drop, ghost }: Play): Promise<boolean> {
   const before = v.game!;
@@ -1134,11 +1245,18 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   const shown = opening ? await takeHand(before, after, action.replace) : cloneState(before);
   if (!shown) return false;
   v.game = shown;
+  if (action.type === 'DISCOVER') {
+    await takeChoice(before, shown, after, action);
+    if (v.game !== shown) return false;
+  }
   const events = opening ? all.slice(all.findIndex((e) => e.type === 'mulligan') + 1) : all;
   for (const beat of toBeats(events, action, ME)) {
+    if (beat.kind === 'summon' && beat.cry && after.discovery) beat.cry = 'yes'; // its condition was met
     await show(beat, shown, after, action.player === FOE, action);
     if (v.game !== shown) return false;
   }
+  await showGifts(shown, after, action.player);
+  if (v.game !== shown) return false;
   for (const who of [ME, FOE]) breakWeapon(who, shown, after);
   let left = true;
   const over = after.phase === 'ENDED';
@@ -1159,6 +1277,7 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   if (!plays.length) Object.assign(v, { next: null, waiting: [] });
   v.busy = plays.length > 0 || (after.phase === 'PLAY' && after.active === FOE);
   draw();
+  if (discovering(v)) dealOptions();
   const modal = app.querySelector<HTMLElement>('.result');
   if (modal) await play(() => v.game === after, () => showResult(modal, resultKind(after.winner), home));
   return true;
@@ -1204,9 +1323,11 @@ function clickAttacker(key: string): void {
 }
 
 // Your turn both on the board and once everything waiting has been played.
-const playing = () => !scene && [v.game, v.next ?? v.game].every((g) => g?.phase === 'PLAY' && g.active === ME);
+const playing = () => !scene && [v.game, v.next ?? v.game].every((g) => g?.phase === 'PLAY' && g.active === ME && !g.discovery);
 
 function matchClick(name: string, arg: string): void {
+  if (name === 'discover') { choose(Number(arg)); return; }
+  if (name === 'look') { sound('button'); v.looking = !v.looking; draw(); return; }
   if (!playing()) return;
   if (name === 'attacker') clickAttacker(arg);
   else if (name === 'power') {
@@ -1229,7 +1350,7 @@ function finish(winner: 0 | 1 | null): void {
     // An AI deck keeps no record.
     if (v.building.decks.some((d) => d.id === duel.deckId)) keepDecks(v.building.decks.map((d) => (d.id === duel.deckId ? edit(d) : d)), updateDeck(duel.deckId, edit));
   }
-  Object.assign(v, { run: duel ? v.run : recordResult(v.run!, winner), game: null, duel: null, foeOpen: false, sel: null, peek: null, log: [], reveal: null, busy: false });
+  Object.assign(v, { run: duel ? v.run : recordResult(v.run!, winner), game: null, duel: null, foeOpen: false, looking: false, sel: null, peek: null, log: [], reveal: null, busy: false });
   clearTable();
 }
 
@@ -1297,7 +1418,7 @@ function foldTracker(): void {
 
 function beginMatch(game: GameState, duel: Duel | null): void {
   foldTracker();
-  Object.assign(v, { game: { ...game, log: [] }, duel, log: [], logOpen: false, foeOpen: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
+  Object.assign(v, { game: { ...game, log: [] }, duel, log: [], logOpen: false, foeOpen: false, looking: false, mulligan: [], sel: null, peek: null, reveal: null, busy: false });
 }
 
 // ---- the Collection, Deck Building and Constructed
@@ -1754,8 +1875,8 @@ function showPreview(el: HTMLElement, touch = false): void {
 }
 
 const cardAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-card]');
-// The editor's cards are large enough to read with a mouse. On a phone they still need the press and hold.
-const pointedAt = (e: Event) => { const el = cardAt(e); return el?.classList.contains('shelved') ? null : el; };
+// The editor's cards and those of a Discover are large enough to read with a mouse. On a phone they still need the press and hold.
+const pointedAt = (e: Event) => { const el = cardAt(e); return el?.matches('.shelved, .discover .pick') ? null : el; };
 
 // The minion that appears under the resting mouse once a card is played, or the deck tracker's line, is not previewed until the mouse moves.
 let resting: { x: number; y: number } | null = null;
