@@ -96,7 +96,7 @@ test('the Collection filters, searches, turns pages and shows a card large', asy
     await page.locator('select[data-filter="cls"]').selectOption('SHAMAN');
     await act(page, 'filters').click();
   } else await act(page, 'tab', 'SHAMAN').click();
-  await expect(page.locator('.pager')).toContainText('45 cards · Page 1 of');
+  await expect(page.locator('.pager')).toContainText('57 cards · Page 1 of');
   await act(page, 'cost', '7').click();
   if (isMobile) await act(page, 'filters').click();
   await expect(act(page, 'zoom', 'VAN_NEW1_010')).toBeVisible();
