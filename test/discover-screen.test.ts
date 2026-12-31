@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { allCards } from '../src/engine/data';
 import { apply, cardDef, legalActions } from '../src/engine/game';
 import type { Action, GameState, PlayerId } from '../src/engine/types';
 import { PATCHES } from '../src/web/art';
 import { newBuilding } from '../src/web/building';
 import { dealsDamage, destroys, hitsAll, lookOf, poisons, splits } from '../src/web/looks';
-import { putInPiles } from '../src/web/playback';
+import { applyBeat, putInPiles, toBeats } from '../src/web/playback';
 import { currentTip, render, type View } from '../src/web/render';
 import { parseSettings } from '../src/web/settings';
 import { narrate } from '../src/web/text';
@@ -122,6 +123,62 @@ describe('cards put into a deck or hand', () => {
   });
   it('stay unmentioned when any other card did it', () => {
     expect(after(SCARAB, (t) => t.players[1].hand.push(card('LOE_007t', 9001))).log).toEqual([]);
+  });
+});
+
+describe('curses', () => {
+  const run = (s: GameState, action: Action) => { const { state, events } = apply(s, action); return { beats: toBeats(events, action, 0), log: narrate(events, s, state, 0, action).map((l) => l.text) }; };
+  const fresh = (player: PlayerId) => { const s = ready('MAGE'); s.pool = 'LOE'; s.active = player; return s; };
+  it('Cursed! is named each turn, and fatigue is not taken for it', () => {
+    const s = fresh(1);
+    giveCard(s, 0, 'LOE_007t');
+    s.players[0].deck = [];
+    const { beats, log } = run(s, { type: 'END_TURN', player: 1 });
+    expect(log.filter((l) => l.startsWith('Cursed!'))).toEqual(['Cursed! deals 2 damage to your hero']);
+    expect(log).toContain('You take 1 fatigue damage');
+    expect(beats.filter((b) => b.kind === 'hits').map((b) => b.kind === 'hits' && b.cause?.cardId)).toEqual(['LOE_007t', undefined]);
+  });
+  it('Ancient Curse is shown as it is drawn, and strikes from the deck', () => {
+    const s = fresh(1);
+    s.players[0].deck = [{ cardId: 'LOE_110t', iid: 9001, costMod: 0 }, { cardId: 'VAN_CS2_182', iid: 9002, costMod: 0 }];
+    const { beats, log } = run(s, { type: 'END_TURN', player: 1 });
+    expect(log).toContain('You draw Ancient Curse, which strikes');
+    expect(beats.filter((b) => ['draw', 'secret', 'hits'].includes(b.kind))).toMatchObject([{ kind: 'draw' }, { kind: 'secret', drawn: true }, { kind: 'hits', cause: { cardId: 'LOE_110t', from: 'd:0' }, hits: [{ amount: 7 }] }, { kind: 'draw' }]);
+  });
+});
+
+describe('every card of The League of Explorers', () => {
+  it('plays out on screen to the real result, for either side', () => {
+    const cards = allCards().filter((d) => d.set === 'LOE' && d.type !== 'HERO_POWER');
+    for (const { id } of cards) for (const player of [0, 1] as const) {
+      const s = ready('MAGE');
+      s.pool = 'LOE';
+      s.active = player;
+      setMana(s, player, 10);
+      for (const p of [0, 1] as const) { putMinion(s, p, 'VAN_CS2_182'); putMinion(s, p, 'VAN_CS2_172'); }
+      const iid = giveCard(s, player, id);
+      const first = legalActions(s, player).find((a) => a.type === 'PLAY' && a.iid === iid);
+      if (!first) continue;
+      let now = s;
+      for (let action: Action | undefined = first; action; action = now.discovery && { type: 'DISCOVER', player, index: 0 }) {
+        const { state, events } = apply(now, action, { showTriggers: true });
+        const shown = structuredClone(now);
+        for (const beat of toBeats(events, action, 0)) applyBeat(shown, beat, state);
+        expect([id, shown.players.map((p) => p.board.map((m) => m.cardId))]).toEqual([id, state.players.map((p) => p.board.map((m) => m.cardId))]);
+        narrate(events, now, state, 0, action);
+        now = state;
+      }
+    }
+  });
+  it('names the spell that Djinni of Zephyrs copies', () => {
+    const s = ready('MAGE');
+    s.pool = 'LOE';
+    setMana(s, 0, 10);
+    putMinion(s, 0, 'LOE_053');
+    const target = putMinion(s, 0, 'VAN_CS2_182');
+    const action: Action = { type: 'PLAY', player: 0, iid: giveCard(s, 0, 'VAN_CS2_092'), target: { kind: 'minion', iid: target.iid } };
+    const { state, events } = apply(s, action, { showTriggers: true });
+    expect(narrate(events, s, state, 0, action).map((l) => l.text)).toContain('Djinni of Zephyrs copies Blessing of Kings');
   });
 });
 

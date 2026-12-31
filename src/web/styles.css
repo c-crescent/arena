@@ -330,7 +330,7 @@ button.pick:hover { transform: translateY(-6px); }
 @media (max-height: 500px) and (orientation: landscape) {
   :root { --m: min(9vw, 13vh); --hand: 22vh; --pile: 8vh; --hero: 15.8vh; } .match { --field: calc(var(--m) * 7 + 110px); --beside: 8px; } .fan-pile { --pile: 7.5vh; } .supply { flex-direction: row-reverse; align-items: center; gap: 8px; } .pile b { font-size: 11px; line-height: 14px; }
   .tip { padding: 8px 14px; gap: 3px; font-size: 13px; }
-  .reveal { --w: min(200px, 48vh); left: 16px; margin-left: 0; } .reveal.choosing { --w: min(116px, (100vw - var(--field)) / 2 - 24px); left: 12px; top: 72%; } .choosing em { font-size: 13px; padding-inline: 6px; }
+  .reveal { --w: min(200px, 48vh); left: 16px; margin-left: 0; } .reveal.choosing { --w: min(116px, (100vw - var(--field)) / 2 - 36px); left: 22px; top: 72%; } .choosing em { font-size: 13px; padding-inline: 6px; }
   .middle-row { grid-template-columns: minmax(0, 1fr) minmax(0, var(--field)) minmax(0, 1fr); } .log-toggle, .end-turn { position: static; translate: none; } .end-turn { height: 64px; }
   .middle { position: absolute; left: auto; right: calc(100% + var(--beside)); top: calc(50% + 24px); width: min(150px, (100vw - 12px - var(--field)) / 2 - var(--beside)); display: block; height: auto; padding: 0; } .prompt { flex-direction: column; font-size: 13px; gap: 4px; } .thinking { display: none; } .board.foe { border-radius: 14px 14px 0 0 !important; } .board.mine { border-radius: 0 0 14px 14px !important; }
   .table { padding-top: 4px; } .board { gap: 3px; } h1 { font-size: 24px; }

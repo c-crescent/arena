@@ -30,7 +30,7 @@ import { pageAt } from '../decks/browse';
 import { cardBack, cardFace, portrait } from './pieces';
 import { COIN, currentTip, discovering, FOE, hiddenFace, ME, minionTile, placedMinion, render, resultKind, type Place, type View } from './render';
 import { paceOf, parseSettings, type Settings, type Speed, type Tip } from './settings';
-import { ANCIENT_CURSE, cardName, className, narrate, type LogLine } from './text';
+import { className, narrate, type LogLine } from './text';
 
 const SAVE_KEY = 'classic-arena:v2';
 const SETTINGS_KEY = 'classic-arena:settings';
@@ -323,7 +323,7 @@ function originOf(cause: Cause, shown: GameState): { cardId: string; look: Retur
   const minion = cause.from.startsWith('m:') ? findMinion(shown, Number(cause.from.slice(2))) : null;
   const cardId = cause.cardId ?? minion?.cardId ?? gone.get(cause.from)?.cardId;
   if (!cardId) return null;
-  const from = (cause.from === `h:${ME}` && !isSecretCard(cardId) ? castAt : null) ?? spotOf(keyEl(cause.from)) ?? gone.get(cause.from)?.spot ?? spotOf(keyEl(`h:${cause.who}`));
+  const from = (cause.from === `h:${ME}` && !isSecretCard(cardId) ? castAt : null) ?? (cause.from.startsWith('d:') ? pileSpot('deck', cause.who) : cause.from.startsWith('f:') ? spotOf(cause.who === ME ? one(`.hand-card[data-card="${cardId}"] .face`) : null) ?? pileSpot('fan', cause.who) : spotOf(keyEl(cause.from))) ?? gone.get(cause.from)?.spot ?? spotOf(keyEl(`h:${cause.who}`));
   return { cardId, look: lookOf(cardId), from };
 }
 
@@ -542,8 +542,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'secret': {
-      const label = beat.who === ME ? 'Your secret triggers' : 'Enemy secret triggers';
-      const mark = spotOf(keyEl(`s:${beat.who}-${Math.max(0, shown.players[beat.who].secrets.indexOf(beat.cardId))}`));
+      const label = beat.drawn ? `${beat.who === ME ? 'You draw' : 'Opponent draws'} this` : beat.who === ME ? 'Your secret triggers' : 'Enemy secret triggers';
+      const mark = beat.drawn ? pileSpot('deck', beat.who) : spotOf(keyEl(`s:${beat.who}-${Math.max(0, shown.players[beat.who].secrets.indexOf(beat.cardId))}`));
       step();
       sound('reveal');
       spellSound(cardDef(beat.cardId).name, 'cast');
@@ -563,7 +563,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       return;
     }
     case 'lost': {
-      const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} ${beat.cardId === ANCIENT_CURSE ? `${cardName(ANCIENT_CURSE)} strikes` : 'Mine explodes'}` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
+      const label = beat.how === 'exploded' ? `${beat.who === ME ? 'Your' : "Opponent's"} Mine explodes` : `${beat.who === ME ? 'Your card is' : "Opponent's card is"} ${beat.how}`;
       const held = () => shown.players[beat.who].hand.map((h) => h.iid);
       const hand = held();
       const spots = new Map(hand.map((iid) => [iid, handSpot(iid)]));
@@ -1251,6 +1251,8 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   }
   const events = opening ? all.slice(all.findIndex((e) => e.type === 'mulligan') + 1) : all;
   for (const beat of toBeats(events, action, ME)) {
+    if (beat.kind === 'draw') await showGifts(shown, after, action.player); // the Map shuffles its Monkey before it draws
+    if (v.game !== shown) return false;
     if (beat.kind === 'summon' && beat.cry && after.discovery) beat.cry = 'yes'; // its condition was met
     await show(beat, shown, after, action.player === FOE, action);
     if (v.game !== shown) return false;

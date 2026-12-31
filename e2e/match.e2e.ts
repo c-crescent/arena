@@ -1924,3 +1924,35 @@ test('with reduced motion a Discover only fades', ONE_SIZE, async ({ page }) => 
   await expect(page.locator('.hand-card')).toHaveCount(2);
   await expect(page.locator('#fx .mover')).toHaveCount(0);
 });
+
+for (const [card, line, target] of [
+  ['LOE_019t2', 'Golden Monkey turns your hand and deck into Legendary minions'],
+  ['LOE_079', 'Map to the Golden Monkey goes into your deck'],
+  ['LOE_007', "Cursed! goes into the opponent's hand"],
+  ['LOE_104', "The enemy Chillwind Yeti is shuffled into your deck", '.board.foe .minion'],
+  ['LOE_011', 'You play Reno Jackson'],
+  ['LOEA16_5', 'Mummy Zombie comes for you'],
+] as const) test(`${card} plays out on the board and in the log`, ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [card, YETI], 1, 10, { me: { hp: 5, deck: [{ iid: 9800, cardId: RAPTOR, costMod: 0 }] } });
+  await drag(page, await center(page, '.hand-card'), await center(page, target ?? '.board.mine'));
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText(line);
+  await settled(page);
+  await expect(page.locator('.hero-row.mine .deck-pile b')).toHaveText(['LOE_079', 'LOE_104'].includes(card) ? '2' : '1');
+  await expect(page.locator('.hand-card:visible')).toHaveCount(1);
+  if (card === 'LOE_011') await expect(page.locator('.hero-row.mine .hero b.hp')).toHaveText('30');
+  if (card === 'LOE_019t2') await expect(page.locator(`.hand-card[data-card="${YETI}"]`)).toHaveCount(0);
+});
+
+test('Cursed! and Ancient Curse strike at the start of the turn', ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  const card = (cardId: string, iid: number) => ({ iid, cardId, costMod: 0 });
+  await setUp(page, ['LOE_007t'], 0, 1, { me: { hp: 30, deck: [card('LOE_110t', 9800), card(YETI, 9801)] }, foe: { hand: [], deck: [card(YETI, 9900)], maxMana: 0, secrets: [] } });
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.hero-row.mine .hero b.hp')).toHaveText('21', { timeout: 15_000 });
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText('Cursed! deals 2 damage to your hero');
+  await expect(page.locator('.log')).toContainText('You draw Ancient Curse, which strikes');
+});

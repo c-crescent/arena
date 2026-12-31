@@ -1,6 +1,6 @@
 import { cardDef, hasDef } from '../engine/data';
 import type { Action, CardClass, GameEvent, GameState, PlayerId, Target } from '../engine/types';
-import { arrange, chosenCard, isSecretCard, putInPiles, REPLACES_ALL } from './playback';
+import { arrange, chosenCard, CURSED, curseDamage, isSecretCard, putInPiles, REPLACES_ALL } from './playback';
 
 const PSEUDO: Record<string, { name: string; text: string }> = {
   SHADOWFORM_1: { name: 'Mind Spike', text: 'Deal 2 damage.' },
@@ -51,7 +51,7 @@ export function choiceTexts(id: string): string[] {
   return (cardDef(id).text ?? '').replace(/^.*?Choose One(<\/b>)? -(<\/b>)?\s*/, '').split(/; or /).map(format);
 }
 
-export const ANCIENT_CURSE = 'LOE_110t';
+const ANCIENT_CURSE = 'LOE_110t';
 const DJINNI = 'LOE_053';
 
 export interface LogLine { who: PlayerId | null; text: string; cardId?: string; }
@@ -86,6 +86,7 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
   };
   const setSecrets = new Set(events.filter((e) => e.type === 'secretPlayed').map((e) => `${String(e.player)}:${String(e.cardId)}`));
   const stolen = new Set(events.filter((e) => e.type === 'secretStolen').map((e) => e.cardId));
+  const curses = curseDamage(events);
   for (const e of arrange(events, action)) {
     const who = (e.player ?? null) as PlayerId | null;
     const you = who === human;
@@ -93,6 +94,8 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
     const verb = (v: string) => `${subject} ${v}${you ? '' : 's'}`;
     const cardId = e.cardId as string | undefined;
     if (e.type === 'turnStart' && e.turn !== undefined) lines.push({ who, text: you ? 'Your turn' : "Opponent's turn" });
+    else if (curses.has(e)) lines.push({ who, text: `${cardName(CURSED)} deals ${String(e.amount)} damage to ${hero(who)}`, cardId: CURSED });
+    else if (e.type === 'triggered' && cardId === DJINNI && played) lines.push({ who, text: `${cardName(DJINNI)} copies ${cardName(played)}`, cardId: DJINNI });
     else if (e.type === 'cardPlayed') {
       const hidden = !you && isSecretCard(cardId!);
       lines.push(hidden ? { who, text: `${verb('play')} a secret` } : { who, text: `${verb('play')} ${cardName(cardId!)}${on(e)}`, cardId });
@@ -121,10 +124,9 @@ export function narrate(events: GameEvent[], before: GameState, after: GameState
       const card = (id: unknown) => (id ? cardName(id as string) : 'no minion');
       const result = e.won ? verb('win').split(' ')[1] : verb('lose').split(' ')[1];
       lines.push({ who, text: `${verb('joust')} with ${card(e.mine)} against ${card(e.theirs)} and ${result}`, ...(e.mine !== undefined && { cardId: e.mine as string }) });
-    } else if (e.type === 'drawCast') lines.push({ who, text: `${verb('draw')} ${cardName(cardId!)}, which casts itself`, cardId });
+    } else if (e.type === 'drawCast') lines.push({ who, text: `${verb('draw')} ${cardName(cardId!)}, which ${cardId === ANCIENT_CURSE ? 'strikes' : 'casts itself'}`, cardId });
     else if (e.type === 'shuffled') lines.push({ who, text: `${start(whose(e.iid))} is shuffled into ${side(who)} deck`, cardId });
-    else if (e.type === 'explode') lines.push({ who, text: cardId === ANCIENT_CURSE ? `${verb('draw')} ${cardName(cardId)}, which strikes` : `${cardName(cardId!)} explodes`, cardId });
-    else if (e.type === 'triggered' && cardId === DJINNI && played) lines.push({ who, text: `${cardName(DJINNI)} copies ${cardName(played)}`, cardId: DJINNI });
+    else if (e.type === 'explode') lines.push({ who, text: `${cardName(cardId!)} explodes`, cardId });
     else if (e.type === 'heroHealth') lines.push({ who, text: `${start(hero(who))} is set to ${String(e.hp)} Health` });
     else if (e.type === 'heroReplaced') lines.push({ who, text: `${you ? 'You become' : 'Opponent becomes'} Ragnaros the Firelord`, cardId });
     else if (e.type === 'secretStolen') lines.push({ who, text: `${verb('take')} the secret ${cardName(cardId!)}`, cardId });
