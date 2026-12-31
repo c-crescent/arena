@@ -1,4 +1,5 @@
 import { cardDef } from './data';
+import { hasDeathrattle } from './keywords';
 import { other } from './state';
 import type { GameState, Minion, PlayerId, Target } from './types';
 
@@ -206,8 +207,16 @@ const TARGET_SPECS: Record<string, TargetSpec> = {
   VAN_DREAM_05: S('anyMinion'),
   PRO_001b: S('anyCharacter'),
 
-  LOE_019: S('friendlyMinion'),
+  LOE_019: S('friendlyMinion', hasDeathrattle),
   LOE_105: S('anyMinion'),
+  // The League of Explorers, class cards
+  LOE_002: S('anyCharacter'),
+  LOE_002t: S('anyCharacter'),
+  LOE_017: S('anyMinion'),
+  LOE_104: S('enemyMinion'),
+
+  // Rafaam's artifact
+  LOEA16_3: S('anyMinion'),
 };
 
 const hasRoom = (s: GameState, p: PlayerId) => s.players[p].board.length < 7;
@@ -240,6 +249,8 @@ export const PLAY_REQUIREMENTS: Record<string, (state: GameState, p: PlayerId) =
   AT_025: (s, p) => s.players[other(p)].board.length >= 1,
   AT_062: hasRoom,
   BRM_017: (s, p) => hasRoom(s, p) && !!s.players[p].graveyard?.length,
+
+  LOEA16_5: hasRoom,
 };
 
 export function isElusive(m: Minion): boolean {
