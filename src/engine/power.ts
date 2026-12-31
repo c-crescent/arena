@@ -1,4 +1,5 @@
 // What the Hero Power costs, how often it can be used, and replacing it.
+import { cardDef } from './data';
 import type { PlayerState } from './types';
 
 const has = (pl: PlayerState, id: string) => pl.board.some((m) => m.cardId === id && !m.silenced);
@@ -19,3 +20,5 @@ export function setPower(pl: PlayerState, heroPowerId: string): void {
 }
 
 export const TOTEM_CHOICES = ['AT_132_SHAMANa', 'AT_132_SHAMANb', 'AT_132_SHAMANc', 'AT_132_SHAMANd'];
+// The data gives the upgraded power's Totems no tribe.
+export const isTotemCard = (id: string): boolean => cardDef(id).race === 'TOTEM' || TOTEM_CHOICES.includes(id);

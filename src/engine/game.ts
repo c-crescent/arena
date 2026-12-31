@@ -1,5 +1,6 @@
 import { TOTEM_CHOICES } from './power';
 import { attackTargets, canHeroAttack, canMinionAttack, resolveAttack } from './combat';
+import { choosesBoth } from './both';
 import { cardDef } from './data';
 import { withAnswers } from './discover';
 import { getScript } from './effects/index';
@@ -48,7 +49,7 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
     const def = cardDef(hand.cardId);
     const script = getScript(hand.cardId);
     const isSpell = def.type === 'SPELL';
-    const choices: (number | undefined)[] = script?.chooseOne
+    const choices: (number | undefined)[] = script?.chooseOne && !choosesBoth(state, player, hand.cardId)
       ? [0, 1]
       : hand.cardId === 'VAN_DS1_184'
         ? Array.from({ length: Math.min(3, pl.deck.length) }, (_, i) => i)

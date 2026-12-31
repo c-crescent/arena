@@ -1,5 +1,6 @@
 import { HERO_POWER_BY_CLASS } from './data';
 import { checkGameOver, emit, log, processDeaths, trigger } from './events';
+import { shiftAgain } from './hand';
 import { randInt, seedFromString, shuffle } from './rng';
 import { allMinions, createPlayer, other, refreshAll } from './state';
 import type { CardClass, GameState, PlayerId, PoolId } from './types';
@@ -99,6 +100,7 @@ function startTurn(state: GameState, p: PlayerId): void {
   log(state, 'turnStart', { player: p, turn: state.turn });
   // Start-of-turn effects, and the deaths they cause, come before the card for the turn.
   refreshAll(state);
+  shiftAgain(state, p);
   emit(state, { type: 'turnStart', player: p });
   processDeaths(state);
   if (state.phase !== 'PLAY') return;
@@ -136,6 +138,8 @@ export function endTurn(state: GameState, p: PlayerId): void {
   pl.shoutActive = false;
   delete pl.lockAndLoad;
   delete pl.powerTax;
+  delete pl.nextSpellCostsHealth;
+  delete pl.healingHurts;
   for (const m of pl.board) {
     if (m.tempWindfury) { m.windfury = false; delete m.tempWindfury; }
     if (m.cardId === 'AT_109' && !m.silenced) m.cannotAttack = true; // Argent Watchman
