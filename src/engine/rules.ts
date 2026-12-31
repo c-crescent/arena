@@ -14,6 +14,7 @@ export interface NewGameOptions {
   pool?: PoolId;
   openLists?: true;
   deckIds?: GameState['deckIds'];
+  life?: number; // what both heroes start with and heal up to, 30 unless given
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -22,8 +23,8 @@ export function createGame(opts: NewGameOptions): GameState {
     turn: 0,
     active: 0,
     players: [
-      createPlayer(opts.classes[0], HERO_POWER_BY_CLASS[opts.classes[0]]),
-      createPlayer(opts.classes[1], HERO_POWER_BY_CLASS[opts.classes[1]]),
+      createPlayer(opts.classes[0], HERO_POWER_BY_CLASS[opts.classes[0]], opts.life),
+      createPlayer(opts.classes[1], HERO_POWER_BY_CLASS[opts.classes[1]], opts.life),
     ],
     nextIid: 1,
     phase: 'MULLIGAN',

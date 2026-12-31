@@ -17,6 +17,8 @@ Notable changes to Classic HS, newest first. The format follows
 - Nine AI decks for Whispers of the Old Gods, one for each class, from tournaments and the ladder of 2016. Their tier shields
   come from playing each other.
 - The Collection shows all 877 cards.
+- An experimental setting, 40 life: both heroes start at 40 instead of 30, and heal up to it, in the Arena and in Constructed. It is
+  off by default and cannot be changed during a duel.
 
 ### Fixed
 - On a phone, the deck editor fills the screen from the first card on, and its filters no longer cover the search box.

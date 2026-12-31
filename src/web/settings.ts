@@ -19,8 +19,9 @@ export type Tip = (typeof TIPS)[number];
 
 // `scale` marks settings saved since both speeds share these names. Older ones are translated to the same pace.
 // `pool` is the card pool chosen last, which the pool screen offers first next time, `era` the era of Constructed chosen last,
-// `duels` the deck played last in each era and the one chosen last for the opponent, and `tracker` whether the deck tracker is open.
-export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; tracker: boolean; pool?: PoolId; era: EraId; duels: Partial<Record<EraId, Picks>>; }
+// `duels` the deck played last in each era and the one chosen last for the opponent, `tracker` whether the deck tracker is open,
+// and `life` what both heroes start the next match with: 40 is an experiment.
+export interface Settings { scale: 2; speed: Speed; mySpeed: Speed; volume: number; seen: Tip[]; tracker: boolean; life: 30 | 40; pool?: PoolId; era: EraId; duels: Partial<Record<EraId, Picks>>; }
 export interface Picks { deck?: string; opponent?: string; }
 const POOL_IDS: readonly PoolId[] = POOLS.filter((p) => p.ready).map((p) => p.id);
 const OLD_SPEED: Record<string, Speed> = { slow: 'normal', normal: 'fast', fast: 'very fast' };
@@ -51,6 +52,7 @@ export function parseSettings(raw: string | null): Settings {
     era: isEra(saved?.era) ? saved.era : 'TGT',
     // Settings from before the eras hold the two choices themselves.
     duels: Object.fromEntries(ERAS.map(({ id }) => [id, picksOf(((saved?.duels ?? { TGT: saved }) as Record<string, unknown>)[id])])),
+    life: saved?.life === 40 ? 40 : 30,
     ...(POOL_IDS.includes(pool as PoolId) && { pool: pool as PoolId }),
   };
 }

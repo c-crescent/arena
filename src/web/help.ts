@@ -35,13 +35,19 @@ export function tipHtml(tip: Tip): string {
     <button class="btn small primary" data-act="tip" data-arg="${tip}">Got it</button></aside>`;
 }
 
-function choice(title: string, setting: string, options: [string | number, string][], chosen: string | number): string {
-  return `<label><span>${title}</span><select data-setting="${setting}">${options.map(([value, name]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
+function choice(title: string, setting: string, options: [string | number, string][], chosen: string | number, locked = false): string {
+  return `<label><span>${title}</span><select data-setting="${setting}" ${locked ? 'disabled' : ''}>${options.map(([value, name]) => `<option value="${value}" ${value === chosen ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
 }
 const PACES = Object.keys(SPEEDS).map((s): [string, string] => [s, s[0].toUpperCase() + s.slice(1)]);
 
 const panel = (kind: string, title: string, body: string) => `<div class="backdrop" data-act="menu" data-arg="close"></div>
   <div class="menu ${kind}" role="dialog" aria-modal="true" aria-label="${title}"><div class="menu-panel">${body}</div></div>`;
+
+// A match keeps the life it started with, so this waits until it is over.
+function lifeChoice(life: Settings['life'], inMatch: boolean): string {
+  const locked = inMatch ? ' (locked in a duel)' : '';
+  return choice('40 life (experimental)', 'life', [[30, `Off${locked}`], [40, `On${locked}`]], life, inMatch);
+}
 
 export function menuHtml(settings: Settings, inMatch: boolean, canRedraft: boolean): string {
   return panel('popup', 'Settings', `
@@ -51,6 +57,7 @@ export function menuHtml(settings: Settings, inMatch: boolean, canRedraft: boole
     ${choice('Your animation speed', 'mySpeed', PACES, settings.mySpeed)}
     ${choice('Opponent speed', 'speed', PACES, settings.speed)}
     ${choice('Sound', 'volume', VOLUMES.map((n) => [n, String(n)]), settings.volume)}
+    ${lifeChoice(settings.life, inMatch)}
     <button class="btn" data-act="menu" data-arg="help">How to play</button>`);
 }
 
@@ -95,6 +102,6 @@ export function helpHtml(settings: Settings): string {
       <li>End turn turns green when you have nothing left to do.</li>
       <li>Log lists everything that has happened.</li>
       <li>The cards button above the gear opens the deck tracker: the cards left in your deck, by cost and never in their order. A + marks cards that were not in the deck you started with.</li>
-      <li>The gear in the bottom right corner has the speeds, the sound and a way to concede. During a draft or between matches it has New draft, which goes back to choosing a hero.</li></ul></section>
+      <li>The gear in the bottom right corner has the speeds, the sound and a way to concede. Between matches it can also turn on 40 life, an experiment that starts both heroes at 40 instead of 30 in the Arena and in Constructed. During a draft or between matches it has New draft, which goes back to choosing a hero.</li></ul></section>
     <button class="btn small" data-act="tips-again" data-arg="" ${settings.seen.length ? '' : 'disabled'}>${settings.seen.length ? 'Show the first-run tips again' : 'First-run tips are on'}</button>`);
 }
