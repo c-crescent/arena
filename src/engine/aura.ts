@@ -82,6 +82,7 @@ export function costAuraDelta(state: GameState, player: PlayerId, cardId: string
     if (cardId === 'AT_070') delta -= me.board.filter((m) => isRace(m, 'PIRATE')).length; // Skycap'n Kragg
   } else if (def.type === 'SPELL') {
     delta -= count(me, 'VAN_EX1_608');
+    if (cardId === 'LOE_113') delta -= me.board.filter((m) => isRace(m, 'MURLOC')).length; // Everyfin is Awesome
     if (cardId === 'GVG_052' && me.board.some((m) => m.damage > 0)) delta -= 4;
   }
   return delta;

@@ -3,7 +3,7 @@ import { cardDef } from './data';
 import type { Ctx } from './effects/cards';
 import { getScript, HERO_POWER_TARGETS } from './effects/index';
 import { emit, log, processDeaths, arrived, react } from './events';
-import { afterMinionPlayed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
+import { afterMinionPlayed, afterPowerUsed, counterSpell, redirectSpellTarget, secretPlayed } from './secrets';
 import { powerCost, powerUsesAllowed } from './power';
 import { findMinion, refreshAll, sameTarget, velenMult } from './state';
 import { isElusive, PLAY_REQUIREMENTS, validTargets } from './targets';
@@ -19,6 +19,13 @@ function battlecry(def: CardDef, c: Ctx): void {
   const twice = (def.mechanics ?? []).includes('BATTLECRY') && !script.chooseOne && !TRANSFORMS_ONCE.has(def.id)
     && c.state.players[c.player].board.some((m) => m.cardId === 'LOE_077' && !m.silenced);
   for (let i = twice ? 2 : 1; i > 0; i--) script.battlecry(c);
+}
+
+// Tunnel Trogg counts the crystals. A countered spell never gets here.
+function overload(state: GameState, p: PlayerId, def: CardDef): void {
+  if (!def.overload) return;
+  state.players[p].overloadPending += def.overload;
+  react(state, { type: 'overload', player: p, amount: def.overload });
 }
 
 const isSecret = (def: CardDef) => (def.mechanics ?? []).includes('SECRET');
@@ -85,11 +92,14 @@ export function playCard(
     battlecry(def, { state, player: p, target, choice, source: m, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
     pl.minionsPlayedThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
+    overload(state, p, def);
     processDeaths(state);
     afterMinionPlayed(state, p, m);
     const stayed = findMinion(state, m.iid);
-    if (stayed) arrived(state, stayed.owner, stayed);
+    if (stayed) {
+      react(state, { type: 'afterMinionPlayed', player: p, iid: stayed.iid, cardId: stayed.cardId });
+      arrived(state, stayed.owner, stayed);
+    }
   } else if (def.type === 'SPELL') {
     if (pl.preparationActive) pl.preparationActive = false;
     if (isSecret(def)) pl.nextSecretCostZero = false;
@@ -108,7 +118,7 @@ export function playCard(
     } else if (isSecret(def)) {
       emit(state, { type: 'afterSpellCast', player: p, cardId: hand.cardId });
     } else {
-      if (def.overload) pl.overloadPending += def.overload;
+      overload(state, p, def);
       // What the "whenever" effects killed is gone before the spell does anything.
       processDeaths(state);
       const t = redirectSpellTarget(state, p, target);
@@ -126,7 +136,7 @@ export function playCard(
     processDeaths(state);
     battlecry(def, { state, player: p, target, choice, combo, sd: 0 });
     pl.cardsPlayedThisTurn += 1;
-    if (def.overload) pl.overloadPending += def.overload;
+    overload(state, p, def);
   }
   refreshAll(state);
   processDeaths(state);
@@ -196,6 +206,7 @@ export function usePower(state: GameState, p: PlayerId, target?: Target, choice?
   // Inspire answers once the power and its deaths are done.
   if (state.phase !== 'PLAY') return;
   emit(state, { type: 'inspire', player: p });
+  afterPowerUsed(state, p);
   refreshAll(state);
   processDeaths(state);
 }

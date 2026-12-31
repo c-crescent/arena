@@ -208,6 +208,11 @@ const TARGET_SPECS: Record<string, TargetSpec> = {
 
   LOE_019: S('friendlyMinion'),
   LOE_105: S('anyMinion'),
+  // The League of Explorers, class cards
+  LOE_002: S('anyCharacter'),
+  LOE_002t: S('anyCharacter'),
+  LOE_017: S('anyMinion'),
+  LOE_104: S('enemyMinion'),
 };
 
 const hasRoom = (s: GameState, p: PlayerId) => s.players[p].board.length < 7;

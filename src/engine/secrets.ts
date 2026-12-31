@@ -10,6 +10,7 @@ const SECRET_IDS = new Set([
   'VAN_EX1_294', 'VAN_EX1_295', 'VAN_EX1_379', 'VAN_EX1_533', 'VAN_EX1_554',
   'VAN_EX1_594', 'VAN_EX1_609', 'VAN_EX1_610', 'VAN_EX1_611', 'VAN_tt_010',
   'FP1_018', 'FP1_020', 'AT_002', 'AT_060', 'AT_073',
+  'LOE_021', 'LOE_027',
 ]);
 
 const doomed = (m: Minion) => m.pendingDestroy || health(m) <= 0;
@@ -111,6 +112,17 @@ export function afterHeroAttacked(state: GameState, p: PlayerId): void {
   P.summon(state, p, 'VAN_CS2_125');
 }
 
+// Dart Trap answers with the Inspire minions, once the power itself is over.
+export function afterPowerUsed(state: GameState, player: PlayerId): void {
+  const owner = other(player);
+  const targets = P.enemyCharacters(state, owner);
+  if (state.phase !== 'PLAY' || !targets.length) return;
+  noteUntriggered(state, owner, ['LOE_021']);
+  if (!state.players[owner].secrets.includes('LOE_021')) return;
+  revealSecret(state, owner, 'LOE_021');
+  P.dealDamage(state, pick(state, targets), secretDamage(state, owner, 5), { player: owner });
+}
+
 export function counterSpell(state: GameState, caster: PlayerId): boolean {
   const defender = other(caster);
   const s = state.players[defender].secrets;
@@ -142,16 +154,27 @@ export function afterMinionPlayed(state: GameState, player: PlayerId, m: Minion)
   const hero = m.cardId === 'VAN_EX1_323' && state.players[player].heroPowerId === 'VAN_EX1_tk33' && !findMinion(state, m.iid);
   const played = findMinion(state, m.iid);
   if (played && !doomed(played)) noteUntriggered(state, defender, ['VAN_EX1_379', 'VAN_EX1_609', ...(hasRoom(state, defender) ? ['VAN_EX1_294'] : [])]);
+  const crowded = state.players[player].board.filter((x) => x.iid !== m.iid).length >= 3;
+  if (crowded && (played || hero)) noteUntriggered(state, defender, ['LOE_027']);
   for (const id of [...state.players[defender].secrets]) {
     const live = findMinion(state, m.iid);
     if (live && live.owner !== player) return;
-    const hit = hero || (live !== undefined && !doomed(live));
+    // Sacred Trial leaves its Health, so Snipe and Repentance still answer behind it.
+    const hit = hero || (live !== undefined && health(live) > 0);
     switch (id) {
-      case 'VAN_EX1_294':
+      case 'VAN_EX1_294': {
         // Until Patch 7.1 a minion that had already left play was still copied, in its printed state.
         if (!hasRoom(state, defender)) break;
         revealSecret(state, defender, id);
-        P.summon(state, defender, m.cardId, undefined, live);
+        const copy = P.summon(state, defender, m.cardId, undefined, live);
+        if (copy) copy.pendingDestroy = false; // a copy of what Sacred Trial destroyed lives on
+        break;
+      }
+      case 'LOE_027':
+        // It also went off for Lord Jaraxxus once he had become the hero, and did nothing.
+        if (!crowded || !(live || hero)) break;
+        revealSecret(state, defender, id);
+        if (live) P.destroy(live);
         break;
       case 'VAN_EX1_379':
         if (!hit) break;
