@@ -131,6 +131,28 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_093', 2], // Consecration
     ['VAN_CS2_097', 2], // Truesilver Champion
   ) },
+  // Turna's N'Zoth Paladin of May 2016, hearthstonetopdecks.com/decks/turnas-nzoth-paladin-hearthstone-eu-spring-prelims-2016
+  { id: 'nzoth-paladin', heroClass: 'PALADIN', cards: list(
+    ['OG_198', 2], // Forbidden Healing
+    ['VAN_EX1_619', 2], // Equality
+    ['VAN_EX1_066', 1], // Acidic Swamp Ooze
+    ['VAN_NEW1_021', 2], // Doomsayer
+    ['VAN_NEW1_020', 2], // Wild Pyromancer
+    ['VAN_EX1_382', 2], // Aldor Peacekeeper
+    ['VAN_EX1_007', 2], // Acolyte of Pain
+    ['VAN_EX1_556', 1], // Harvest Golem
+    ['VAN_CS2_093', 2], // Consecration
+    ['LOE_017', 2], // Keeper of Uldaman
+    ['VAN_CS2_097', 2], // Truesilver Champion
+    ['OG_272', 2], // Twilight Summoner
+    ['BRM_001', 2], // Solemn Vigil
+    ['VAN_EX1_110', 1], // Cairne Bloodhoof
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['VAN_EX1_354', 1], // Lay on Hands
+    ['OG_229', 1], // Ragnaros, Lightlord
+    ['VAN_EX1_383', 1], // Tirion Fordring
+    ['OG_133', 1], // N'Zoth, the Corruptor
+  ) },
   // Eloise's Dragon Druid of August 2015, hearthstonetopdecks.com/decks/eloises-grand-tournament-dragon-druid
   { id: 'dragon-druid', heroClass: 'DRUID', winRate: 55.2, cards: list(
     ['VAN_EX1_169', 2], // Innervate
