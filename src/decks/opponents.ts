@@ -238,6 +238,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_089', 1], // Arcane Golem
     ['AT_087', 2], // Argent Horserider
   ) },
+  // J4CKIECHAN's N'Zoth Hunter of August 2016, hearthstonetopdecks.com/decks/j4ckiechans-nzoth-hunter-august-2016-season-29
+  { id: 'nzoth-hunter', heroClass: 'HUNTER', cards: list(
+    ['OG_179', 2], // Fiery Bat
+    ['VAN_EX1_012', 1], // Bloodmage Thalnos
+    ['VAN_NEW1_021', 2], // Doomsayer
+    ['AT_058', 2], // King's Elekk
+    ['BRM_013', 2], // Quick Shot
+    ['VAN_EX1_609', 2], // Snipe
+    ['VAN_NEW1_031', 2], // Animal Companion
+    ['VAN_EX1_617', 2], // Deadly Shot
+    ['AT_056', 2], // Powershot
+    ['OG_216', 2], // Infested Wolf
+    ['VAN_DS1_183', 2], // Multi-Shot
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['OG_309', 1], // Princess Huhuran
+    ['VAN_EX1_534', 2], // Savannah Highmane
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_211', 2], // Call of the Wild
+    ['OG_133', 1], // N'Zoth, the Corruptor
+  ) },
   // Amaz's Tempo Mage of August 2015, hearthstonetopdecks.com/decks/amazs-grand-tournament-tempo-mage
   { id: 'tempo-mage', heroClass: 'MAGE', winRate: 53.4, cards: list(
     ['VAN_NEW1_012', 2], // Mana Wyrm
