@@ -1956,3 +1956,87 @@ test('Cursed! and Ancient Curse strike at the start of the turn', ONE_SIZE, asyn
   await expect(page.locator('.log')).toContainText('Cursed! deals 2 damage to your hero');
   await expect(page.locator('.log')).toContainText('You draw Ancient Curse, which strikes');
 });
+
+const [CTHUN, YOGG] = ['OG_280', 'OG_134'];
+// Keeps what was shown beside the board, with whether all of it was on the screen.
+async function watchReveals(page: Page): Promise<() => Promise<{ label: string; cls: string; atk: string; hp: string; fits: boolean }[]>> {
+  await page.evaluate(() => {
+    const seen = new Map<string, unknown>();
+    Object.assign(window, { reveals: seen });
+    const look = () => {
+      const el = document.querySelector('.reveal');
+      const label = el?.querySelector('em')?.textContent;
+      if (el && label) {
+        const boxes = [el.querySelector('em')!, el.querySelector('.face')!].map((e) => e.getBoundingClientRect());
+        const fits = boxes.every((b) => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight);
+        seen.set(label, { label, cls: el.className, atk: el.querySelector('.now.atk')?.textContent ?? '', hp: el.querySelector('.now.hp')?.textContent ?? '', fits });
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () => page.evaluate(() => [...(window as unknown as { reveals: Map<string, never> }).reveals.values()]);
+}
+
+test('C\'Thun appears with his new numbers when he grows, and his card in hand shows them', async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['OG_281', CTHUN], 2, 10, { me: { cthun: { attack: 2, health: 2, seen: true } } });
+  const card = page.locator(`.hand-card[data-card="${CTHUN}"]`);
+  await expect(card).toHaveAccessibleName(/8 attack, 8 health/);
+  const seen = await watchReveals(page);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(card).toHaveAccessibleName(/10 attack, 10 health/);
+  await settled(page);
+  await expect(page.locator('.reveal')).toHaveCount(0);
+  const shown = await seen();
+  expect(shown.at(-1)).toMatchObject({ label: "Your C'Thun: 10/10", atk: '10', hp: '10' });
+  expect(shown.every((r) => r.fits)).toBe(true);
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText("Your C'Thun grows to 10/10");
+});
+
+for (const calm of [false, true]) test(`Yogg-Saron shows each spell he casts, and the log lists them${calm ? ', also with reduced motion' : ''}`, calm ? ONE_SIZE : {}, async ({ page }) => {
+  if (calm) await page.emulateMedia({ reducedMotion: 'reduce' });
+  await quickMatch(page);
+  await setUp(page, [YOGG, YETI], 2, 10, { me: { spellsCastThisGame: 6 } });
+  const seen = await watchReveals(page);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect.poll(async () => (await seen()).at(-1)?.label, { timeout: 20_000 }).toBe('Yogg-Saron casts 6 of 6');
+  await expect(page.locator('.reveal')).toHaveCount(0);
+  await expect(page.locator('#fx .mover')).toHaveCount(0);
+  const shown = await seen();
+  expect(shown.map((r) => r.label)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Yogg-Saron casts ${n} of 6`));
+  expect(shown.every((r) => r.fits)).toBe(true);
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log li', { hasText: 'Yogg-Saron casts' })).toHaveCount(6);
+});
+
+for (const [card, line, extra, count] of [
+  ['OG_122', 'You get 2 copies of Bananas', {}, 3],
+  ['OG_090', 'You get ', {}, 4],
+  ['OG_254', 'Opponent loses 2 secrets', { foe: { secrets: ['VAN_EX1_289', 'VAN_EX1_295'] } }, 1],
+  ['OG_118', 'Your Hero Power becomes', {}, 1],
+  ['OG_027', 'Your Chillwind Yeti becomes', {}, 1],
+  ['OG_101', 'spending 10 Mana', {}, 1],
+  ['OG_239', 'Chillwind Yeti dies', {}, 5],
+] as const) test(`${card} plays out on the board and in the log`, ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [card, YETI], 2, 10, extra);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText(line);
+  await settled(page);
+  await expect(page.locator('.hand-card:visible')).toHaveCount(count);
+  await expect(page.locator('.foe .secret')).toHaveCount(0);
+});
+
+test('a spell after Cho\'gall shows its cost in red and is paid with Health', ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, ['OG_121', FIREBALL], 1);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.hand-card .cost-now.blood')).toHaveText('4');
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator('.hero-row.mine .hero b.hp')).toHaveText('26');
+  await expect(page.locator('.hero-row.mine .mana > span')).toHaveText('3/10');
+});

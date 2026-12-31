@@ -61,7 +61,21 @@ export const MOMENTS = {
   discover: { file: 'Choice Discover FX Gears Sound', volume: 0.7 }, // the cards to choose from open
   reno: { file: 'RenoJackson Battlecry Start Short Sound', volume: 0.8 }, // heals his hero
   runts: { file: 'WobblingRunts CustomSpawn Sound', volume: 0.7 }, // fall apart into three
+  cthun: { file: 'Cthun Ritual Sound', volume: 0.7 }, // grows, wherever he is
+  yogg: { file: 'Yogg Saron CustomSummon Sound', volume: 0.8 }, // begins to cast
+  tasty: { file: 'Boogeymonster Tasty Impact Sound', volume: 0.8 }, // has eaten a minion
+  bananas: { file: 'Banana Impact Sound', volume: 0.7 },
+  fandral: { file: 'Fandral CustomSummon Sound', volume: 0.7 },
+  veknilash: { file: 'Veknilash CustomSpawn Sound', volume: 0.7 }, // joins his twin
+  ancientOne: { file: 'AncientOne CustomSpawn Sound', volume: 0.8 }, // two Bloods become one
+  gnoll: { file: 'CorruptedHogger CustomSpawn Sound', volume: 0.7 },
+  slime: { file: 'SwampMuck CustomSpawn Sound', volume: 0.6 },
   portraitCracks: { file: 'Hero portrait crack 1', volume: 0.9 }, // a defeated hero, before the explosion
+};
+
+// Minions heard as they appear, besides their own voice.
+export const SUMMONED: Record<string, keyof typeof MOMENTS> = {
+  LOE_089t: 'runts', OG_044: 'fandral', OG_319: 'veknilash', OG_173a: 'ancientOne', OG_318t: 'gnoll', OG_202c: 'slime', OG_249a: 'slime', OG_314b: 'slime',
 };
 
 // By card or hero power name: `cast` is heard as it is used, `hit` as it lands on what it hurts.
@@ -212,4 +226,45 @@ export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Map to the Golden Monkey': { cast: 'LOE2 Library MapBowl BigMove Sound 01' },
   'Raven Idol': { cast: 'Innervate Untargeted AE Sound' },
   'Roaring Torch': { cast: 'FX FireballEvent01 BirthStart 01', hit: 'FX FireballEvent04 SpellImpact 01' },
+
+  // Whispers of the Old Gods. The wiki has Evolve's, Embrace the Shadow's and the Hammer of Twilight's; the rest borrow a
+  // related card's.
+  'Evolve': { cast: 'Evolve Impact Sound' },
+  'Embrace the Shadow': { cast: 'EmbraceShadow FX On Sound' },
+  'Hammer of Twilight': { cast: 'Hammertwilight Impact Sound' },
+  'A Light in the Darkness': { cast: 'Spell HolyLight cast 1' },
+  'Blood To Ichor': { cast: 'Shared Rage InnerRage Impact 1', hit: 'Splash Impact Sound' },
+  'Blood Warriors': { cast: 'Rage CommandingShout Cast Horn Sound' },
+  'Bloodthistle Toxin': { cast: 'Rogue Vanish Impact 1' },
+  'Briarthorn Toxin': { cast: 'Rogue DeadlyPoison Impact 1' },
+  "Cabalist's Tome": { cast: 'Mage ArcaneIntellect Cast 1' },
+  'Call of the Wild': { cast: 'Hunter Animal Companion' },
+  'DOOM!': { cast: 'Warlock TwistingNether Impact 1' },
+  'Divine Strength': { cast: 'Spell BlessingOfMight target 1' },
+  'Fadeleaf Toxin': { cast: 'Rogue Vanish Impact 1' },
+  'Feral Rage': { cast: 'Druid Shapeshift Cast 1' },
+  'Firebloom Toxin': { cast: 'Fireblast Missile Blue', hit: 'Fireblast Impact Blue' },
+  'Forbidden Flame': { cast: 'FX FireballEvent01 BirthStart 01', hit: 'FX FireballEvent04 SpellImpact 01' },
+  'Forbidden Healing': { cast: 'Spell LayOnHands target 1' },
+  'Forbidden Ritual': { cast: 'GroundTentacles CustomSpawn Sound' },
+  'Forbidden Shaping': { cast: 'UnstablePortal Untargetted Sound 01' },
+  'Infest': { cast: 'Corrupt Impact Sound' },
+  'Journey Below': { cast: 'Priest ShadowWordPain Impact 1' },
+  'Kingsblood Toxin': { cast: 'Rogue DeadlyPoison Impact 1' },
+  "Mark of Y'Shaarj": { cast: 'Shadowbuff Impact Sound' },
+  'On the Hunt': { cast: 'Hunter Animal Companion', hit: 'Arrow Targeted Impact 01' },
+  'Power Word: Tentacles': { cast: 'STWOG Tentacle Squish Sound 01' },
+  'Primal Fusion': { cast: 'Shaman TotemicMight Impact' },
+  'Rallying Blade': { cast: 'Spell BlessingOfKings target 1' },
+  'Renounce Darkness': { cast: 'Priest Shadowform Cast 1' },
+  'Shadow Strike': { cast: 'Rogue Eviscerate Cast 1', hit: 'Rogue Eviscerate Impact 1' },
+  'Shadow Word: Horror': { cast: 'Priest ShadowWordPain Impact 1' },
+  'Shatter': { cast: 'Shatter FrozenMinion CustomDeath Sound' },
+  'Spreading Madness': { cast: 'Corrupted AE Sound', hit: 'Shadowbuff Impact Sound' },
+  'Stand Against Darkness': { cast: 'Spell Redemption target 1' },
+  'Stormcrack': { cast: 'Lightning Targeted Whoosh 01', hit: 'Shared Lightning Impact 1' },
+  'Tentacles for Arms': { cast: 'STWOG Tentacle Squish Sound 02' },
+  'The Tidal Hand': { cast: 'Splash Impact Sound' },
+  'Thistle Tea': { cast: 'Innervate Untargeted AE Sound' },
+  'Wisps of the Old Gods': { cast: 'EtherealWispy CustomSpawn Sound' },
 };

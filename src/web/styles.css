@@ -51,9 +51,11 @@ button:active:enabled:not(.hand-card, .minion, .hero, .power), .deck li:has(.tak
 .face .plain .atk { bottom: -2%; left: -4%; background: var(--atk); }
 .face .plain .hp { bottom: -2%; right: -4%; background: var(--hp); }
 /* A changed cost covers the printed gem, in green when cheaper and red when dearer, outlined so it reads on any art. */
-.grown { position: absolute; bottom: 10%; left: 6%; padding: .2em .4em; border-radius: .4em; background: #1d7a35; color: #fff; font: bold 1.3em/1 Georgia, serif; }
+.now { position: absolute; top: 78.5%; width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%; font: bold 2.1em/1 Georgia, serif; -webkit-text-stroke: .14em #120804; paint-order: stroke fill; }
+.now.atk { left: 12%; background: radial-gradient(circle at 40% 35%, #f3d36a, #b8901f 60%, #6e5208); } .now.hp { right: 9%; background: radial-gradient(circle at 40% 35%, #ea5a4a, #9c241c 60%, #5a0f0a); }
+.now.up { color: #4eff3a; } .now.down { color: #ff4a3a; } .now.long { font-size: 1.6em; width: 1.97em; height: 1.97em; }
 .cost-now { position: absolute; top: 9.5%; left: 7.5%; width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5aa2f0, #1d56a3 60%, #0f3470); box-shadow: 0 0 0 .06em #0c1f3d; font: bold 2.1em/1 Georgia, serif; -webkit-text-stroke: .14em #120804; paint-order: stroke fill; }
-.cost-now.less { color: #4eff3a; } .cost-now.more { color: #ff4a3a; }
+.cost-now.blood { background: radial-gradient(circle at 40% 35%, #ff6a5a, #a8160c 60%, #5a0805); color: #fff; } .cost-now.less { color: #4eff3a; } .cost-now.more { color: #ff4a3a; }
 
 .pick { --w: clamp(98px, 25vw, 235px); transition: transform .12s; border-radius: 12px; }
 button.pick:hover { transform: translateY(-6px); }
@@ -236,6 +238,7 @@ button.pick:hover { transform: translateY(-6px); }
 .choice { width: 220px; min-height: 130px; padding: 18px; background: var(--panel2); border: 2px solid var(--gold); border-radius: 12px; font-size: 18px; } .choice:hover { background: #42331f; }
 .reveal { --w: clamp(130px, 17vw, 210px); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: none; }
 .reveal em { display: block; position: relative; z-index: 1; margin: 0 auto calc(var(--w) * -.08); width: max-content; max-width: 100%; padding: 3px 10px; border-radius: 8px; background: #000c; color: var(--gold); font-style: normal; font-size: 15px; text-align: center; }
+.reveal.fizzled .face { filter: grayscale(.9) brightness(.6); } .reveal.fizzled::after { content: 'No effect'; position: absolute; left: 50%; top: 45%; translate: -50%; padding: 3px 10px; border-radius: 8px; background: #000d; color: #ffb3a3; font-size: 16px; white-space: nowrap; }
 .match .table { touch-action: none; }
 .hand-card.dragged .face { opacity: .3; }
 .carried { --w: calc(var(--hand) * 1.15); position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 10px 18px #000); transition: scale .12s, opacity .12s; }
