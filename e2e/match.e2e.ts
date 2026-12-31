@@ -1757,6 +1757,49 @@ test('damage to a hero sounds like any other, but Life Tap only as itself, and c
   await expect.poll(spoken).toContain(blow);
 });
 
+// Every wiki file played, by name. Each counts as started, so nothing falls back to a recording.
+async function wikiSounds(page: Page): Promise<(pattern: RegExp) => Promise<number>> {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    Object.assign(window, { spoken });
+    HTMLMediaElement.prototype.play = function () { if (this.src.startsWith('https:')) spoken.push(this.src.split('/').pop()!); queueMicrotask(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve(); };
+  });
+  return async (pattern) => (await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).filter((file) => pattern.test(file)).length;
+}
+
+test('picking up, putting back, playing and refusing a card are each heard once', ONE_SIZE, async ({ page }) => {
+  const heard = await wikiSounds(page);
+  const [pickUp, putBack, play, spend, refused] = [/DrawFromHand/, /^Card_mouse_away/, /^Play_card_from_hand/, /^Mana_crystal_expend/, /^UI_no_can_do/];
+  await quickMatch(page);
+  await setUp(page, [YETI, 'VAN_EX1_561'], 0, 4, { foe: { board: [], secrets: [] } });
+  await page.mouse.click(5, 5); // a page is silent until it is clicked
+  await drag(page, await center(page, '.hand-card'), await center(page, '.hand-card', 1));
+  await expect.poll(() => heard(putBack)).toBe(1);
+  expect([await heard(pickUp), await heard(play), await heard(spend)]).toEqual([1, 0, 0]);
+  await drag(page, await center(page, '.hand-card', 1), await center(page, '.field')); // costs 9
+  await expect.poll(() => heard(refused)).toBe(1);
+  expect(await heard(pickUp)).toBe(1);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(1);
+  await settled(page);
+  expect([await heard(pickUp), await heard(putBack), await heard(play), await heard(spend), await heard(refused)]).toEqual([2, 1, 1, 1, 1]);
+});
+
+test('an attack, a Hero Power and Fatigue have their own sounds', ONE_SIZE, async ({ page }) => {
+  const heard = await wikiSounds(page);
+  await quickMatch(page);
+  await setUp(page, [], 1, 10, { me: { heroClass: 'WARLOCK', heroPowerId: 'VAN_HERO_07bp', heroPowerUsed: false, powerUses: 0, deck: [], fatigue: 0 }, foe: { secrets: [] } });
+  await drag(page, await center(page, '.board.mine button.minion'), await center(page, '.hero-row.foe .hero'));
+  await expect.poll(() => heard(/^FX_Minion_AttackLaunch/)).toBe(1);
+  await settled(page);
+  const blows = await heard(/^FX_Minion_AttackImpact/);
+  await page.locator('.power[data-act="power"]').click(); // Life Tap, with no card left to draw
+  await expect.poll(() => heard(/^Fatigue_ReaperStrike/)).toBe(1);
+  await settled(page);
+  expect(await heard(/^Hero_power_icon_flip_off/)).toBe(1);
+  expect(await heard(/^FX_Minion_AttackImpact/)).toBe(blows);
+});
+
 test('a weapon that wears, one that breaks and a lost Taunt each have their own sound', ONE_SIZE, async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];

@@ -50,8 +50,12 @@ export const INTERFACE: Partial<Record<Sound, string[]>> = {
 // Heard after an interface sound, this many milliseconds later: the button turning over after its click.
 export const THEN: Partial<Record<Sound, { file: string; after: number }>> = { end: { file: 'FX EndTurnFlip', after: 100 } };
 
-// Moments with no recording of our own, so they are silent when the wiki does not answer.
-export const MOMENTS = {
+// Moments with no recording of their own here. When the wiki does not answer they use the one named by `instead`, or are silent.
+// One of several files is picked at random.
+// A `soft` one is left out where a page cannot set how loud it is, as on iPhones.
+interface Moment { file: string | string[]; volume: number; instead?: Sound; soft?: true; }
+const table = <Name extends string>(moments: Record<Name, Moment>): Record<Name, Moment> => moments;
+export const MOMENTS = table({
   buttonHover: { file: 'Small Mouseover', volume: 0.5 },
   enemyPass: { file: 'FX EndTurn Enemy', volume: 0.7 }, // the opponent handing the turn back
   battlecry: { file: 'Battlecry 1', volume: 0.6 }, // only when it does something
@@ -71,7 +75,18 @@ export const MOMENTS = {
   gnoll: { file: 'CorruptedHogger CustomSpawn Sound', volume: 0.7 },
   slime: { file: 'SwampMuck CustomSpawn Sound', volume: 0.6 },
   portraitCracks: { file: 'Hero portrait crack 1', volume: 0.9 }, // a defeated hero, before the explosion
-};
+
+  // What you do in a match.
+  refused: { file: 'UI no can do', volume: 0.6, instead: 'unselect' }, // an action the rules do not allow now
+  pickUp: { file: 'FX MinionSummon01 DrawFromHand 01', volume: 0.5, instead: 'hover' }, // a card leaves the hand with the pointer
+  putBack: { file: 'Card mouse away', volume: 0.5, instead: 'hover' }, // it returns, or aiming ends without a target
+  playCard: { file: ['Play card from hand 1', 'Play card from hand 2', 'Play card from hand 3'], volume: 0.5 },
+  spendMana: { file: 'Mana crystal expend', volume: 0.25, soft: true },
+  lunge: { file: 'FX Minion AttackLaunch', volume: 0.5 },
+  powerUsed: { file: 'Hero power icon flip off', volume: 0.4 },
+  powerReady: { file: 'Hero power icon flip on', volume: 0.4 },
+  fatigue: { file: ['Fatigue ReaperStrike 01', 'Fatigue ReaperStrike 02', 'Fatigue ReaperStrike 03'], volume: 0.8, instead: 'hit' },
+});
 
 // Minions heard as they appear, besides their own voice.
 export const SUMMONED: Record<string, keyof typeof MOMENTS> = {

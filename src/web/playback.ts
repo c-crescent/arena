@@ -11,7 +11,7 @@ import { LIFE_TAP, dealsDamage, destroys, splits } from './looks';
 
 // What made something happen. A null cardId is the minion at `from`, which the engine names only by its number.
 export interface Cause { who: PlayerId; cardId: string | null; from: string; }
-export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; quiet?: true; }
+export interface Hit { key: string; amount: number; type: 'damage' | 'heal' | 'armor' | 'shield'; quiet?: true; fatigue?: true; }
 
 // One visible moment of an action. A null cardId is a card the human may not see. `lit` are the minions and weapons whose
 // triggers brought it about.
@@ -181,7 +181,7 @@ export function toBeats(events: GameEvent[], action: Action, human: PlayerId): B
       }
       case 'damage': case 'heal': if (e === paid) { beats.push({ kind: 'hits', hits: [{ key: `h:${who}`, amount: e.amount as number, type: 'damage' }] }); break; }
         if (curses.has(e)) acting = { who, cardId: CURSED, from: `f:${who}` };
-        hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type }, e);
+        hit({ key: e.kind === 'hero' ? `h:${who}` : `m:${iid}`, amount: e.amount as number, type: e.type, ...(e.type === 'damage' && arranged[i + 1]?.type === 'fatigue' && { fatigue: true }) }, e);
         if (acting && /^[df]:/.test(acting.from)) acting = null; // done with one blow
         break;
       case 'armor': {

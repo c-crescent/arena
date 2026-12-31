@@ -110,6 +110,9 @@ function watchTable(): void {
   const turned = old.active !== table.active;
   table.sides.forEach(({ side: now }, p) => {
     const { side: was } = old.sides[p];
+    const volume = p === ME ? 1 : 0.6;
+    if (!turned && now.mana < was.mana && now.max >= was.max) moment('spendMana', { volume });
+    if (now.used !== was.used && now.power === was.power) moment(now.used ? 'powerUsed' : 'powerReady', { volume });
     if (now.owed > was.owed) sound('overload');
     if (!turned && was.max && (now.max > was.max || now.mana > was.mana) && shownCard !== COIN) sound('mana');
   });
@@ -200,6 +203,18 @@ function hint(text: string): void {
   clearTimeout(hintTimer);
   hintTimer = window.setTimeout(() => { v.hint = ''; if (v.game) update(); }, 1600);
   update();
+}
+
+// Says why something cannot be done now.
+function refuse(why: string): void {
+  moment('refused');
+  hint(why);
+}
+
+// What was picked up goes back, or the aim is given up.
+function letBe(): void {
+  if (v.sel) moment('putBack');
+  v.sel = null;
 }
 
 async function pause(ms: number): Promise<void> {
@@ -308,6 +323,8 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
   const face = cardId ? cardFace(cardId) : hiddenFace();
   const minion = cardId !== null && cardDef(cardId).type === 'MINION';
   let at: Spot | null = dropped?.iid === beat.iid ? dropped.spot : handSpot(beat.iid);
+  // One that waited on the board for its target was heard when it was put there.
+  if (cardId !== COIN && !(dropped?.iid === beat.iid && !dropped.spot)) moment('playCard', { volume: beat.who === ME ? 1 : 0.6 });
   dropped = null;
   const from = slow ? pileSpot('fan', FOE) : null;
   step();
@@ -457,6 +474,7 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   // Life Tap's own sound is enough for the damage it does to its hero.
   const struck = damaged.filter((h) => !h.quiet);
   if (landing) sound(hero ? 'slash' : landing.force >= 0.5 ? 'smash' : 'hit');
+  else if (struck.some((h) => h.fatigue)) moment('fatigue');
   else if (struck.length && !(origin && thrown.length)) sound('hit');
   if (shields.size) sound('pop');
   if (healed.length) sound('heal');
@@ -642,6 +660,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       if (!from || !to) return;
       lunger = beat.from;
       if (beat.from.startsWith('m:')) voice(findMinion(shown, Number(beat.from.slice(2)))?.cardId ?? '', 'attack');
+      moment('lunge', { delay: tempo.calm ? 0 : (50 + 150 * force(beat.damage)) * tempo.pace }); // as it springs forward
       blow = await lunge(() => keyEl(beat.from), to, beat.from, beat.to, force(beat.damage));
       lunger = null;
       lunging = blow !== null;
@@ -1491,8 +1510,8 @@ function advance(sel: Selection, go: boolean): void {
 
 function clickAttacker(key: string): void {
   const attacker = key.startsWith('h:') ? HERO_ATTACKER : Number(key.slice(2));
-  if (v.sel?.src === 'attack' && v.sel.attacker === attacker) { v.sel = null; update(); return; }
-  if (nextStep(now(), ME, legalActions(now(), ME), { src: 'attack', attacker }).need === 'none') { v.sel = null; hint("That can't attack right now"); return; }
+  if (v.sel?.src === 'attack' && v.sel.attacker === attacker) { letBe(); update(); return; }
+  if (nextStep(now(), ME, legalActions(now(), ME), { src: 'attack', attacker }).need === 'none') { v.sel = null; refuse("That can't attack right now"); return; }
   advance({ src: 'attack', attacker }, false);
 }
 
@@ -1505,9 +1524,9 @@ function matchClick(name: string, arg: string): void {
   if (!playing()) return;
   if (name === 'attacker') clickAttacker(arg);
   else if (name === 'power') {
-    if (v.sel?.src === 'power') { v.sel = null; update(); } else if (nextStep(now(), ME, legalActions(now(), ME), { src: 'power' }).need === 'none') hint("You can't use your hero power right now");
+    if (v.sel?.src === 'power') { letBe(); update(); } else if (nextStep(now(), ME, legalActions(now(), ME), { src: 'power' }).need === 'none') refuse("You can't use your hero power right now");
     else advance({ src: 'power' }, true);
-  } else if (name === 'cancel') { v.sel = null; update(); }
+  } else if (name === 'cancel') { letBe(); update(); }
   else if (name === 'choice' && v.sel && v.sel.src !== 'attack') advance({ ...v.sel, choice: Number(arg) }, true);
   else if (name === 'target' && v.sel) {
     const action = withTarget(legalActions(now(), ME), v.sel, arg);
@@ -1976,9 +1995,10 @@ watchDrag(app, {
     clearTimeout(holdTimer);
     if (step.need === 'none') {
       v.sel = null;
-      hint(sel.src === 'card' ? "You can't play that right now" : "That can't attack right now");
+      refuse(sel.src === 'card' ? "You can't play that right now" : "That can't attack right now");
       return 'no';
     }
+    if (sel.src === 'card') moment('pickUp');
     Object.assign(v, { sel, peek: null, dragging: true, hint: '' });
     update();
     return 'yes';
@@ -2017,8 +2037,11 @@ watchDrag(app, {
       const action = target ? withTarget(legalActions(now(), ME), sel, target) : undefined;
       if (action) act(action);
       else if (minion && at) { v.sel = sel; update(); } // keep the minion in place to try again
-      else if (onBoard && sel.src === 'card') hint('Release it on a target to play it');
-      else update();
+      else {
+        moment('putBack');
+        if (onBoard && sel.src === 'card') hint('Release it on a target to play it');
+        else update();
+      }
     } else if (sel?.src === 'card' && onBoard) {
       letGo = { iid: sel.iid, spot };
       advance({ ...sel, position }, true);
@@ -2027,11 +2050,14 @@ watchDrag(app, {
         tempo.pace = paceOf(v.settings.mySpeed);
         const key = `m:${waiting.iid}`;
         letGo = { iid: sel.iid, spot: null };
+        moment('playCard');
         const tile = keyEl(key)!;
         void arrive(key, settle(cardFace(waiting.cardId), inert(tile.outerHTML), spot, () => spotOf(keyEl(key)), heft(waiting.cardId))).then(() => land(key, waiting.cardId));
       }
+    } else {
+      if (sel) moment('putBack');
+      update();
     }
-    else update();
   },
 });
 

@@ -11,6 +11,9 @@ Nearly all of the interface, and many spells and hero powers, are heard in Blizz
 `src/web/effectFiles.ts` lists them, each picked by name. When one has not started within 0.3 s (offline, slow or not yet
 downloaded), the recording below is played instead. Everything else always uses the recordings below.
 
+The same file's `MOMENTS` have no recording of their own. Those that matter without the wiki name one from the table in `instead`,
+such as `hit` for Fatigue, and the others are then silent. A `soft` one, spending Mana, is left out on iPhones, which cannot play it quietly.
+
 Every recording is CC0 (public domain) from [OpenGameArt](https://opengameart.org), so no credit is required. Thank you all the
 same to the people who made them. They were trimmed, levelled, made mono and in some cases slowed down or layered.
 The files are in `src/web/sounds/`, and `src/web/sound.ts` sets how loud each one plays.
