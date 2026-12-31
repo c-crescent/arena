@@ -25,11 +25,11 @@ launch patch (1.0.0.5832): draft a 30-card deck, then play a run against AI oppo
 
 This is the Classic pool, and it stays playable as it is. Before a run the player can choose a larger one instead: Classic
 to Goblins vs Gnomes (with Naxxramas), Classic to The Grand Tournament (with everything between), or Classic to Whispers of the
-Old Gods (with The League of Explorers). New sets reach Arena first and Constructed later.
+Old Gods (with The League of Explorers).
 
 ## Constructed
-- **Format:** every collectible card from Classic to The Grand Tournament, 698 in all, including the two promotional
-  Legendaries that Arena leaves out. Random cards in a match come from the Classic to The Grand Tournament pool.
+- **Format:** every collectible card from Classic to Whispers of the Old Gods, 877 in all, including the two promotional
+  Legendaries that Arena leaves out. Random cards in a match come from the Classic to Whispers of the Old Gods pool.
 - **Decks:** 30 cards, at most two copies of a card and one of a Legendary. Any number of decks, with no collecting: every
   card is there from the start.
 - **Open lists:** each side knows the 30 cards the other started with, never the hand or the order of the deck. The

@@ -29,9 +29,9 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
   });
 
   it('come to Constructed by one switch', () => {
-    expect(CONSTRUCTED_POOL).toBe('TGT');
+    expect(CONSTRUCTED_POOL).toBe('OG');
     expect(CONSTRUCTED_CARDS).toHaveLength(poolCards(CONSTRUCTED_POOL).length + 2);
-    expect(SETS.map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT']);
+    expect(SETS.map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE', 'OG']);
   });
 
   it('have the owner\'s ratings', () => {
