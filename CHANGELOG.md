@@ -6,6 +6,14 @@ Notable changes to Classic HS, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- Many more cards have an animation of their own instead of the one their school shares: damage and removal, buffs, secrets as they
+  trigger, Battlecries, and minions that a card summons. With reduced motion none of them play.
+
+### Fixed
+- The Hero Power that Shadowform gives no longer causes an error.
+- Bouncing Blade shows its hits one after another.
+
 ## [0.12.0] - 2026-12-31
 
 ### Added

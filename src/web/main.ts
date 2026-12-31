@@ -6,17 +6,19 @@ import { chooseClass, newRun, nextMatch, pickCard, recordResult, upgradeMatch, u
 import type { PoolId } from '../draft/cardPool';
 import { apply, cardDef, effectiveCost, HERO_ATTACKER, legalActions, newGame } from '../engine/game';
 import { cloneState, findMinion } from '../engine/state';
-import type { Action, CardClass, CardInstance, GameEvent, GameState } from '../engine/types';
+import type { Action, CardClass, CardInstance, GameEvent, GameState, PlayerId } from '../engine/types';
 import { cardUrl, preloadArt, watchArt } from './art';
 import { arrowSvg } from './arrow';
 import { watchDrag } from './drag';
-import { dragAims, dropPosition, nextStep, withTarget, type Selection } from './interaction';
+import { dragAims, dropPosition, nextStep, targetKey, withTarget, type Selection } from './interaction';
 import {
   armorUp, becomeHero, boom, COLORS, GOLD, glow, pillar, breakIce, burstBubble, carry, castCard, closeBubble, closeRing, crossCuts, dropIn, fadeIn, FLARE, flare, fold, gather, growIce, healingRing, mend, pop, puff, rise, seize,
-  riseBack, settleMark, slam, strike, strip, sweep, swell, turnOver, unveil, vortex, whirl,
+  riseBack, settleMark, slam, strip, swell, turnOver, unveil, vortex, whirl,
 } from './effects';
-import { hitsAll, lookOf, poisons, splits } from './looks';
+import { destroys, hitsAll, lookOf, poisons, splits } from './looks';
 import { SUMMONED } from './effectFiles';
+import { ANSWERS_SPELL, AREAS, CASTS, STRIKES } from './signatures';
+import { arriveAs, hasArea, perform as performCard, strikeAs, sweepAs, type Stage } from './spectacle';
 import { moment, setVolume, sound, spellSound, watchSound, type Sound } from './sound';
 import { preloadSounds, voice, voiceUrl } from './voice';
 import { appear, closeFan, fadeOut, lightRow, presentHero, riseIn, sendHero, shine, sink, swellHero, takeCard, tick, wordsOf, type Shown } from './drafting';
@@ -150,7 +152,7 @@ function draw(): void {
   app.innerHTML = render(v);
   hold?.();
   v.game?.players[ME].hand.forEach((card) => { preloadArt(card.cardId); preloadSounds(card.cardId, cardDef(card.cardId).name); });
-  v.game?.players.forEach(({ heroPowerId }) => preloadSounds(heroPowerId, cardDef(heroPowerId).name));
+  v.game?.players.forEach(({ heroPowerId }) => preloadSounds(heroPowerId, cardName(heroPowerId)));
   hideArriving();
   if (before) slide(before);
   resumeMotions();
@@ -278,7 +280,27 @@ let dropped: Drop | null = null;
 let played: { who: number; cardId: string | null; spot: Spot | null } | null = null;
 // Where the player's own card flared, and where minions that have since left the board stood.
 let castAt: Spot | null = null;
+const SHADOWFLAME = 'VAN_EX1_303';
+let burning: Spot | null = null; // the minion Shadowflame bursts out of
 const gone = new Map<string, { spot: Spot; cardId: string }>();
+
+// The table as a card's own animation sees it, from the side of whoever plays it.
+let countered = false;
+let provoked: string | undefined; // whose attack, or which minion played, a secret answers
+function stageOf(who: PlayerId, from: string, target?: string): Stage | null {
+  const hero = spotOf(keyEl(from)) ?? heroSpot(who);
+  const foe = heroSpot(1 - who);
+  if (!hero || !foe) return null;
+  const row = (p: number) => (v.game?.players[p].board ?? []).flatMap((m) => placeOf(`m:${m.iid}`)() ?? []);
+  return {
+    hero, foe, target: target ? placeOf(target)() : null, mine: row(who), theirs: row(1 - who), deck: pileSpot('deck', who), foeHand: pileSpot('fan', 1 - who),
+    foeWeapon: spotOf(keyEl(`w:${1 - who}`)), mana: spotOf(one(`.hero-row.${who === ME ? 'mine' : 'foe'} .mana`)),
+  };
+}
+// Resolves once what the card does should show.
+async function performIn(shown: GameState | null, cardId: string, who: PlayerId, from: string, target?: string): Promise<void> {
+  if (await performCard(cardId, () => (v.game === shown ? stageOf(who, from, target) : null))) await menuClosed();
+}
 
 async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void, slow: boolean): Promise<void> {
   const shown = v.game;
@@ -316,6 +338,8 @@ async function showPlay(beat: Extract<Beat, { kind: 'card' }>, step: () => void,
   if (at) void castCard(face, at, lookOf(cardId));
   if (beat.target && (slow || tempo.calm)) await aim(`h:${beat.who}`, beat.target, slow ? 600 : 220);
   else await pause(FLARE);
+  if (cardId === SHADOWFLAME && beat.target) burning = placeOf(beat.target)();
+  if (!countered) await performIn(shown, cardId, beat.who, `h:${beat.who}`, beat.target);
 }
 
 // C'Thun appears beside the board as he was, and grows before everyone's eyes.
@@ -370,6 +394,7 @@ async function showCast(beat: Extract<Beat, { kind: 'cast' }>, step: () => void,
   spellSound(cardDef(cardId).name, 'cast');
   void castCard(cardFace(cardId), at, lookOf(cardId));
   await pause(FLARE);
+  await performIn(shown, cardId, beat.who, from, beat.target);
 }
 
 const placeOf = (key: string) => () => { const el = keyEl(key); return el?.style.visibility === 'hidden' ? null : spotOf(el); };
@@ -380,7 +405,7 @@ function originOf(cause: Cause, shown: GameState): { cardId: string; look: Retur
   const minion = cause.from.startsWith('m:') ? findMinion(shown, Number(cause.from.slice(2))) : null;
   const cardId = cause.cardId ?? minion?.cardId ?? gone.get(cause.from)?.cardId;
   if (!cardId) return null;
-  const from = (cause.from === `h:${ME}` && !isSecretCard(cardId) ? castAt : null) ?? (cause.from.startsWith('d:') ? pileSpot('deck', cause.who) : cause.from.startsWith('f:') ? spotOf(cause.who === ME ? one(`.hand-card[data-card="${cardId}"] .face`) : null) ?? pileSpot('fan', cause.who) : spotOf(keyEl(cause.from))) ?? gone.get(cause.from)?.spot ?? spotOf(keyEl(`h:${cause.who}`));
+  const from = (cardId === SHADOWFLAME ? burning : null) ?? (cause.from === `h:${ME}` && !isSecretCard(cardId) ? castAt : null) ?? (cause.from.startsWith('d:') ? pileSpot('deck', cause.who) : cause.from.startsWith('f:') ? spotOf(cause.who === ME ? one(`.hand-card[data-card="${cardId}"] .face`) : null) ?? pileSpot('fan', cause.who) : spotOf(keyEl(cause.from))) ?? gone.get(cause.from)?.spot ?? spotOf(keyEl(`h:${cause.who}`));
   return { cardId, look: lookOf(cardId), from };
 }
 
@@ -389,6 +414,7 @@ const HUHURAN = 'OG_309'; // sets off a Deathrattle
 const BOOGEYMONSTER = 'OG_300';
 const iced = (g: GameState) => g.players.flatMap((pl, who) => [...(pl.heroFrozen ? [`h:${who}`] : []), ...pl.board.filter((m) => m.frozen).map((m) => `m:${m.iid}`)]);
 let missiles = 0;
+let swept: string | null = null; // the card whose wave has already gone over the table
 async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void, shown: GameState, after: GameState, slow: boolean): Promise<void> {
   const landing = lunging && beat.hits.some((h) => h.key === blow?.to) ? blow : null;
   const hero = landing?.from.startsWith('h:');
@@ -398,18 +424,19 @@ async function showHits(beat: Extract<Beat, { kind: 'hits' }>, step: () => void,
   const thrown = harm.filter((h) => h.key !== beat.cause?.from && !(beat.cause?.from.startsWith('p:') && h.key === `h:${beat.cause.who}`));
   const delays = new Map<string, number>();
   let rest = 0;
-  if (origin && thrown.length) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
+  if (origin && thrown.length) spellSound(cardName(origin.cardId), 'hit', MAGIC[origin.look]);
   if (origin?.from && thrown.length && !tempo.calm) {
-    if (hitsAll(origin.cardId)) {
+    if (hasArea(origin.cardId) || (hitsAll(origin.cardId) && !STRIKES.has(origin.cardId))) {
       const row = (key: string) => { const m = key.startsWith('m:') ? findMinion(shown, Number(key.slice(2))) : null; return m ? String(m.owner) : null; };
-      const times = sweep(origin.look, origin.from, thrown.map((h) => ({ place: placeOf(h.key), row: row(h.key) })));
+      swept = origin.cardId;
+      const times = sweepAs(origin.cardId, origin.look, origin.from, thrown.map((h) => ({ place: placeOf(h.key), row: row(h.key), f: force(h.amount) })));
       const first = Math.min(...times);
       rest = Math.max(...times) - first;
       thrown.forEach((h, i) => delays.set(h.key, times[i] - first));
       await run(first, () => undefined);
     } else {
       const from = origin.from;
-      await Promise.all(thrown.map((h) => strike(origin.look, from, placeOf(h.key), force(h.amount), splits(origin.cardId) ? missiles++ : 0)));
+      await Promise.all(thrown.map((h) => strikeAs(origin.cardId, origin.look, from, placeOf(h.key), force(h.amount), splits(origin.cardId) ? missiles++ : 0)));
     }
     await menuClosed();
   }
@@ -475,7 +502,7 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
   }
   await Promise.all(found.map((c) => {
     const at = spots.get(c.key);
-    return !at ? undefined : c.silenced ? closeRing(at) : c.raised && chosen(c.key) ? gather(at) : undefined;
+    return !at ? undefined : c.silenced ? closeRing(at) : c.raised && chosen(c.key) && !CASTS.has(cast!) ? gather(at) : undefined;
   }));
   if (v.game !== shown) return;
   const cold = [ME, FOE].filter((who) => shown.players[who].heroFrozen);
@@ -512,11 +539,20 @@ async function showChanges(shown: GameState, after: GameState, action: Action, a
 let shownCard: string | null = null;
 let lastDrawn: number | null = null;
 
+// A minion that destroys by itself, such as Doomsayer, is known only by its trigger lighting up.
+function destroyer(lit: string[] | undefined, shown: GameState): Cause | undefined {
+  for (const from of lit ?? []) {
+    const m = from.startsWith('m:') ? findMinion(shown, Number(from.slice(2))) : null;
+    if (m && destroys(m.cardId) && (AREAS.has(m.cardId) || STRIKES.has(m.cardId))) return { who: m.owner, cardId: null, from };
+  }
+  return undefined;
+}
+
 // Minions that are destroyed rather than hurt are struck first, in the way of the card that does it.
 async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boolean> {
   const origin = originOf(cause, shown);
   const whole = keys.filter((key) => { const m = findMinion(shown, Number(key.slice(2))); return m && m.maxHealth > m.damage && key !== cause.from; });
-  if (origin && whole.length) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
+  if (origin && whole.length) spellSound(cardName(origin.cardId), 'hit', MAGIC[origin.look]);
   if (!origin?.from || !whole.length || tempo.calm) return false;
   if (origin.cardId === 'VAN_EX1_312' || origin.cardId === 'OG_239') {
     const all = keys.flatMap((key) => { const el = keyEl(key); const at = spotOf(el); return el && at ? [{ html: inert(el.outerHTML), at }] : []; });
@@ -525,10 +561,17 @@ async function doom(keys: string[], cause: Cause, shown: GameState): Promise<boo
     await vortex(all, app);
     return true;
   }
+  if (hasArea(origin.cardId)) {
+    if (swept === origin.cardId) return false; // Shadowflame: the minion it burned was the source
+    const row = (key: string) => String(findMinion(shown, Number(key.slice(2)))!.owner);
+    const times = sweepAs(origin.cardId, origin.look, origin.from, whole.map((key) => ({ place: placeOf(key), row: row(key), f: 0.5 })));
+    await Promise.all(whole.map((key, i) => run(times[i], () => undefined).then(() => boom(keyEl(key), 0.5, origin.look))));
+    return false;
+  }
   await Promise.all(whole.map(async (key) => {
     const at = placeOf(key)();
-    if (at && origin.look === 'slash') return crossCuts(at);
-    await strike(origin.look, origin.from!, placeOf(key), 0.5);
+    if (at && origin.look === 'slash' && !STRIKES.has(origin.cardId)) return crossCuts(at);
+    await strikeAs(origin.cardId, origin.look, origin.from!, placeOf(key), 0.5);
     boom(keyEl(key), 0.5, origin.look);
   }));
   return false;
@@ -559,7 +602,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'card': return showPlay(beat, step, slow);
     case 'power':
       firing = tempo.calm ? null : beat.who; // it turns over once it is done
-      spellSound(cardDef(shown.players[beat.who].heroPowerId).name, 'cast');
+      spellSound(cardName(shown.players[beat.who].heroPowerId), 'cast');
       step();
       if (beat.target && (slow || tempo.calm)) await aim(`p:${beat.who}`, beat.target, slow ? 600 : 200);
       else if (slow) await pause(300);
@@ -578,8 +621,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       const origin = originOf({ who: action.player, cardId: null, from: beat.from }, shown);
       const loss = shown.players[beat.who].hp - beat.hp;
       const f = force(Math.abs(loss));
-      if (origin) spellSound(cardDef(origin.cardId).name, 'hit', MAGIC[origin.look]);
-      if (origin?.from) await strike(origin.look, origin.from, placeOf(`h:${beat.who}`), f);
+      if (origin) spellSound(cardName(origin.cardId), 'hit', MAGIC[origin.look]);
+      if (origin?.from) await strikeAs(origin.cardId, origin.look, origin.from, placeOf(`h:${beat.who}`), f);
       await menuClosed();
       step();
       if (v.game !== shown) return;
@@ -613,6 +656,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       spellSound(cardDef(beat.cardId).name, 'cast');
       if (tempo.calm || !mark) await showCard(beat.cardId, label, 1400);
       else await unveil(cardFace(beat.cardId), cardBack(), mark, centreSpot(), label, () => spotOf(keyEl(`h:${beat.who}`)));
+      await performIn(shown, beat.cardId, beat.who, `h:${beat.who}`, provoked);
       await menuClosed();
       if (v.game === shown) draw();
       return;
@@ -646,7 +690,8 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
     case 'hits': return showHits(beat, step, shown, after, slow);
     case 'deaths': {
       const keys = beat.iids.map((iid) => `m:${iid}`);
-      const swallowed = beat.cause ? await doom(keys, beat.cause, shown) : false;
+      const cause = beat.cause ?? destroyer(beat.lit, shown);
+      const swallowed = cause ? await doom(keys, cause, shown) : false;
       if (v.game !== shown) return;
       // A poisonous minion destroys what the blow alone would have left alive.
       const foeOf: Record<string, string> = duel ? { [duel.from]: duel.to, [duel.to]: duel.from } : {};
@@ -722,7 +767,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
       else if (from?.spot && m) landed = arrive(key, settle(cardFace(beat.cardId), inert(minionTile(m, '', 'none')), from.spot, () => spotOf(keyEl(key)), weight)).then(() => land(key, beat.cardId));
       else if (power.startsWith('VAN_HERO_04')) void arrive(key, callDown(spotOf(keyEl(key))!)).then(() => arriveInLight(() => keyEl(key)));
       else if (power.startsWith('VAN_HERO_02')) rootUp(() => keyEl(key));
-      else if (!from) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
+      else if (!from && !arriveAs(beat.cardId, () => keyEl(key))) move(keyEl(key), [{ opacity: 0, scale: '1.35' }, { opacity: 1, scale: '1' }], 200);
       if (!from && !way?.from && way?.how !== 'huge') sound('light', { volume: 0.7 });
       grow(shown, after);
       const settled = from?.spot ? dropTime(weight) * tempo.pace + 120 : 100;
@@ -739,6 +784,7 @@ async function show(beat: Beat, shown: GameState, after: GameState, slow: boolea
         if (v.game !== shown) return;
         moment('battlecry');
         await battlecry(() => keyEl(key));
+        await performIn(shown, beat.cardId, beat.who, key, action.type === 'PLAY' && action.target ? targetKey(action.target) : undefined);
       }
       return;
     }
@@ -1350,8 +1396,10 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   blow = null;
   duel = null;
   castAt = null;
+  burning = null;
   gone.clear();
   missiles = 0;
+  swept = null;
   lastDrawn = null;
   shownCard = action.type === 'PLAY' ? before.players[action.player].hand.find((h) => h.iid === action.iid)?.cardId ?? null : null;
   // The mulligan ends by starting the first turn, which plays out like any other.
@@ -1365,6 +1413,9 @@ async function perform({ action, events: all, after, lines, drop, ghost }: Play)
   }
   const events = opening ? all.slice(all.findIndex((e) => e.type === 'mulligan') + 1) : all;
   const beats = toBeats(events, action, ME);
+  countered = beats.some((b) => b.kind === 'secret' && ANSWERS_SPELL.has(b.cardId));
+  provoked = action.type === 'ATTACK' ? (action.attacker === HERO_ATTACKER ? `h:${action.player}` : `m:${action.attacker}`)
+    : action.type === 'PLAY' ? `m:${events.find((e) => e.type === 'minionSummoned')?.iid}` : undefined;
   for (const b of beats) if (b.kind === 'cast' && b.cardId) { new Image().src = cardUrl(b.cardId); preloadSounds(b.cardId, cardDef(b.cardId).name); }
   if (beats.some((b) => b.kind === 'cthun')) new Image().src = cardUrl(CTHUN);
   for (const beat of beats) {

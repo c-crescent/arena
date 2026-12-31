@@ -13,11 +13,11 @@ export const COLORS: Record<Look, Colors> = {
   lightning: ['#ffffff', '#bfe8ff', '#5aa0ff'], fel: ['#f3ffc0', '#86f52e', '#2a8f12'],
   arrow: ['#ffffff', '#d5dbe0', '#8d99a3'], knife: ['#ffffff', '#d5dbe0', '#8d99a3'], slash: ['#ffffff', '#d5dbe0', '#8d99a3'],
 };
-const LIFE: Colors = ['#f4ffd8', '#8dff7a', '#ffe27a'];
+export const LIFE: Colors = ['#f4ffd8', '#8dff7a', '#ffe27a'];
 export const GOLD: Colors = ['#ffffff', '#ffe27a', '#ffb52e'];
-const GLOOM: Colors = ['#f0d0ff', '#a04be0', '#4a1478'];
+export const GLOOM: Colors = ['#f0d0ff', '#a04be0', '#4a1478'];
 const SMOKE: Colors = ['#ffd9ff', '#e88bff', '#b76be0'];
-const HELL: Colors = ['#f6ffb0', '#9dff4a', '#ff7a1c'];
+export const HELL: Colors = ['#f6ffb0', '#9dff4a', '#ff7a1c'];
 
 export const pick = (colors: Colors) => colors[Math.floor(Math.random() * 3)];
 export const quiet = () => tempo.calm;
@@ -33,7 +33,7 @@ export function puff(at: Spot, count: number, colors: Colors, { speed = 200, r =
 }
 
 // Sparks that rise around something good.
-function motes(at: Spot, count: number, colors: Colors): void {
+export function motes(at: Spot, count: number, colors: Colors): void {
   scatter(count, () => ({ x: at.x + random(-0.6, 0.6) * at.w, y: at.y + random(0.1, 0.75) * at.w, vx: random(-14, 14), vy: -random(50, 190), r: random(1.5, 4.5), life: random(0.45, 1), color: pick(colors) }));
 }
 
@@ -64,13 +64,13 @@ export async function castCard(face: string, at: Spot, look: Look): Promise<void
   card.el.remove();
 }
 
-const SHARD = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M0 20 30 6 100 20 30 34z" fill="#a8e4ff"/><path d="M0 20 30 6 100 20z" fill="#fff"/></svg>';
-const ARROW = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M6 20h72" stroke="#b07a3c" stroke-width="5"/><path d="M100 20 74 8l6 12-6 12z" fill="#e6ebef"/><path d="M4 8l16 12L4 32l4-12zM16 9l12 11-12 11 4-11z" fill="#c8412e"/></svg>';
-const KNIFE = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M34 10h34l32 10-32 10H34z" fill="#e6ebef"/><path d="M34 20h66L68 30H34z" fill="#9aa6b0"/><path d="M28 6h7v28h-7z" fill="#c9a04a"/><path d="M2 14h26v12H2z" fill="#6b4a2a"/></svg>';
+export const SHARD = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M0 20 30 6 100 20 30 34z" fill="#a8e4ff"/><path d="M0 20 30 6 100 20z" fill="#fff"/></svg>';
+export const ARROW = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M6 20h72" stroke="#b07a3c" stroke-width="5"/><path d="M100 20 74 8l6 12-6 12z" fill="#e6ebef"/><path d="M4 8l16 12L4 32l4-12zM16 9l12 11-12 11 4-11z" fill="#c8412e"/></svg>';
+export const KNIFE = '<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M34 10h34l32 10-32 10H34z" fill="#e6ebef"/><path d="M34 20h66L68 30H34z" fill="#9aa6b0"/><path d="M28 6h7v28h-7z" fill="#c9a04a"/><path d="M2 14h26v12H2z" fill="#6b4a2a"/></svg>';
 const LEAF = '<svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M4 36Q2 8 36 4 38 32 4 36z" fill="#7fd14a"/><path d="M4 36 28 12" stroke="#e4ffb8" stroke-width="2.5"/></svg>';
 
 // Something flies to its target. `bend` curves the path, `spin` turns it on the way, and `picture` replaces the ball of light.
-async function bolt(from: Spot, to: Place, ms: number, look: Look, { size = 30, bend = 0, trail = 2, picture = '', spin = 0 } = {}): Promise<void> {
+export async function bolt(from: Spot, to: Place, ms: number, look: Look, { size = 30, bend = 0, trail = 2, picture = '', spin = 0 } = {}): Promise<void> {
   const goal = to();
   if (!goal || tempo.calm) return;
   const colors = COLORS[look];
@@ -109,7 +109,7 @@ export async function pillar(at: Spot): Promise<void> {
 }
 
 // Lightning is there at once, twitches twice and fades. Its path is new every time.
-function zap(from: Spot, to: Spot, size = 1): void {
+export function zap(from: Spot, to: Spot, size = 1): void {
   if (quiet()) return;
   const el = spawn('');
   el.style.cssText = `width:${innerWidth}px;height:${innerHeight}px;filter:drop-shadow(0 0 7px #5aa0ff)`;
@@ -140,7 +140,7 @@ function zap(from: Spot, to: Spot, size = 1): void {
   }).then(() => el.remove());
 }
 
-async function leaves(from: Spot, to: Place): Promise<void> {
+export async function leaves(from: Spot, to: Place): Promise<void> {
   const goal = to();
   if (!goal || tempo.calm) return;
   const w = Math.min(goal.w, 110) * 0.36;
@@ -164,7 +164,7 @@ async function leaves(from: Spot, to: Place): Promise<void> {
 
 const THORNS = [[10, -14, 34], [25, -9, 48], [41, -3, 40], [57, 4, 44], [74, 10, 50], [89, 15, 32]].map(([x, lean, h]) =>
   `<path d="M${x - 5} 60Q${x - 3} ${60 - h * 0.5} ${x + lean} ${60 - h}Q${x + 4 + lean * 0.2} ${60 - h * 0.45} ${x + 5} 60z" fill="#2c5a26" stroke="#9be066" stroke-width="1.2"/><path d="M${x + lean * 0.25 - 2} ${60 - h * 0.42}l${lean < 0 ? -7 : 7}-5 ${lean < 0 ? 5 : -5} 9z" fill="#2c5a26" stroke="#9be066" stroke-width=".8"/>`).join('');
-async function thorns(at: Spot): Promise<void> {
+export async function thorns(at: Spot): Promise<void> {
   const w = at.w * 1.7;
   const el = spawn(`<svg viewBox="0 0 100 60" width="100%" height="100%">${THORNS}</svg>`, 'thorns');
   el.style.cssText = `width:${w}px;height:${w * 0.6}px`;
@@ -206,7 +206,8 @@ export async function strike(look: Look, from: Spot, to: Place, f: number, nth =
   }
 }
 
-export interface Struck { place: Place; row: string | null; }
+// `f` is how hard it is hit.
+export interface Struck { place: Place; row: string | null; f: number; }
 // Damage to a whole side. Returns how long after the start each target is hit.
 export function sweep(look: Look, from: Spot, targets: Struck[]): number[] {
   if (quiet()) return targets.map(() => 0);
@@ -228,7 +229,7 @@ export function sweep(look: Look, from: Spot, targets: Struck[]): number[] {
   }
 }
 
-function wave(look: Look, row: Spot[]): (x: number) => number {
+export function wave(look: Look, row: Spot[]): (x: number) => number {
   const SWEEP = 380;
   const { w, y } = row[0];
   const [start, end] = [Math.min(...row.map((s) => s.x)) - w * 1.1, Math.max(...row.map((s) => s.x)) + w * 1.1];

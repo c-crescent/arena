@@ -667,6 +667,49 @@ test('cards played while another is still landing wait where they were dropped',
   await expect(page.locator('.hand-card')).toBeVisible();
 });
 
+test('a card with an animation of its own draws it and cleans up', ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [KINGS, 'VAN_EX1_303'], 1);
+  const drawn = () => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
+  await page.evaluate(() => {
+    const w = window as unknown as { drawn: number };
+    w.drawn = 0;
+    new MutationObserver((all) => { for (const { addedNodes } of all) for (const n of addedNodes) if (n instanceof Element && n.querySelector('svg[viewBox="0 0 100 100"]')) w.drawn++; }).observe(document.getElementById('fx')!, { childList: true });
+  });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine button.minion')); // Blessing of Kings: a crown
+  await expect(page.locator('.board.mine button.minion .atk')).toHaveText('8');
+  await settled(page);
+  expect(await drawn()).toBeGreaterThan(0);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine button.minion')); // Shadowflame
+  await expect(page.locator('button.minion')).toHaveCount(0);
+  await settled(page);
+  await expect(page.locator('#fx > *')).toHaveCount(0);
+});
+
+test('with reduced motion a card with an animation of its own draws nothing', ONE_SIZE, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await quickMatch(page);
+  await setUp(page, [KINGS], 1);
+  await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('#fx svg[viewBox="0 0 100 100"]')) document.body.dataset.drew = 'yes'; }).observe(document.getElementById('fx')!, { childList: true, subtree: true }));
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine button.minion'));
+  await expect(page.locator('.board.mine button.minion .atk')).toHaveText('8');
+  await settled(page);
+  await expect(page.locator('body')).not.toHaveAttribute('data-drew', 'yes');
+});
+
+test('the Hero Power Shadowform gives can be used', ONE_SIZE, async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await quickMatch(page);
+  await setUp(page, ['VAN_EX1_625'], 0, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
+  await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
+  await expect(page.locator('.hand-card')).toHaveCount(0);
+  await settled(page);
+  await drag(page, await center(page, '.hero-row.mine .power'), await center(page, '.hero-row.foe .hero'));
+  await expect(page.locator(foeHp)).toHaveText('28');
+  expect(errors).toEqual([]);
+});
+
 test('Alexstrasza breathes fire at the hero she aims at', async ({ page }) => {
   await quickMatch(page);
   await setUp(page, ['VAN_EX1_561'], 0, 10, { foe: { board: [], secrets: [], hp: 30, armor: 0 } });
