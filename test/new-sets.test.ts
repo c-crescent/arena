@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { classSecrets, likelyCard } from '../src/ai/knowledge';
 import { SETS } from '../src/decks/browse';
 import { CONSTRUCTED_CARDS, CONSTRUCTED_POOL } from '../src/decks/deck';
+import { eraPool } from '../src/decks/eras';
+import { OPPONENTS } from '../src/decks/opponents';
 import { cardPool, POOLS } from '../src/draft/cardPool';
 import { isRated } from '../src/draft/judge';
 import { newRun } from '../src/draft/run';
@@ -32,6 +35,17 @@ describe('League of Explorers and Whispers of the Old Gods', () => {
     expect(CONSTRUCTED_POOL).toBe('OG');
     expect(CONSTRUCTED_CARDS).toHaveLength(poolCards(CONSTRUCTED_POOL).length + 2);
     expect(SETS.map(([id]) => id)).toEqual(['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE', 'OG']);
+  });
+
+  it('are played in Standard: without Naxxramas, Goblins vs Gnomes and the reward cards, for random effects and the opponent\'s guesses too', () => {
+    const standard = new Set(poolCards('STANDARD').map((c) => c.id));
+    expect([...new Set(poolCards('STANDARD').map((c) => c.set))].sort()).toEqual(['BRM', 'LOE', 'OG', 'TGT', 'VANILLA']);
+    expect(standard.size).toBe(poolCards('CLASSIC').length - 2 + ['BRM', 'TGT', 'LOE', 'OG'].reduce((n, set) => n + of(set).length, 0));
+    expect(['VAN_EX1_062', 'VAN_NEW1_016'].some((id) => standard.has(id))).toBe(false);
+    expect(classSecrets('HUNTER', 'STANDARD')).toContain('LOE_021');
+    expect(classSecrets('PALADIN', 'STANDARD')).not.toContain('FP1_020');
+    for (let i = 0; i < 300; i++) expect(standard.has(likelyCard('MAGE', i / 300, 'STANDARD', false))).toBe(true);
+    for (const d of OPPONENTS) for (const id of d.cards) expect([d.id, id, poolCards(eraPool(d.era)).some((c) => c.id === id)]).toEqual([d.id, id, true]);
   });
 
   it('have the owner\'s ratings', () => {

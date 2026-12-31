@@ -1,8 +1,9 @@
 import type { CardClass } from '../engine/types';
+import type { EraId } from './eras';
 
 // `winRate` is the percentage of games won against the other opponents' decks, 50 games each, bot against bot (commit c468ed6).
 // It belongs to these exact lists: leave it out when a list changes, until the decks have played again.
-export interface Opponent { id: string; heroClass: CardClass; winRate?: number; cards: readonly string[]; }
+export interface Opponent { id: string; heroClass: CardClass; era: EraId; winRate?: number; cards: readonly string[]; }
 
 export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 // S from 55%, then a tier for every 5 points down.
@@ -17,7 +18,7 @@ const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap
 // Three per class: the first chosen by the owner, the third from Standard in 2016, with Whispers of the Old Gods. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
-  { id: 'totem-shaman', heroClass: 'SHAMAN', winRate: 54.2, cards: list(
+  { id: 'totem-shaman', heroClass: 'SHAMAN', era: 'TGT', winRate: 54.2, cards: list(
     ['VAN_EX1_244', 1], // Totemic Might
     ['VAN_CS2_045', 2], // Rockbiter Weapon
     ['FP1_001', 2], // Zombie Chow
@@ -37,7 +38,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_NEW1_010', 1], // Al'Akir the Windlord
   ) },
   // Xixo's Mech Shaman of August 2015, hearthstonetopdecks.com/decks/xixos-archon-league-w-5-aggro-mech-shaman
-  { id: 'mech-shaman', heroClass: 'SHAMAN', winRate: 39.3, cards: list(
+  { id: 'mech-shaman', heroClass: 'SHAMAN', era: 'TGT', winRate: 39.3, cards: list(
     ['VAN_EX1_245', 1], // Earth Shock
     ['VAN_EX1_238', 2], // Lightning Bolt
     ['VAN_CS2_045', 2], // Rockbiter Weapon
@@ -57,7 +58,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_116', 1], // Leeroy Jenkins
   ) },
   // Hoej's Control Shaman of August 2016, hearthstonetopdecks.com/decks/hoejs-control-shaman-hearthstone-eu-summer-prelims-2016
-  { id: 'control-shaman', heroClass: 'SHAMAN', cards: list(
+  { id: 'control-shaman', heroClass: 'SHAMAN', era: 'OG', cards: list(
     ['AT_053', 1], // Ancestral Knowledge
     ['VAN_CS2_038', 2], // Ancestral Spirit
     ['BRM_011', 2], // Lava Shock
@@ -78,7 +79,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_340', 1], // Soggoth the Slitherer
   ) },
   // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
-  { id: 'dragon-priest', heroClass: 'PRIEST', winRate: 59.9, cards: list(
+  { id: 'dragon-priest', heroClass: 'PRIEST', era: 'TGT', winRate: 59.9, cards: list(
     ['VAN_CS1_130', 2], // Holy Smite
     ['VAN_CS2_235', 2], // Northshire Cleric
     ['VAN_CS2_004', 2], // Power Word: Shield
@@ -99,7 +100,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Trump's Control Priest of August 2015, hearthstonetopdecks.com/decks/trumps-season-17-control-priest
-  { id: 'control-priest', heroClass: 'PRIEST', winRate: 53.2, cards: list(
+  { id: 'control-priest', heroClass: 'PRIEST', era: 'TGT', winRate: 53.2, cards: list(
     ['VAN_EX1_621', 2], // Circle of Healing
     ['GVG_012', 1], // Light of the Naaru
     ['VAN_CS2_235', 2], // Northshire Cleric
@@ -121,7 +122,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // FlepS's C'Thun Priest of May 2016, hearthstonetopdecks.com/decks/flepss-season-26-wotog-standard-priest-cthun
-  { id: 'cthun-priest', heroClass: 'PRIEST', cards: list(
+  { id: 'cthun-priest', heroClass: 'PRIEST', era: 'OG', cards: list(
     ['VAN_EX1_621', 2], // Circle of Healing
     ['AT_055', 2], // Flash Heal
     ['VAN_CS2_235', 2], // Northshire Cleric
@@ -144,7 +145,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_280', 1], // C'Thun
   ) },
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
-  { id: 'secrets-paladin', heroClass: 'PALADIN', winRate: 61.9, cards: list(
+  { id: 'secrets-paladin', heroClass: 'PALADIN', era: 'TGT', winRate: 61.9, cards: list(
     ['FP1_020', 2], // Avenge
     ['AT_073', 2], // Competitive Spirit
     ['VAN_EX1_130', 2], // Noble Sacrifice
@@ -162,7 +163,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_079', 2], // Mysterious Challenger
   ) },
   // Chakki's Aggro Paladin of August 2015, hearthstonetopdecks.com/decks/chakkis-archon-league-w-5-aggro-paladin
-  { id: 'aggro-paladin', heroClass: 'PALADIN', winRate: 43.6, cards: list(
+  { id: 'aggro-paladin', heroClass: 'PALADIN', era: 'TGT', winRate: 43.6, cards: list(
     ['VAN_CS2_087', 2], // Blessing of Might
     ['VAN_CS2_188', 2], // Abusive Sergeant
     ['VAN_EX1_008', 2], // Argent Squire
@@ -180,7 +181,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_097', 2], // Truesilver Champion
   ) },
   // Turna's N'Zoth Paladin of May 2016, hearthstonetopdecks.com/decks/turnas-nzoth-paladin-hearthstone-eu-spring-prelims-2016
-  { id: 'nzoth-paladin', heroClass: 'PALADIN', cards: list(
+  { id: 'nzoth-paladin', heroClass: 'PALADIN', era: 'OG', cards: list(
     ['OG_198', 2], // Forbidden Healing
     ['VAN_EX1_619', 2], // Equality
     ['VAN_EX1_066', 1], // Acidic Swamp Ooze
@@ -202,7 +203,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_133', 1], // N'Zoth, the Corruptor
   ) },
   // Eloise's Dragon Druid of August 2015, hearthstonetopdecks.com/decks/eloises-grand-tournament-dragon-druid
-  { id: 'dragon-druid', heroClass: 'DRUID', winRate: 55.2, cards: list(
+  { id: 'dragon-druid', heroClass: 'DRUID', era: 'TGT', winRate: 55.2, cards: list(
     ['VAN_EX1_169', 2], // Innervate
     ['VAN_CS2_013', 2], // Wild Growth
     ['VAN_EX1_154', 2], // Wrath
@@ -223,7 +224,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Varranis' Token Druid of August 2015, hearthstonetopdecks.com/decks/varranis-grand-tournament-token-druid
-  { id: 'token-druid', heroClass: 'DRUID', winRate: 48.4, cards: list(
+  { id: 'token-druid', heroClass: 'DRUID', era: 'TGT', winRate: 48.4, cards: list(
     ['VAN_EX1_169', 2], // Innervate
     ['AT_037', 2], // Living Roots
     ['AT_038', 2], // Darnassus Aspirant
@@ -242,7 +243,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_573', 1], // Cenarius
   ) },
   // Caster's C'Thun Druid of June 2016, hearthstonetopdecks.com/decks/casters-cthun-druid-hct-asia-pacific-spring-championship-2016
-  { id: 'cthun-druid', heroClass: 'DRUID', cards: list(
+  { id: 'cthun-druid', heroClass: 'DRUID', era: 'OG', cards: list(
     ['VAN_EX1_169', 2], // Innervate
     ['AT_037', 2], // Living Roots
     ['VAN_CS2_013', 2], // Wild Growth
@@ -263,7 +264,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_280', 1], // C'Thun
   ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
-  { id: 'midrange-hunter', heroClass: 'HUNTER', winRate: 45.3, cards: list(
+  { id: 'midrange-hunter', heroClass: 'HUNTER', era: 'TGT', winRate: 45.3, cards: list(
     ['VAN_CS2_084', 1], // Hunter's Mark
     ['FP1_011', 2], // Webspinner
     ['AT_060', 1], // Bear Trap
@@ -285,7 +286,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
   ) },
   // Jab's Face Hunter of September 2015, hearthstonetopdecks.com/decks/jabs-season-18-tgt-face-hunter
-  { id: 'face-hunter', heroClass: 'HUNTER', winRate: 43.2, cards: list(
+  { id: 'face-hunter', heroClass: 'HUNTER', era: 'TGT', winRate: 43.2, cards: list(
     ['VAN_CS2_188', 2], // Abusive Sergeant
     ['VAN_EX1_008', 1], // Argent Squire
     ['VAN_EX1_029', 2], // Leper Gnome
@@ -305,7 +306,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_087', 2], // Argent Horserider
   ) },
   // J4CKIECHAN's N'Zoth Hunter of August 2016, hearthstonetopdecks.com/decks/j4ckiechans-nzoth-hunter-august-2016-season-29
-  { id: 'nzoth-hunter', heroClass: 'HUNTER', cards: list(
+  { id: 'nzoth-hunter', heroClass: 'HUNTER', era: 'OG', cards: list(
     ['OG_179', 2], // Fiery Bat
     ['VAN_EX1_012', 1], // Bloodmage Thalnos
     ['VAN_NEW1_021', 2], // Doomsayer
@@ -325,7 +326,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_133', 1], // N'Zoth, the Corruptor
   ) },
   // Amaz's Tempo Mage of August 2015, hearthstonetopdecks.com/decks/amazs-grand-tournament-tempo-mage
-  { id: 'tempo-mage', heroClass: 'MAGE', winRate: 53.4, cards: list(
+  { id: 'tempo-mage', heroClass: 'MAGE', era: 'TGT', winRate: 53.4, cards: list(
     ['VAN_NEW1_012', 2], // Mana Wyrm
     ['GVG_001', 2], // Flamecannon
     ['VAN_CS2_024', 2], // Frostbolt
@@ -346,7 +347,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_009', 1], // Rhonin
   ) },
   // Zalae's Mech Mage of February 2015, hearthstonetopdecks.com/decks/zalaes-esl-grand-final-mech-mage
-  { id: 'mech-mage', heroClass: 'MAGE', winRate: 59.2, cards: list(
+  { id: 'mech-mage', heroClass: 'MAGE', era: 'TGT', winRate: 59.2, cards: list(
     ['GVG_082', 2], // Clockwork Gnome
     ['GVG_013', 2], // Cogmaster
     ['VAN_CS2_024', 2], // Frostbolt
@@ -367,7 +368,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
   ) },
   // Abar's Reno Mage, rank 1 Legend in May 2016, hearthstonetopdecks.com/decks/abars-rank-1-legend-reno-mage-decklist-guide-standard-may-2016-season-26
-  { id: 'reno-mage', heroClass: 'MAGE', cards: list(
+  { id: 'reno-mage', heroClass: 'MAGE', era: 'OG', cards: list(
     ['OG_086', 1], // Forbidden Flame
     ['AT_004', 1], // Arcane Blast
     ['VAN_CS2_024', 1], // Frostbolt
@@ -400,7 +401,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_561', 1], // Alexstrasza
   ) },
   // Hyped's Midrange Rogue of March 2015, hearthstonetopdecks.com/decks/hypeds-kpl-w-4-midrange-rogue
-  { id: 'midrange-rogue', heroClass: 'ROGUE', winRate: 46.1, cards: list(
+  { id: 'midrange-rogue', heroClass: 'ROGUE', era: 'TGT', winRate: 46.1, cards: list(
     ['VAN_CS2_072', 2], // Backstab
     ['VAN_EX1_145', 1], // Preparation
     ['VAN_EX1_131', 1], // Defias Ringleader
@@ -425,7 +426,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['FP1_013', 1], // Kel'Thuzad
   ) },
   // Kolento's Oil Rogue of June 2015, hearthstonetopdecks.com/decks/kolentos-season-15-oil-rogue
-  { id: 'oil-rogue', heroClass: 'ROGUE', winRate: 36.4, cards: list(
+  { id: 'oil-rogue', heroClass: 'ROGUE', era: 'TGT', winRate: 36.4, cards: list(
     ['VAN_CS2_072', 2], // Backstab
     ['VAN_EX1_145', 2], // Preparation
     ['VAN_CS2_074', 2], // Deadly Poison
@@ -445,7 +446,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_077', 2], // Sprint
   ) },
   // Fyrzabre's N'Zoth and C'Thun Rogue of the Americas Spring Prelims, May 2016, hearthstonetopdecks.com/decks/fyrzabres-nzothcthun-rogue-hearthstone-americas-spring-prelims-2016
-  { id: 'deathrattle-rogue', heroClass: 'ROGUE', cards: list(
+  { id: 'deathrattle-rogue', heroClass: 'ROGUE', era: 'OG', cards: list(
     ['VAN_CS2_072', 2], // Backstab
     ['VAN_EX1_144', 1], // Shadowstep
     ['VAN_CS2_074', 2], // Deadly Poison
@@ -469,7 +470,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['OG_133', 1], // N'Zoth, the Corruptor
   ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
-  { id: 'dragon-warrior', heroClass: 'WARRIOR', winRate: 58.6, cards: list(
+  { id: 'dragon-warrior', heroClass: 'WARRIOR', era: 'TGT', winRate: 58.6, cards: list(
     ['VAN_CS2_108', 1], // Execute
     ['VAN_EX1_410', 2], // Shield Slam
     ['AT_071', 2], // Alexstrasza's Champion
@@ -492,7 +493,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['AT_072', 1], // Varian Wrynn
   ) },
   // Kitkatz's Control Warrior of August 2015, hearthstonetopdecks.com/decks/kitkatzs-tgt-season-17-control-warrior
-  { id: 'control-warrior', heroClass: 'WARRIOR', winRate: 45.5, cards: list(
+  { id: 'control-warrior', heroClass: 'WARRIOR', era: 'TGT', winRate: 45.5, cards: list(
     ['VAN_CS2_108', 2], // Execute
     ['VAN_EX1_410', 2], // Shield Slam
     ['VAN_EX1_402', 2], // Armorsmith
@@ -516,7 +517,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_572', 1], // Ysera
   ) },
   // Nostam's Pirate Warrior of the Americas Spring Preliminaries, May 2016, hearthstonetopdecks.com/decks/nostams-aggro-pirate-warrior-hearthstone-americas-spring-prelims-2016
-  { id: 'pirate-warrior', heroClass: 'WARRIOR', cards: list(
+  { id: 'pirate-warrior', heroClass: 'WARRIOR', era: 'OG', cards: list(
     ['LOE_076', 1], // Sir Finley Mrrgglton
     ['OG_312', 2], // N'Zoth's First Mate
     ['VAN_CS2_146', 2], // Southsea Deckhand
@@ -535,7 +536,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_CS2_112', 2], // Arcanite Reaper
   ) },
   // Zoo Warlock, the owner's own list
-  { id: 'zoolock', heroClass: 'WARLOCK', winRate: 54.8, cards: list(
+  { id: 'zoolock', heroClass: 'WARLOCK', era: 'TGT', winRate: 54.8, cards: list(
     ['VAN_EX1_308', 1], // Soulfire
     ['VAN_CS2_188', 2], // Abusive Sergeant
     ['VAN_EX1_319', 2], // Flame Imp
@@ -555,7 +556,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_586', 2], // Sea Giant
   ) },
   // Trump's Demon Handlock of August 2015, hearthstonetopdecks.com/decks/trumps-onog-tgt-demon-handlock
-  { id: 'demon-handlock', heroClass: 'WARLOCK', winRate: 41.9, cards: list(
+  { id: 'demon-handlock', heroClass: 'WARLOCK', era: 'TGT', winRate: 41.9, cards: list(
     ['VAN_EX1_302', 2], // Mortal Coil
     ['VAN_EX1_045', 2], // Ancient Watcher
     ['GVG_015', 2], // Darkbomb
@@ -578,7 +579,7 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_620', 2], // Molten Giant
   ) },
   // AKAWonder's C'Thun Renolock of May 2016, hearthstonetopdecks.com/decks/akawonders-cthun-renolock-hearthstone-eu-spring-prelims-2016
-  { id: 'cthun-renolock', heroClass: 'WARLOCK', cards: list(
+  { id: 'cthun-renolock', heroClass: 'WARLOCK', era: 'OG', cards: list(
     ['VAN_EX1_302', 1], // Mortal Coil
     ['VAN_EX1_066', 1], // Acidic Swamp Ooze
     ['OG_281', 1], // Beckoner of Evil

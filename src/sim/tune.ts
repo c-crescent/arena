@@ -6,7 +6,7 @@ import { createPolicy } from '../ai/planner';
 import { parseSwitches, SWITCHES } from '../ai/switches';
 import { DEFAULT_POOL, POOLS, type PoolId } from '../draft/cardPool';
 import { draftDeck } from '../draft/drafter';
-import { CONSTRUCTED_POOL } from '../decks/deck';
+import { eraPool } from '../decks/eras';
 import { OPPONENTS } from '../decks/opponents';
 import { PLAYABLE_CLASSES, type NewGameOptions } from '../engine/game';
 import { pick, seedFromString } from '../engine/rng';
@@ -22,8 +22,9 @@ interface Part { pairs: number[]; turns: number; ms: number; }
 function matchFor(seed: string, pool: Format): NewGameOptions {
   const rng = { rngState: seedFromString(`${seed}:decks`) };
   if (pool === 'CONSTRUCTED') {
-    const [mine, theirs] = [pick(rng, OPPONENTS), pick(rng, OPPONENTS)];
-    return { seed, pool: CONSTRUCTED_POOL, openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
+    const mine = pick(rng, OPPONENTS);
+    const theirs = pick(rng, OPPONENTS.filter((d) => d.era === mine.era));
+    return { seed, pool: eraPool(mine.era), openLists: true, deckIds: [mine.id, theirs.id], classes: [mine.heroClass, theirs.heroClass], decks: [[...mine.cards], [...theirs.cards]] };
   }
   const classes: NewGameOptions['classes'] = [pick(rng, PLAYABLE_CLASSES), pick(rng, PLAYABLE_CLASSES)];
   return { seed, pool, classes, decks: [draftDeck(rng, classes[0], DRAFT_SKILL, pool), draftDeck(rng, classes[1], DRAFT_SKILL, pool)] };

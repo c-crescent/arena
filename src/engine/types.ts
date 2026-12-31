@@ -178,7 +178,7 @@ export interface GameEvent {
 }
 
 // Which card pool a run drafts from. Random cards in a game come from it too.
-export type PoolId = 'CLASSIC' | 'GVG' | 'TGT' | 'LOE' | 'OG';
+export type PoolId = 'CLASSIC' | 'GVG' | 'TGT' | 'LOE' | 'OG' | 'STANDARD';
 
 // A play that stopped because its player has to choose. The rest of the state shows the table as it stood at that moment;
 // the answer plays `action` again from `from`, so changes made to that state in between are lost.

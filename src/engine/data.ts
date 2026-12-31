@@ -40,17 +40,22 @@ export const PLAYABLE_CLASSES = [
   'DRUID', 'HUNTER', 'MAGE', 'PALADIN', 'PRIEST', 'ROGUE', 'SHAMAN', 'WARLOCK', 'WARRIOR',
 ] as const;
 
-// The sets each pool draws from. Each pool builds on the last. Random cards in a match come from its pool too.
+// The sets each pool draws from. Random cards in a match come from its pool too. Arena's pools each build on the last; STANDARD is the format
+// that Constructed got with Whispers of the Old Gods, which left out Naxxramas and Goblins vs Gnomes.
 export const POOL_SETS: Record<PoolId, readonly string[]> = {
   CLASSIC: ['VANILLA'],
   GVG: ['VANILLA', 'NAXX', 'GVG'],
   TGT: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT'],
   LOE: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE'],
   OG: ['VANILLA', 'NAXX', 'GVG', 'BRM', 'TGT', 'LOE', 'OG'],
+  STANDARD: ['VANILLA', 'BRM', 'TGT', 'LOE', 'OG'],
 };
 
 // Promo set: the only cards excluded from Arena before 2016 (hearthstone.wiki.gg/wiki/Arena).
 export const ARENA_EXCLUDED = new Set(['VAN_PRO_001', 'VAN_EX1_112']);
+
+// Old Murk-Eye and Captain's Parrot count as Classic here, but were reward cards, which Standard left out from May 2016.
+const NOT_STANDARD = new Set(['VAN_EX1_062', 'VAN_NEW1_016']);
 
 // C'Thun and the cards that name him. Drafts never offered them, but random effects can make them.
 export const undraftable = (c: CardDef): boolean => c.set === 'OG' && /C'Thun/.test(`${c.name} ${c.text}`);
@@ -61,7 +66,7 @@ export function poolCards(pool: PoolId = 'CLASSIC'): CardDef[] {
   let cards = poolCache.get(pool);
   if (!cards) {
     const sets = POOL_SETS[pool] ?? POOL_SETS.CLASSIC;
-    cards = defs.filter((c) => c.collectible && !ARENA_EXCLUDED.has(c.id) && sets.includes(c.set ?? '')).sort((a, b) => a.id.localeCompare(b.id));
+    cards = defs.filter((c) => c.collectible && !ARENA_EXCLUDED.has(c.id) && !(pool === 'STANDARD' && NOT_STANDARD.has(c.id)) && sets.includes(c.set ?? '')).sort((a, b) => a.id.localeCompare(b.id));
     poolCache.set(pool, cards);
   }
   return cards;
