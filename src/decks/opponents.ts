@@ -366,6 +366,39 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_559', 1], // Archmage Antonidas
     ['GVG_110', 1], // Dr. Boom
   ) },
+  // Abar's Reno Mage, rank 1 Legend in May 2016, hearthstonetopdecks.com/decks/abars-rank-1-legend-reno-mage-decklist-guide-standard-may-2016-season-26
+  { id: 'reno-mage', heroClass: 'MAGE', cards: list(
+    ['OG_086', 1], // Forbidden Flame
+    ['AT_004', 1], // Arcane Blast
+    ['VAN_CS2_024', 1], // Frostbolt
+    ['VAN_EX1_066', 1], // Acidic Swamp Ooze
+    ['VAN_EX1_012', 1], // Bloodmage Thalnos
+    ['VAN_NEW1_021', 1], // Doomsayer
+    ['VAN_EX1_096', 1], // Loot Hoarder
+    ['VAN_CS2_023', 1], // Arcane Intellect
+    ['LOE_002', 1], // Forgotten Torch
+    ['VAN_CS2_026', 1], // Frost Nova
+    ['VAN_EX1_295', 1], // Ice Block
+    ['VAN_EX1_007', 1], // Acolyte of Pain
+    ['VAN_EX1_085', 1], // Mind Control Tech
+    ['VAN_CS2_029', 1], // Fireball
+    ['VAN_CS2_022', 1], // Polymorph
+    ['VAN_CS2_033', 1], // Water Elemental
+    ['VAN_EX1_043', 1], // Twilight Drake
+    ['LOE_003', 1], // Ethereal Conjurer
+    ['AT_001', 1], // Flame Lance
+    ['VAN_EX1_284', 1], // Azure Drake
+    ['VAN_EX1_558', 1], // Harrison Jones
+    ['VAN_NEW1_041', 1], // Stampeding Kodo
+    ['VAN_CS2_028', 1], // Blizzard
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['LOE_011', 1], // Reno Jackson
+    ['VAN_EX1_559', 1], // Archmage Antonidas
+    ['VAN_CS2_032', 1], // Flamestrike
+    ['VAN_EX1_249', 1], // Baron Geddon
+    ['VAN_EX1_298', 1], // Ragnaros the Firelord
+    ['VAN_EX1_561', 1], // Alexstrasza
+  ) },
   // Hyped's Midrange Rogue of March 2015, hearthstonetopdecks.com/decks/hypeds-kpl-w-4-midrange-rogue
   { id: 'midrange-rogue', heroClass: 'ROGUE', winRate: 46.1, cards: list(
     ['VAN_CS2_072', 2], // Backstab
