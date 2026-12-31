@@ -159,6 +159,9 @@ the answer.
   `GameState.discovery` holding the options, and `legalActions` gives only `DISCOVER` actions, one for each option. Answering plays the
   same action again from its start with every answer so far. The same start gives the same play, so nothing changes on the
   way, and only events not yet returned are returned. Anything may be offered: Sir Finley's options are Hero Powers.
+- **On screen** it is `discoverModal` and `foeChoosing` in `render.ts`, and `dealOptions`, `choose` and `takeChoice` in `main.ts`. The damage of a Cursed! is
+  recognized as hero damage with no minion behind it, between the start of the turn and the draw, so a later card that hurts its own hero
+  then needs a source.
 - **Do not change the state while a choice is open.** The answer starts from `discovery.from`, so the change would be lost.
 - **Two choices in one play** (Brann) stop it twice. `discovery.picks` has the earlier answers.
 - **Nobody to ask.** On the other player's turn, and inside `choosingAtRandom`, the choice is random. Yogg-Saron's spells need that.

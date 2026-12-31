@@ -12,15 +12,16 @@ const failed = new Set<string>();
 const ART_ID: Record<string, string> = { VAN_GAME_002: 'GAME_005', hexfrog: 'Hexfrog', SHADOWFORM_1: 'EX1_625t', SHADOWFORM_2: 'EX1_625t2', GVG_018: 'GVG_018_build31268',
   GVG_053: 'Shieldmaiden', GVG_056t: 'Burrowing_Mine', GVG_072: 'Shadowboxer', GVG_109: 'Mini-Mage',
   AT_011: 'Holy_Champion(22287)', AT_035t: 'Ambush!(22435)', AT_053: 'Ancestral_Knowledge(22319)', AT_061: 'Lock_and_Load(92966)', AT_064: 'Bash(22309)', AT_075: 'Warhorse_Trainer(22330)',
+  LOE_039: 'Gorillabot_A-3(27237)',
   AT_132_WARRIOR: 'HERO_01bp2', AT_132_SHAMAN: 'HERO_02bp2', AT_132_ROGUE: 'HERO_03bp2', AT_132_PALADIN: 'HERO_04bp2', AT_132_HUNTER: 'HERO_05bp2', AT_132_DRUID: 'HERO_06bp2', AT_132_WARLOCK: 'HERO_07bp2', AT_132_MAGE: 'HERO_08bp2', AT_132_PRIEST: 'HERO_09bp2' };
 
 // Those named after the card are cut close to its edge, where the rest leave a margin: how much to shrink each to match.
-const CLOSE: Record<string, number> = { GVG_053: 0.87, GVG_056t: 0.82, GVG_072: 0.85, GVG_109: 0.85, AT_011: 0.87, AT_035t: 0.87, AT_053: 0.87, AT_061: 0.87, AT_064: 0.87, AT_075: 0.87 };
+const CLOSE: Record<string, number> = { GVG_053: 0.87, GVG_056t: 0.82, GVG_072: 0.85, GVG_109: 0.85, AT_011: 0.87, AT_035t: 0.87, AT_053: 0.87, AT_061: 0.87, AT_064: 0.87, AT_075: 0.87, LOE_039: 0.87 };
 export const fit = (id: string): string => (CLOSE[id] ? ` style="scale:${CLOSE[id]}"` : '');
 
 // Cards reworked since December 2014, whose current picture shows the new numbers or rules. For most the wiki still has
 // the earlier upload, filed by when it was replaced.
-const EARLIER: Record<string, string> = Object.fromEntries([...Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]), ...Object.entries({ '008': '20230913150548', '016': '20230913150552', '028': '20230913150557', '034': '20230913150601' }).map(([n, at]) => [`BRM_${n}`, at]), ...Object.entries({ '001': '20230913143937', '006': '20230913143943', '007': '20230913143947', '012': '20230913143952', '014': '20230913143957', '015': '20230913144001', '018': '20230913144006', '021': '20230913144010', '024': '20230913144014', '025': '20230913144019', '028': '20230913144023', '033': '20230913144027', '034': '20230913144031', '036': '20230913144035', '036t': '20230913144039', '041': '20230913144048', '043': '20260403223523', '046': '20230913144057', '047': '20241029234230', '048': '20230913144101', '049': '20230913144105', '050': '20230913144109', '051': '20230930061132', '062': '20230913144118', '063': '20230913144122', '063t': '20230913144126', '078': '20230913144130', '079': '20230913144134', '090': '20230913144138', '132': '20240313195841' }).map(([n, at]) => [`AT_${n}`, at])]);
+const EARLIER: Record<string, string> = Object.fromEntries([...Object.entries({ '004': '20230913150939', '006': '20240313195903', '007': '20230913150944', '009': '20230913150948', '011': '20230913150952', '015': '20230913150956', '035': '20230913151006', '046': '20230913151014', '050': '20230913151018', '056': '20230913151022', '073': '20230913151026', '114': '20250319003746', '123': '20230913151030' }).map(([n, at]) => [`GVG_${n}`, at]), ...Object.entries({ '008': '20230913150548', '016': '20230913150552', '028': '20230913150557', '034': '20230913150601' }).map(([n, at]) => [`BRM_${n}`, at]), ...Object.entries({ '001': '20230913143937', '006': '20230913143943', '007': '20230913143947', '012': '20230913143952', '014': '20230913143957', '015': '20230913144001', '018': '20230913144006', '021': '20230913144010', '024': '20230913144014', '025': '20230913144019', '028': '20230913144023', '033': '20230913144027', '034': '20230913144031', '036': '20230913144035', '036t': '20230913144039', '041': '20230913144048', '043': '20260403223523', '046': '20230913144057', '047': '20241029234230', '048': '20230913144101', '049': '20230913144105', '050': '20230913144109', '051': '20230930061132', '062': '20230913144118', '063': '20230913144122', '063t': '20230913144126', '078': '20230913144130', '079': '20230913144134', '090': '20230913144138', '132': '20240313195841' }).map(([n, at]) => [`AT_${n}`, at]), ...Object.entries({ '006': '20230913151740', '012': '20230913151743', '017': '20230913151746', '023': '20230913151751', '105': '20230913151756' }).map(([n, at]) => [`LOE_${n}`, at])]);
 // For these it has no earlier one, so what has changed since is painted over the picture: the cost, the Attack, or the text,
 // given here line by line.
 export const PATCHES: Record<string, { cost?: true; attack?: true; health?: true; text?: string[] }> = {
@@ -30,6 +31,9 @@ export const PATCHES: Record<string, { cost?: true; attack?: true; health?: true
   AT_046: { text: ['Battlecry: Summon', 'ANY random Totem.'] },
   AT_047: { health: true },
   AT_075: { attack: true },
+  LOE_003: { health: true },
+  LOE_038: { cost: true },
+  LOE_110t: { cost: true, text: ['When you draw this,', 'take 7 damage', 'and draw a card.'] },
 };
 
 export const BACK_URL = 'https://hearthstone.wiki.gg/images/thumb/CardBack0.png/235px-CardBack0.png';

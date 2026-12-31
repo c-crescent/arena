@@ -58,6 +58,9 @@ export const MOMENTS = {
   joustWon: { file: 'Joust win stinger', volume: 0.8 }, // whoever plays it
   tauntLost: { file: 'Taunt shield break', volume: 0.6 }, // by Silence, for one
   weaponWorn: { file: 'Weapon Durability Hit 01', volume: 0.6 }, // loses durability without breaking
+  discover: { file: 'Choice Discover FX Gears Sound', volume: 0.7 }, // the cards to choose from open
+  reno: { file: 'RenoJackson Battlecry Start Short Sound', volume: 0.8 }, // heals his hero
+  runts: { file: 'WobblingRunts CustomSpawn Sound', volume: 0.7 }, // fall apart into three
   portraitCracks: { file: 'Hero portrait crack 1', volume: 0.9 }, // a defeated hero, before the explosion
 };
 
@@ -190,4 +193,23 @@ export const SPELLS: Record<string, { cast?: string; hit?: string }> = {
   'Seal of Champions': { cast: 'Spell BlessingOfMight target 1' },
   'Soul Tap': { cast: 'Warlock LifeTap Cast 1' },
   'Totemic Slam': { cast: 'Shaman TotemicCall Cast 1' },
+
+  // The League of Explorers. The wiki has Dart Trap's, Sacred Trial's and two of Rafaam's artifacts; the rest borrow a related card's.
+  'Dart Trap': { cast: 'LOE Jewel Trap Tripwire DartTrap Sound', hit: 'Arrow Targeted Impact 01' },
+  'Sacred Trial': { cast: 'Spell SacredTrial cast', hit: 'Spell SacredTrial impact' },
+  'Lantern of Power': { cast: 'LanternOfPower Birth Sound' },
+  'Timepiece of Horror': { cast: 'TimepieceOfHorror Start Sound', hit: 'Mage ArcaneMissiles Impact 1' },
+  'Mirror of Doom': { cast: 'Mirror entity cast' },
+  'Ancient Curse': { cast: 'Warlock ShadowBolt Cast 1', hit: 'Warlock ShadowBolt Impact 1' },
+  'Anyfin Can Happen': { cast: 'Spell Redemption target 1' },
+  'Curse of Rafaam': { cast: 'Priest ShadowWordPain Impact 1' },
+  'Cursed!': { cast: 'Warlock ShadowBolt Impact 1' },
+  'Entomb': { cast: 'Warlock TwistingNether Impact 1' },
+  'Everyfin is Awesome': { cast: 'Shaman Bloodlust Impact' },
+  'Excavated Evil': { cast: 'Warlock Hellfire Cast 1', hit: 'Warlock ShadowBolt Impact 1' },
+  "Explorer's Hat": { cast: 'Spell BlessingOfMight target 1' },
+  'Forgotten Torch': { cast: 'FX FireballEvent01 BirthStart 01', hit: 'FX FireballEvent04 SpellImpact 01' },
+  'Map to the Golden Monkey': { cast: 'LOE2 Library MapBowl BigMove Sound 01' },
+  'Raven Idol': { cast: 'Innervate Untargeted AE Sound' },
+  'Roaring Torch': { cast: 'FX FireballEvent01 BirthStart 01', hit: 'FX FireballEvent04 SpellImpact 01' },
 };

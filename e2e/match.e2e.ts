@@ -1052,6 +1052,10 @@ for (const art of [true, false]) test(`every screen passes an accessibility audi
   await drag(page, await center(page, '.hand-card'), await center(page, '.field'));
   await expect(page.locator('.modal .choice')).toHaveCount(2);
   await check('choice');
+  await setUp(page, [SCARAB], 1, 10);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.discover .pick')).toHaveCount(3);
+  await check('discover');
 });
 
 test('losing for the third time shows the new record and then the congratulations', ONE_SIZE, async ({ page }) => {
@@ -1815,4 +1819,140 @@ test('the bolt of a trigger lights up when it happens, and only then', ONE_SIZE,
   expect(await lit()).toBe(false);
   await page.locator('[data-act="end"]').click();
   await expect.poll(lit, { intervals: [20] }).toBe(true);
+});
+
+const SCARAB = 'LOE_029';
+const FINLEY = 'LOE_076';
+async function askForCard(page: Page, card = SCARAB, minions = 3): Promise<void> {
+  await quickMatch(page);
+  await setUp(page, [card, YETI], minions);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine'));
+  await expect(page.locator('.discover .pick')).toHaveCount(3);
+  await settled(page);
+}
+
+test('Discover shows three whole cards, and the chosen one goes to the hand', async ({ page, isMobile }) => {
+  await askForCard(page);
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const boxes = [...document.querySelectorAll('.discover .pick, .discover .btn, .menu-button')].map((e) => ({ name: e.className, b: e.getBoundingClientRect() }));
+    for (const { name, b } of boxes) if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || b.width < 40 || b.height < 30) found.push(`${name} is cut off or small`);
+    boxes.forEach((x, i) => boxes.slice(i + 1).forEach((y) => { if (x.b.left < y.b.right && y.b.left < x.b.right && x.b.top < y.b.bottom && y.b.top < x.b.bottom) found.push(`${x.name} touches ${y.name}`); }));
+    const modal = document.querySelector('.discover')!;
+    if (modal.scrollHeight > modal.clientHeight || document.documentElement.scrollHeight > innerHeight) found.push('scrolls');
+    return found;
+  });
+  expect(problems).toEqual([]);
+  if (isMobile) { // press and hold enlarges, and does not choose
+    const card = await press(page, await center(page, '.discover .pick', 1));
+    await expect(page.locator('#preview')).toBeVisible();
+    expect((await page.locator('#preview .face').boundingBox())!.width).toBeGreaterThan((await page.locator('.discover .pick').first().boundingBox())!.width);
+    await card.up();
+    await expect(page.locator('#preview')).toBeHidden();
+    await expect(page.locator('.discover .pick')).toHaveCount(3);
+  }
+  const id = (await page.locator('.discover .pick').nth(1).getAttribute('data-id'))!;
+  await page.locator('.discover .pick').nth(1).click();
+  await expect(page.locator('.discover')).toHaveCount(0);
+  await expect(page.locator(`.hand-card[data-card="${id}"]`)).toBeVisible();
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  await settled(page);
+  await expect(page.locator('.end-turn')).toBeEnabled();
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log li').first()).toContainText('You discover');
+});
+
+test('a Discover can be put aside to read the board, but not escaped', async ({ page }) => {
+  await askForCard(page);
+  await page.goBack();
+  await expect(page.locator('.menu-panel')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.menu-panel')).toHaveCount(0);
+  await expect(page.locator('.discover .pick')).toHaveCount(3);
+  const offered = await page.locator('.discover .pick').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id));
+  await page.locator('.discover [data-act="look"]').click();
+  await expect(page.locator('.discover')).toHaveCount(0);
+  await expect(page.locator('.end-turn')).toBeDisabled();
+  await expect(page.locator('.hand-card.playable, .minion.ready')).toHaveCount(0);
+  expect(await layoutProblems(page)).toEqual([]);
+  await drag(page, await center(page, '.hand-card'), await center(page, '.board.mine')); // nothing else can be played
+  await expect(page.locator('.board.mine button.minion')).toHaveCount(4);
+  await page.locator('.prompt [data-act="look"]').click();
+  expect(await page.locator('.discover .pick').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(offered);
+  await page.reload(); // the same cards are still there
+  expect(await page.locator('.discover .pick').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(offered);
+});
+
+test('Sir Finley\'s choice becomes the Hero Power', ONE_SIZE, async ({ page }) => {
+  await askForCard(page, FINLEY, 0);
+  const id = (await page.locator('.discover .pick').first().getAttribute('data-id'))!;
+  await page.locator('.discover .pick').first().click();
+  await expect(page.locator('.mine .power')).toHaveAttribute('data-card', id);
+  await expect(page.locator('.hand-card')).toHaveCount(1);
+});
+
+test('the opponent chooses face down, and the log does not name the card', REAL_SPEED, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [YETI], 0, 1, { foe: { hand: [{ iid: 9900, cardId: SCARAB, costMod: 0 }], maxMana: 1, secrets: [] } });
+  // What was offered is only in the saved match, so the page is searched for it all along.
+  await page.evaluate((key) => {
+    const seen = { leaked: [] as string[], backs: 0 };
+    Object.assign(window, { seen });
+    const save = Storage.prototype.setItem;
+    let options: string[] = [];
+    Storage.prototype.setItem = function (k: string, value: string) { if (k === key) options = JSON.parse(value).game?.discovery?.options ?? options; save.call(this, k, value); };
+    const look = () => {
+      seen.backs = Math.max(seen.backs, document.querySelectorAll('.choosing .back').length);
+      for (const id of options) if (document.body.innerHTML.includes(`"${id}"`)) seen.leaked.push(id);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, SAVE_KEY);
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.choosing .back')).toHaveCount(3);
+  await expect(page.locator('.end-turn')).toBeEnabled({ timeout: 15_000 });
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText('Opponent discovers a card');
+  const seen = await page.evaluate(() => (window as unknown as { seen: { leaked: string[]; backs: number } }).seen);
+  expect(seen).toEqual({ leaked: [], backs: 3 });
+});
+
+test('with reduced motion a Discover only fades', ONE_SIZE, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await askForCard(page);
+  await page.locator('.discover .pick').first().click();
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  await expect(page.locator('#fx .mover')).toHaveCount(0);
+});
+
+for (const [card, line, target] of [
+  ['LOE_019t2', 'Golden Monkey turns your hand and deck into Legendary minions'],
+  ['LOE_079', 'Map to the Golden Monkey goes into your deck'],
+  ['LOE_007', "Cursed! goes into the opponent's hand"],
+  ['LOE_104', "The enemy Chillwind Yeti is shuffled into your deck", '.board.foe .minion'],
+  ['LOE_011', 'You play Reno Jackson'],
+  ['LOEA16_5', 'Mummy Zombie comes for you'],
+] as const) test(`${card} plays out on the board and in the log`, ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  await setUp(page, [card, YETI], 1, 10, { me: { hp: 5, deck: [{ iid: 9800, cardId: RAPTOR, costMod: 0 }] } });
+  await drag(page, await center(page, '.hand-card'), await center(page, target ?? '.board.mine'));
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText(line);
+  await settled(page);
+  await expect(page.locator('.hero-row.mine .deck-pile b')).toHaveText(['LOE_079', 'LOE_104'].includes(card) ? '2' : '1');
+  await expect(page.locator('.hand-card:visible')).toHaveCount(1);
+  if (card === 'LOE_011') await expect(page.locator('.hero-row.mine .hero b.hp')).toHaveText('30');
+  if (card === 'LOE_019t2') await expect(page.locator(`.hand-card[data-card="${YETI}"]`)).toHaveCount(0);
+});
+
+test('Cursed! and Ancient Curse strike at the start of the turn', ONE_SIZE, async ({ page }) => {
+  await quickMatch(page);
+  const card = (cardId: string, iid: number) => ({ iid, cardId, costMod: 0 });
+  await setUp(page, ['LOE_007t'], 0, 1, { me: { hp: 30, deck: [card('LOE_110t', 9800), card(YETI, 9801)] }, foe: { hand: [], deck: [card(YETI, 9900)], maxMana: 0, secrets: [] } });
+  await page.locator('.end-turn').click();
+  await expect(page.locator('.hero-row.mine .hero b.hp')).toHaveText('21', { timeout: 15_000 });
+  await expect(page.locator('.hand-card')).toHaveCount(2);
+  await page.locator('.log-toggle').click();
+  await expect(page.locator('.log')).toContainText('Cursed! deals 2 damage to your hero');
+  await expect(page.locator('.log')).toContainText('You draw Ancient Curse, which strikes');
 });
