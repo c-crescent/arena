@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, CONSTRUCTED_CARDS, deckCards, defaultName, isLegal, isPlayable, newDeck, recordOf, refusal, removeCard, renameDeck, withResult, type Deck } from '../src/decks/deck';
-import { tierOf } from '../src/decks/opponents';
+import { opponentName, tierOf } from '../src/decks/opponents';
 import { cardPool } from '../src/draft/cardPool';
 import { PLAYABLE_CLASSES, poolCards } from '../src/engine/data';
 import { DAMAGED_KEY, DECKS_KEY, deleteDeck, loadDecks, saveDeck } from '../src/web/deckStore';
@@ -19,6 +19,10 @@ const full = () => pairs(15);
 
 it('starts a new tier every 5 points down from 55%', () => {
   expect([58, 55, 54.9, 50, 49.9, 45, 44.9, 40, 39.9].map(tierOf).join('')).toBe('SSAABBCCD');
+});
+
+it('names an opponent\'s deck after its id', () => {
+  expect(['totem-shaman', 'zoolock', 'cthun-druid', 'nzoth-paladin'].map(opponentName)).toEqual(['Totem Shaman', 'Zoolock', "C'Thun Druid", "N'Zoth Paladin"]);
 });
 
 describe('deck rules', () => {

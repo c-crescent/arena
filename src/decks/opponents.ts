@@ -8,9 +8,13 @@ export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 // S from 55%, then a tier for every 5 points down.
 export const tierOf = (winRate: number): Tier => (winRate >= 55 ? 'S' : winRate >= 50 ? 'A' : winRate >= 45 ? 'B' : winRate >= 40 ? 'C' : 'D');
 
+const SPELLED: Record<string, string> = { cthun: "C'Thun", nzoth: "N'Zoth", yogg: 'Yogg' };
+// "totem-shaman" is the Totem Shaman.
+export const opponentName = (id: string): string => id.split('-').map((word) => SPELLED[word] ?? word[0].toUpperCase() + word.slice(1)).join(' ');
+
 const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
-// Two per class, the first chosen by the owner. The hero's name is the opponent's.
+// Three per class: the first chosen by the owner, the third from Standard in 2016, with Whispers of the Old Gods. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
   { id: 'totem-shaman', heroClass: 'SHAMAN', winRate: 54.2, cards: list(

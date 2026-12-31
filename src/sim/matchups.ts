@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chooseMulligan } from '../ai/mulligan';
 import { defaultPolicy } from '../ai/planner';
 import { CONSTRUCTED_POOL } from '../decks/deck';
-import { OPPONENTS, type Opponent } from '../decks/opponents';
+import { opponentName, OPPONENTS, type Opponent } from '../decks/opponents';
 import type { PlayerId } from '../engine/game';
 import { seedFromString } from '../engine/rng';
 import { playGame } from './run';
@@ -58,9 +58,8 @@ export function standings(results: readonly Result[], decks: readonly Opponent[]
 }
 
 export function formatStandings(rows: readonly Standing[]): string {
-  const name = (id: string) => id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-  const table = [['', 'Overall', ...rows.map((r) => name(r.id))], rows.map(() => '---').concat('---', '---'),
-    ...rows.map((r) => [name(r.id), `${(100 * r.rate).toFixed(1)}%`, ...rows.map((c) => {
+  const table = [['', 'Overall', ...rows.map((r) => opponentName(r.id))], rows.map(() => '---').concat('---', '---'),
+    ...rows.map((r) => [opponentName(r.id), `${(100 * r.rate).toFixed(1)}%`, ...rows.map((c) => {
       const cell = r.against[c.id];
       return cell ? String(Math.round(100 * cell.points / cell.games)) : '·';
     })])];
