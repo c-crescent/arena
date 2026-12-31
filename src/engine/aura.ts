@@ -71,7 +71,7 @@ export function costAuraDelta(state: GameState, player: PlayerId, cardId: string
   if (!own) cardId = '';
   const me = state.players[player];
   const foe = state.players[(1 - player) as PlayerId];
-  let delta = oldGodsCost(me, def);
+  let delta = oldGodsCost(me, def, since, own);
   // Volcanic Lumberer, Volcanic Drake, Dragon's Breath and Solemn Vigil: every death this turn, on either side.
   if (FALLING_COST.has(cardId)) delta -= (me.diedThisTurn?.length ?? 0) + (foe.diedThisTurn?.length ?? 0);
   if (def.race === 'DRAGON') delta -= me.dragonDiscount ?? 0;
