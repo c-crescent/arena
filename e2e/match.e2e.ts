@@ -874,8 +874,10 @@ test('first-run tips appear once each, where they are needed', REAL_SPEED, async
   await page.reload();
   const tip = page.locator('.tip');
   const inView = async () => {
-    const b = (await tip.boundingBox())!;
+    // Measured in one go inside the page: the end of the draft draws the screen again twice, which replaces the tip.
+    const b = await page.evaluate(() => document.querySelector('.tip')!.getBoundingClientRect().toJSON() as DOMRect);
     expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.width).toBeGreaterThan(0);
     expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     expect(b.y).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
