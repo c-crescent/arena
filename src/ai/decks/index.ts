@@ -1,6 +1,5 @@
 import type { GameState, PlayerId } from '../../engine/types';
 import { AGGRO_PALADIN } from './aggro-paladin';
-import { CTHUN_PRIEST } from './cthun-priest';
 import { DEMON_HANDLOCK } from './demon-handlock';
 import { FACE_HUNTER } from './face-hunter';
 import { MECH_SHAMAN } from './mech-shaman';
@@ -9,7 +8,7 @@ import { TOKEN_DRUID } from './token-druid';
 
 // By the deck's id in decks/opponents.ts. A deck that is not here is played by the general rules.
 const PLANS: Readonly<Record<string, DeckPlan>> = {
-  'aggro-paladin': AGGRO_PALADIN, 'cthun-priest': CTHUN_PRIEST, 'demon-handlock': DEMON_HANDLOCK, 'face-hunter': FACE_HUNTER, 'mech-shaman': MECH_SHAMAN, 'token-druid': TOKEN_DRUID,
+  'aggro-paladin': AGGRO_PALADIN, 'demon-handlock': DEMON_HANDLOCK, 'face-hunter': FACE_HUNTER, 'mech-shaman': MECH_SHAMAN, 'token-druid': TOKEN_DRUID,
 };
 
 export function deckPlan(state: GameState, p: PlayerId): DeckPlan | undefined {
