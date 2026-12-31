@@ -515,6 +515,25 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_561', 1], // Alexstrasza
     ['VAN_EX1_572', 1], // Ysera
   ) },
+  // Nostam's Pirate Warrior of the Americas Spring Preliminaries, May 2016, hearthstonetopdecks.com/decks/nostams-aggro-pirate-warrior-hearthstone-americas-spring-prelims-2016
+  { id: 'pirate-warrior', heroClass: 'WARRIOR', cards: list(
+    ['LOE_076', 1], // Sir Finley Mrrgglton
+    ['OG_312', 2], // N'Zoth's First Mate
+    ['VAN_CS2_146', 2], // Southsea Deckhand
+    ['VAN_EX1_409', 2], // Upgrade!
+    ['VAN_CS2_105', 2], // Heroic Strike
+    ['VAN_CS2_106', 2], // Fiery War Axe
+    ['VAN_NEW1_018', 2], // Bloodsail Raider
+    ['VAN_NEW1_023', 2], // Faerie Dragon
+    ['OG_315', 2], // Bloodsail Cultist
+    ['VAN_EX1_604', 2], // Frothing Berserker
+    ['AT_087', 2], // Argent Horserider
+    ['VAN_EX1_408', 2], // Mortal Strike
+    ['VAN_NEW1_022', 2], // Dread Corsair
+    ['VAN_NEW1_011', 2], // Kor'kron Elite
+    ['VAN_EX1_116', 1], // Leeroy Jenkins
+    ['VAN_CS2_112', 2], // Arcanite Reaper
+  ) },
   // Zoo Warlock, the owner's own list
   { id: 'zoolock', heroClass: 'WARLOCK', winRate: 54.8, cards: list(
     ['VAN_EX1_308', 1], // Soulfire
