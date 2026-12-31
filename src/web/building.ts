@@ -1,6 +1,6 @@
 import { browse, NO_FILTERS, pageAt, RARITIES, SETS, setName, TOP_COST, type Filters } from '../decks/browse';
 import { copyLimit, DECK_SIZE, isPlayable, NAME_LENGTH, recordOf, refusal, withResult, type Deck, type Refusal } from '../decks/deck';
-import { OPPONENTS, tierOf } from '../decks/opponents';
+import { opponentName, OPPONENTS, tierOf } from '../decks/opponents';
 import { cardDef, PLAYABLE_CLASSES } from '../engine/data';
 import type { CardClass, PlayerId } from '../engine/types';
 import { button, cardFace, cardKind, count, deckTiles, manaCurve, portrait, tally } from './pieces';
@@ -41,9 +41,8 @@ export const cardsOf = (v: View): string[] => browse(shelfOf(v), v.place === 'ed
 
 // A deck that either side can play: one of the player's own, or an AI deck.
 export type Playable = Pick<Deck, 'id' | 'name' | 'heroClass' | 'cards'>;
-// "totem-shaman" is the Totem Shaman.
 const AI_DECKS: readonly (Playable & { winRate?: number })[] = OPPONENTS.map(({ id, heroClass, winRate, cards }) =>
-  ({ id, name: id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' '), heroClass, winRate, cards: [...cards] }));
+  ({ id, name: opponentName(id), heroClass, winRate, cards: [...cards] }));
 
 const ownReady = (v: View): Deck[] => v.building.decks.filter(isPlayable);
 export const playable = (v: View, id: string | undefined): Playable | undefined => [...ownReady(v), ...AI_DECKS].find((d) => d.id === id);

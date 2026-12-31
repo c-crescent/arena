@@ -46,6 +46,19 @@ describe('Naxxramas neutral minions', () => {
     expect(s.players[1].hp).toBe(25);
   });
 
+  it('Zombie Chow does not save a hero who dies attacking it', () => {
+    const s = fresh();
+    const chow = putMinion(s, 1, 'FP1_001');
+    s.players[0].heroAttack = 3;
+    s.players[0].hp = 2;
+    const lost = attack(s, null, at(chow));
+    expect([lost.phase, lost.winner]).toEqual(['ENDED', 1]);
+
+    s.players[0].hp = 3;
+    const survived = attack(s, null, at(chow));
+    expect([survived.phase, survived.players[0].hp]).toEqual([s.phase, 6]);
+  });
+
   it('Undertaker grows when you summon a Deathrattle minion, not other minions', () => {
     let s = fresh();
     const u = putMinion(s, 0, 'FP1_028');

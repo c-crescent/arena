@@ -8,9 +8,13 @@ export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 // S from 55%, then a tier for every 5 points down.
 export const tierOf = (winRate: number): Tier => (winRate >= 55 ? 'S' : winRate >= 50 ? 'A' : winRate >= 45 ? 'B' : winRate >= 40 ? 'C' : 'D');
 
+const SPELLED: Record<string, string> = { cthun: "C'Thun", nzoth: "N'Zoth", yogg: 'Yogg' };
+// "totem-shaman" is the Totem Shaman.
+export const opponentName = (id: string): string => id.split('-').map((word) => SPELLED[word] ?? word[0].toUpperCase() + word.slice(1)).join(' ');
+
 const list = (...rows: [id: string, copies: number][]): string[] => rows.flatMap(([id, n]) => Array<string>(n).fill(id));
 
-// Two per class, the first chosen by the owner. The hero's name is the opponent's.
+// Three per class: the first chosen by the owner, the third from Standard in 2016, with Whispers of the Old Gods. The hero's name is the opponent's.
 export const OPPONENTS: readonly Opponent[] = [
   // StrifeCro's Totem Shaman of August 2015, hearthstonetopdecks.com/decks/strifecros-grand-tournament-midrange-totem-shaman
   { id: 'totem-shaman', heroClass: 'SHAMAN', winRate: 54.2, cards: list(
@@ -51,6 +55,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_567', 2], // Doomhammer
     ['FP1_030', 1], // Loatheb
     ['VAN_EX1_116', 1], // Leeroy Jenkins
+  ) },
+  // Hoej's Control Shaman of August 2016, hearthstonetopdecks.com/decks/hoejs-control-shaman-hearthstone-eu-summer-prelims-2016
+  { id: 'control-shaman', heroClass: 'SHAMAN', cards: list(
+    ['AT_053', 1], // Ancestral Knowledge
+    ['VAN_CS2_038', 2], // Ancestral Spirit
+    ['BRM_011', 2], // Lava Shock
+    ['OG_206', 2], // Stormcrack
+    ['AT_051', 2], // Elemental Destruction
+    ['VAN_CS2_053', 2], // Far Sight
+    ['AT_048', 2], // Healing Wave
+    ['VAN_EX1_246', 2], // Hex
+    ['VAN_EX1_259', 2], // Lightning Storm
+    ['VAN_EX1_575', 1], // Mana Tide Totem
+    ['OG_024', 1], // Flamewreathed Faceless
+    ['VAN_EX1_250', 2], // Earth Elemental
+    ['OG_209', 1], // Hallazeal the Ascended
+    ['VAN_EX1_564', 2], // Faceless Manipulator
+    ['BRM_028', 1], // Emperor Thaurissan
+    ['OG_028', 2], // Thing from Below
+    ['OG_153', 2], // Bog Creeper
+    ['OG_340', 1], // Soggoth the Slitherer
   ) },
   // Reynad's Dragon Priest of August 2015, hearthstonetopdecks.com/decks/reynads-grand-tournament-dragon-priest
   { id: 'dragon-priest', heroClass: 'PRIEST', winRate: 59.9, cards: list(
@@ -94,6 +119,29 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_008', 1], // Lightbomb
     ['VAN_EX1_016', 1], // Sylvanas Windrunner
     ['VAN_EX1_572', 1], // Ysera
+  ) },
+  // FlepS's C'Thun Priest of May 2016, hearthstonetopdecks.com/decks/flepss-season-26-wotog-standard-priest-cthun
+  { id: 'cthun-priest', heroClass: 'PRIEST', cards: list(
+    ['VAN_EX1_621', 2], // Circle of Healing
+    ['AT_055', 2], // Flash Heal
+    ['VAN_CS2_235', 2], // Northshire Cleric
+    ['VAN_CS2_004', 2], // Power Word: Shield
+    ['OG_281', 2], // Beckoner of Evil
+    ['VAN_EX1_622', 1], // Shadow Word: Death
+    ['LOE_077', 1], // Brann Bronzebeard
+    ['OG_162', 1], // Disciple of C'Thun
+    ['OG_286', 2], // Twilight Elder
+    ['VAN_EX1_591', 2], // Auchenai Soulpriest
+    ['OG_283', 2], // C'Thun's Chosen
+    ['OG_334', 1], // Hooded Acolyte
+    ['VAN_CS1_112', 2], // Holy Nova
+    ['OG_096', 1], // Twilight Darkmender
+    ['VAN_EX1_091', 1], // Cabal Shadow Priest
+    ['LOE_104', 2], // Entomb
+    ['AT_132', 1], // Justicar Trueheart
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_131', 1], // Twin Emperor Vek'lor
+    ['OG_280', 1], // C'Thun
   ) },
   // Rdu's Secrets Paladin of August 2015, hearthstonetopdecks.com/decks/rdus-grand-tournament-secrets-paladin
   { id: 'secrets-paladin', heroClass: 'PALADIN', winRate: 61.9, cards: list(
@@ -193,6 +241,27 @@ export const OPPONENTS: readonly Opponent[] = [
     ['GVG_110', 1], // Dr. Boom
     ['VAN_EX1_573', 1], // Cenarius
   ) },
+  // Caster's C'Thun Druid of June 2016, hearthstonetopdecks.com/decks/casters-cthun-druid-hct-asia-pacific-spring-championship-2016
+  { id: 'cthun-druid', heroClass: 'DRUID', cards: list(
+    ['VAN_EX1_169', 2], // Innervate
+    ['AT_037', 2], // Living Roots
+    ['VAN_CS2_013', 2], // Wild Growth
+    ['VAN_EX1_154', 2], // Wrath
+    ['OG_281', 1], // Beckoner of Evil
+    ['LOE_077', 1], // Brann Bronzebeard
+    ['OG_162', 2], // Disciple of C'Thun
+    ['OG_286', 2], // Twilight Elder
+    ['VAN_CS2_012', 2], // Swipe
+    ['OG_044', 1], // Fandral Staghelm
+    ['OG_188', 2], // Klaxxi Amber-Weaver
+    ['OG_202', 1], // Mire Keeper
+    ['VAN_EX1_164', 2], // Nourish
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['OG_293', 2], // Dark Arakkoa
+    ['VAN_EX1_178', 2], // Ancient of War
+    ['OG_131', 1], // Twin Emperor Vek'lor
+    ['OG_280', 1], // C'Thun
+  ) },
   // Orange's Midrange Hunter of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-midrange-hunter
   { id: 'midrange-hunter', heroClass: 'HUNTER', winRate: 45.3, cards: list(
     ['VAN_CS2_084', 1], // Hunter's Mark
@@ -234,6 +303,26 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_538', 2], // Unleash the Hounds
     ['VAN_EX1_089', 1], // Arcane Golem
     ['AT_087', 2], // Argent Horserider
+  ) },
+  // J4CKIECHAN's N'Zoth Hunter of August 2016, hearthstonetopdecks.com/decks/j4ckiechans-nzoth-hunter-august-2016-season-29
+  { id: 'nzoth-hunter', heroClass: 'HUNTER', cards: list(
+    ['OG_179', 2], // Fiery Bat
+    ['VAN_EX1_012', 1], // Bloodmage Thalnos
+    ['VAN_NEW1_021', 2], // Doomsayer
+    ['AT_058', 2], // King's Elekk
+    ['BRM_013', 2], // Quick Shot
+    ['VAN_EX1_609', 2], // Snipe
+    ['VAN_NEW1_031', 2], // Animal Companion
+    ['VAN_EX1_617', 2], // Deadly Shot
+    ['AT_056', 2], // Powershot
+    ['OG_216', 2], // Infested Wolf
+    ['VAN_DS1_183', 2], // Multi-Shot
+    ['VAN_EX1_284', 2], // Azure Drake
+    ['OG_309', 1], // Princess Huhuran
+    ['VAN_EX1_534', 2], // Savannah Highmane
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_211', 2], // Call of the Wild
+    ['OG_133', 1], // N'Zoth, the Corruptor
   ) },
   // Amaz's Tempo Mage of August 2015, hearthstonetopdecks.com/decks/amazs-grand-tournament-tempo-mage
   { id: 'tempo-mage', heroClass: 'MAGE', winRate: 53.4, cards: list(
@@ -321,6 +410,30 @@ export const OPPONENTS: readonly Opponent[] = [
     ['VAN_EX1_284', 2], // Azure Drake
     ['FP1_030', 1], // Loatheb
     ['VAN_CS2_077', 2], // Sprint
+  ) },
+  // Fyrzabre's N'Zoth and C'Thun Rogue of the Americas Spring Prelims, May 2016, hearthstonetopdecks.com/decks/fyrzabres-nzothcthun-rogue-hearthstone-americas-spring-prelims-2016
+  { id: 'deathrattle-rogue', heroClass: 'ROGUE', cards: list(
+    ['VAN_CS2_072', 2], // Backstab
+    ['VAN_EX1_144', 1], // Shadowstep
+    ['VAN_CS2_074', 2], // Deadly Poison
+    ['VAN_EX1_124', 2], // Eviscerate
+    ['VAN_EX1_581', 1], // Sap
+    ['LOE_046', 2], // Huge Toad
+    ['OG_330', 2], // Undercity Huckster
+    ['VAN_EX1_129', 1], // Fan of Knives
+    ['OG_176', 2], // Shadow Strike
+    ['VAN_CS2_117', 1], // Earthen Ring Farseer
+    ['VAN_EX1_134', 2], // SI:7 Agent
+    ['LOE_019', 2], // Unearthed Raptor
+    ['OG_249', 1], // Infested Tauren
+    ['LOE_012', 2], // Tomb Pillager
+    ['VAN_EX1_284', 1], // Azure Drake
+    ['OG_295', 1], // Cult Apothecary
+    ['OG_291', 1], // Shadowcaster
+    ['VAN_EX1_016', 1], // Sylvanas Windrunner
+    ['OG_282', 1], // Blade of C'Thun
+    ['OG_280', 1], // C'Thun
+    ['OG_133', 1], // N'Zoth, the Corruptor
   ) },
   // Orange's Dragon Warrior of August 2015, hearthstonetopdecks.com/decks/oranges-grand-tournament-dragon-warrior
   { id: 'dragon-warrior', heroClass: 'WARRIOR', winRate: 58.6, cards: list(
