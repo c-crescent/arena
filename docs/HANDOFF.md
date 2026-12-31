@@ -197,7 +197,7 @@ do not see those yet.
   unrated cards. Until then the format is out of sight, but `npm run tune -- --pool` plays it if its unrated cards are given a value in `draft/judge.ts`.
   A pool that the next one replaces moves to `RETIRED`.
 - **Constructed:** `CONSTRUCTED_POOL` in `decks/deck.ts` is the one switch, for deck building, the Collection, random effects and the
-  tools in `src/sim/`. The tests that count 698 cards change with it.
+  tools in `src/sim/`. The tests that count 877 cards change with it.
 - `undraftable` in `engine/data.ts` keeps the C'Thun cards out of drafts only.
 
 ## The League of Explorers
