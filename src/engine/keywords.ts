@@ -10,6 +10,8 @@ const ENRAGE: Record<string, EnrageSpec> = {
   VAN_EX1_009: { attack: 5 },
   VAN_EX1_414: { attack: 6 },
   GVG_051: { attack: 1 },
+  OG_150: { attack: 2 },
+  OG_218: { attack: 3 },
 };
 
 const CANNOT_ATTACK = new Set(['VAN_EX1_045', 'VAN_EX1_298', 'AT_109']);

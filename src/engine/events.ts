@@ -63,6 +63,16 @@ export function runHeroDamageHooks(state: GameState, p: PlayerId, amount: number
 
 let held: GameEvent[] | null = null;
 
+// Whether a spell is taking effect, so that the damage it deals is marked as its own. What answers it is not the spell.
+let casting = false;
+function during<T>(spell: boolean, run: () => T): T {
+  const was = casting;
+  casting = spell;
+  try { return run(); } finally { casting = was; }
+}
+export const asSpell = (run: () => void): void => during(true, run);
+export const bySpell = (): boolean => casting;
+
 // A card hears of its own discard after it has left the hand.
 export function discarded(state: GameState, p: PlayerId, card: CardInstance): void {
   handLookup(card.cardId, 'discard')?.(state, { type: 'discard', player: p, iid: card.iid }, p, card);
@@ -110,6 +120,8 @@ export function trigger(state: GameState, player: PlayerId, cardId: string, iid:
 export function react(state: GameState, ev: GameEvent, own?: { iid: number; run: () => void }): void {
   if (emitDepth >= 12) { own?.run(); return; }
   emitDepth++;
+  const was = casting;
+  casting = false;
   try {
     const order = [...state.players[0].board, ...state.players[1].board].sort((a, b) => a.iid - b.iid);
     let waiting = own;
@@ -134,6 +146,7 @@ export function react(state: GameState, ev: GameEvent, own?: { iid: number; run:
     }
     dispatchSecrets(state, ev);
   } finally {
+    casting = was;
     emitDepth--;
   }
 }
@@ -190,8 +203,10 @@ export function runDeathrattles(state: GameState, m: Minion, pos: number): void 
   const times = state.players[m.owner].board.some((x) => x.cardId === 'FP1_031' && !x.silenced && !x.pendingDestroy) ? 2 : 1;
   for (let t = 0; t < times; t++) {
     const dr = deathrattleLookup(m.cardId);
-    if (dr) dr(state, m);
-    for (const id of [...(m.deathrattles ?? [])]) deathrattleLookup(id)?.(state, m);
+    during(false, () => {
+      if (dr) dr(state, m);
+      for (const id of [...(m.deathrattles ?? [])]) deathrattleLookup(id)?.(state, m);
+    });
     for (let i = 0; i < m.soulOfForest; i++) summonAt(state, m.owner, 'VAN_EX1_tk9', pos);
     for (let i = 0; i < m.ancestralSpirit; i++) summonAt(state, m.owner, m.cardId, pos);
   }

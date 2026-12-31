@@ -11,6 +11,7 @@ export interface Ctx {
   player: PlayerId;
   target?: Target;
   choice?: number;
+  both?: boolean; // Fandral Staghelm: both effects of a Choose One card
   source?: Minion;
   combo?: boolean;
   sd: number;
